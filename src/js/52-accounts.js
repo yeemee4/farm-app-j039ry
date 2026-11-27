@@ -163,6 +163,12 @@ function summary(r) {
       return `${t(d.kind)} · ${d.barn} · ${d.name}${d.qty ? ` ${d.qty}${(state.items.find(i => i.name === d.name) || {}).unit || ""}` : ""}${d.withdraw ? ` · ~${kDate(d.withdraw)}` : ""}`;
     case "특이사항":
       return `${d.barn} · ${d.text}`;
+    case "출입":
+      return `${t("출입")} · ${t(d.who)}${d.car ? ` · ${d.car}` : ""} · ${t(d.dis)}${d.memo ? ` · ${d.memo}` : ""}`;
+    case "소독":
+      return `${t("소독")} · ${t(d.barn)} · ${t(d.how)}${d.prod ? ` · ${t(d.prod)}` : ""}${d.memo ? ` · ${d.memo}` : ""}`;
+    case "분뇨":
+      return `${t("분뇨 처리")} · ${t(d.how)} ${d.ton}${t("톤")}${d.to ? ` · ${d.to}` : ""}${d.memo ? ` · ${d.memo}` : ""}`;
     case "도입":
       return `${t("후보돈")} ${d.sow} · ${d.breed} · ${d.age}${t("일")}`;
     case "조치":

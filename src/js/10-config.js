@@ -62,7 +62,10 @@ const TYPES = {
   돈군백신: { c: "var(--blue)", s: "군" },
   재고: { c: "var(--amber)", s: "재" },
   양자: { c: "var(--accent)", s: "양" },
-  실사: { c: "var(--muted)", s: "실" }
+  실사: { c: "var(--muted)", s: "실" },
+  출입: { c: "var(--muted)", s: "입" },
+  소독: { c: "var(--blue)", s: "소" },
+  분뇨: { c: "var(--amber)", s: "뇨" }
 };
 const LABEL = {
   임신확인: "임신 확인",
@@ -70,7 +73,10 @@ const LABEL = {
   약품: "돈군 약품",
   도입: "후보돈 도입",
   돈군백신: "돈군 백신",
-  재고: "재고 입출고"
+  재고: "재고 입출고",
+  출입: "출입 기록",
+  소독: "소독 실시",
+  분뇨: "분뇨 처리"
 };
 const L = x => (state && state.labels && state.labels.quick && state.labels.quick[x]) || t(LABEL[x] || x);
 const QUICK = [
@@ -88,7 +94,10 @@ const QUICK = [
   "재고",
   "특이사항",
   "도입",
-  "BCS"
+  "BCS",
+  "출입",
+  "소독",
+  "분뇨"
 ];
 const DAILY = ["폐사", "교배", "분만", "이유", "이동", "사료"];
 
