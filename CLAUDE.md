@@ -61,6 +61,11 @@
 7. **보고할 때마다 올리지 않은 커밋을 "1. ~ 2. ~" 번호 목록으로 한 줄씩 요약해 붙인다**(대표 요청 2026-10-31). 바로 뒤 stop hook 알림에는 목록을 되풀이하지 말고 한 줄로만 답한다. 목록 바로 아래에 링크 3줄을 늘 붙인다(대표 요청 2026-10-31): 시험용 앱 https://yeemee4.github.io/farm-app-j039ry/test/ · 본서버 앱 https://yeemee4.github.io/farm-app-j039ry/ · 서버 코드 https://github.com/yeemee4/farm-app-j039ry/blob/main/server/Code.gs
 8. 화면 캡처는 배치가 크게 바뀔 때만. tools/probe.js·smoke.js 는 기본 test/index.html (본서버는 PAGE=index.html).
 
+## 밤 점검 (하루 2번 03:41·14:41 한국 시각)
+- 예약 작업 ‘비담 앱 점검 (하루 2번 · 전용 세션)’이 저장소가 붙은 전용 세션 ‘비담 밤 점검 (전용)’으로 지시를 보낸다(2026-11-27부터 · 그 전 예약은 세션에 저장소가 없어 푸시 403 → 보고서가 사라졌음, 꺼 둠).
+- 결과 = 원격 브랜치 `night/YYYY-MM-DD-am|pm` + `.scratch/점검/*.md`. 대표가 오면 `git ls-remote origin 'refs/heads/night/*'` 로 새 보고서를 확인해 알리고, 고칠 것은 main 에 옮긴다(대표 ‘업로드해’ 뒤 푸시).
+- 원격 브랜치 지우기는 프록시가 막음(night/push-test 가 남아 있음 · 대표가 GitHub 에서 지워도 됨).
+
 ## 테스트 라벨(포스트잇)
 화면 구역마다 노란 라벨(H3, P2, 탭1, 상단…)이 붙는다. 사용자가 "H7 고쳐줘"라고 하면
 - 접두어: H 홈, M 모돈목록, MD 모돈상세, I 입력, G 돈군, S 성적, TV 현황판, E 설정, R 더보기, Y 약품, T 타임라인, P 팝업(시트), L 로그인
