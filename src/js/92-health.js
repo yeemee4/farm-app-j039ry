@@ -2,7 +2,13 @@
 function health() {
   let kb = 0;
   try {
-    kb = Math.round(((localStorage.getItem(KEY) || "").length * 2) / 1024);
+    // 이 앱이 쓰는 저장 공간 전체(기록 + 동기화 보낼 목록·스냅숏 farm-sync 등)
+    let c = 0;
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      c += k.length + (localStorage.getItem(k) || "").length;
+    }
+    kb = Math.round((c * 2) / 1024);
   } catch (e) {} // 브라우저는 글자당 2바이트로 셈
   const ms = RT.length ? Math.round(RT.slice().sort((a, b) => a - b)[Math.floor(RT.length / 2)]) : 0,
     n = state.records.length;

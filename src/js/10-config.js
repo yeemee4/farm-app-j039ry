@@ -97,9 +97,17 @@ const pad = n => String(n).padStart(2, "0");
 const fmt = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const TODAY = fmt(new Date());
 let REF = TODAY;
+// 날짜 글자 → 숫자: 같은 날짜를 수만 번 계산해서(성적·사료효율) 한 번 계산한 값을 기억(밤 점검 2026-11-27, 결과 같음)
+const UTC_C = new Map();
 const toUTC = s => {
-  const [y, m, d] = s.split("-").map(Number);
-  return Date.UTC(y, m - 1, d);
+  let v = UTC_C.get(s);
+  if (v === undefined) {
+    const [y, m, d] = s.split("-").map(Number);
+    v = Date.UTC(y, m - 1, d);
+    if (UTC_C.size > 50000) UTC_C.clear();
+    UTC_C.set(s, v);
+  }
+  return v;
 };
 const addDays = (s, n) => {
   const t = new Date(toUTC(s) + n * 864e5);
@@ -152,6 +160,7 @@ function save() {
       KEY,
       JSON.stringify(state, (k, v) => (k === "records" && Array.isArray(v) ? v.filter(r => !r._old) : v))
     );
+    storageOK = true; // 공간을 비워 다시 저장되면 경고를 거둠
   } catch (e) {
     storageOK = false;
   }

@@ -92,7 +92,7 @@ function vHome() {
   const yMiss = missCount(addDays(TODAY, -1));
   let h = "";
   if (!storageOK)
-    h += `<div class="banner info"><b>!</b><span>이 브라우저에서는 기록이 저장되지 않습니다.</span></div>`;
+    h += `<div class="banner info"><b>!</b><span>${t("이 휴대폰에 기록이 저장되지 않고 있습니다(저장 공간 꽉 참 또는 개인정보 보호 모드). 앱을 닫지 말고 대표에게 알리세요.")}</span></div>`;
   h += closeBanner();
   if (false)
     h += `<button class="banner" type="button" data-a="goClose" data-v="${addDays(TODAY, -1)}"><b>${t("어제 미입력")} ${yMiss}</b><span>${t("눌러서 입력하거나 ‘없음’으로 마감하세요")} ›</span></button>`;

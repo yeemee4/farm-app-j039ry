@@ -272,6 +272,7 @@ function vMyDesign() {
 // ---- 저장 후 5초 '되돌리기' ----
 let undoT = null;
 function undoToast(m, ids) {
+  if (!storageOK) return toast(m); // 저장 실패면 되돌리기 대신 빨간 경고
   const now = Date.now(),
     busy = now - lastSaveAt < 15000;
   lastSaveAt = now;

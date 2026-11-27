@@ -1,9 +1,15 @@
 /* ================= v0.4 · 백신 엔진 (모돈·후보돈·연간·복별 처치) ================= */
 // 기록 이름 → 재고 품목 이름들
+// 백신 이름 → 제품 목록 (표는 화면마다 한 번만 만듦 · 같은 이름이 또 나오면 앞의 것)
 function vaxProds(name) {
-  const all = [...FARM.vax.annual, ...FARM.vax.gilt, ...FARM.vax.late, ...FARM.vax.piglet],
-    v = all.find(x => x.name === name);
-  return v ? [].concat(v.prod) : [name];
+  const T = memo("vxp", () => {
+    const o = {};
+    [...FARM.vax.annual, ...FARM.vax.gilt, ...FARM.vax.late, ...FARM.vax.piglet].forEach(x => {
+      if (!Object.prototype.hasOwnProperty.call(o, x.name)) o[x.name] = [].concat(x.prod);
+    });
+    return o;
+  });
+  return Object.prototype.hasOwnProperty.call(T, name) ? T[name].slice() : [name];
 }
 const sowVaxDone = (id, name, from) =>
   recsOf("백신").some(r => r.data.sow === id && r.data.name === name && r.workDate >= from);

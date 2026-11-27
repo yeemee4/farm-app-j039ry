@@ -401,8 +401,13 @@ function vTimeline() {
 }
 /* ================= 토스트 ================= */
 let tt;
+// 저장이 안 됐으면(storageOK false · 공간 꽉 참) 어떤 알림이든 빨간 경고로 바꿈 — ‘저장했습니다’가 떠도 기록이 사라지던 문제(밤 점검 2026-11-27)
+const STORE_FAIL =
+  "⚠ 이 휴대폰 저장 공간이 꽉 차서 방금 기록이 저장되지 않았습니다. 앱을 닫지 말고 대표에게 알리세요 (설정 › 데이터 상태)";
 function toast(m) {
-  $("#toastRoot").innerHTML = `<div class="toast" role="status">${esc(m)}</div>`;
+  const bad = !storageOK;
+  $("#toastRoot").innerHTML =
+    `<div class="toast${bad ? " bad" : ""}" role="${bad ? "alert" : "status"}">${esc(bad ? t(STORE_FAIL) : m)}</div>`;
   clearTimeout(tt);
-  tt = setTimeout(() => ($("#toastRoot").innerHTML = ""), 2400);
+  tt = setTimeout(() => ($("#toastRoot").innerHTML = ""), bad ? 8000 : 2400);
 }

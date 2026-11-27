@@ -342,3 +342,6 @@ body.sa-padon{padding-bottom:250px}
 .ba-row{display:flex;align-items:center;gap:4px}
 .ba-tb .ba-row input.sa-in{flex:1;width:auto}
 .ba-vax .ckbox{display:flex;align-items:center;gap:6px}
+
+/* 저장 실패 경고 토스트 (30 toast) */
+.toast.bad{background:var(--red);color:#fff}
