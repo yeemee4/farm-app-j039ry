@@ -30,7 +30,7 @@ async function walk(b, page, seed, steps) {
       if (inp.length && rnd() < .25) { const el = inp[Math.floor(rnd() * inp.length)]; const v = el.type === "number" ? String(1 + Math.floor(rnd() * 20)) : el.type === "date" ? "2026-10-2" + Math.floor(rnd() * 9) : el.type === "time" ? "08:30" : "시험" + Math.floor(rnd() * 99);
         el.value = v; el.dispatchEvent(new Event("input", { bubbles: true })); el.dispatchEvent(new Event("change", { bubbles: true })); return "fill " + (el.id || el.name || el.type) + "=" + v }
       if (!L.length) { tab = "home"; render(); return "home(빈 화면)" }
-      const el = L[Math.floor(rnd() * L.length)], d = el.dataset.a + ":" + (el.dataset.v || ""); el.click(); return "click " + d }, SKIP.source);
+      const el = L[Math.floor(rnd() * L.length)], d = el.dataset.a + ":" + (el.dataset.v || ""); el.click ? el.click() : el.dispatchEvent(new MouseEvent("click", { bubbles: true })); return "click " + d }, SKIP.source);
     await p.waitForTimeout(40);
     const cap = await p.evaluate(() => { const B = typeof BUILD_AT !== "undefined" ? BUILD_AT : "";
       const n = s => (B ? s.split(B).join("BUILD") : s).replace(/\d+ms/g, "Nms").replace(/ data-tag="[^"]*"/g, "");
