@@ -198,44 +198,44 @@ function buildTodos0() {
   activeSows().forEach(s => {
     const i = statusOf(s);
     if (i.stage === "이유" && i.d >= CFG.weanMateLimit - 1 && i.d < state.cfgSt.weanNoMate)
-      g.mate.push({ s, i, label: `이유 D+${i.d}`, sev: i.d > CFG.weanMateLimit ? "bad" : "warn" });
+      g.mate.push({ s, i, label: `${t("이유")} D+${i.d}`, sev: i.d > CFG.weanMateLimit ? "bad" : "warn" });
     if (i.key === "후보" && i.d >= 7 && i.d < state.cfgSt.giltNoMate)
-      g.mate.push({ s, i, label: `후보돈 · 도입 ${i.d}일째`, sev: "ok" });
-    if (i.stage === "재교배") g.remate.push({ s, i, label: `${i.lastResult} ${kDate(i.since)}`, sev: "warn" });
+      g.mate.push({ s, i, label: `${t("후보돈")} · ${t("도입")} ${i.d}${t("일째")}`, sev: "ok" });
+    if (i.stage === "재교배") g.remate.push({ s, i, label: `${t(i.lastResult)} ${kDate(i.since)}`, sev: "warn" });
     if (i.stage === "교배" && i.d >= CFG.returnCheck[0] && i.d < state.cfgSt.mateNoCheck) {
       const pd = FARM.pregDays,
         inP = i.d >= pd[0] && i.d <= pd[1];
       g.ret.push({
         s,
         i,
-        label: `교배 D+${i.d}${inP ? " · 진단 적기" : i.d > pd[1] ? " · 진단 늦음" : ""}`,
+        label: `${t("교배")} D+${i.d}${inP ? " · " + t("진단 적기") : i.d > pd[1] ? " · " + t("진단 늦음") : ""}`,
         sev: i.d > pd[1] ? "bad" : inP ? "warn" : "ok"
       });
     }
     if (i.stage === "임신") {
       const due = addDays(i.mate, CFG.gest);
       if (i.d >= CFG.gest - CFG.farrowIn && s.loc !== "분만사")
-        g.movein.push({ s, i, label: `분만 예정 ${kDate(due)}`, sev: i.d >= CFG.gest - 3 ? "bad" : "warn" });
+        g.movein.push({ s, i, label: `${t("분만 예정")} ${kDate(due)}`, sev: i.d >= CFG.gest - 3 ? "bad" : "warn" });
       if (i.d >= CFG.gest - 2 && i.d < state.cfgSt.gestOver)
         g.farrow.push({
           s,
           i,
           label:
             i.d > CFG.gest
-              ? `예정일 ${i.d - CFG.gest}일 지남`
+              ? `${t("예정일")} ${i.d - CFG.gest}${t("일 지남")}`
               : i.d === CFG.gest
-                ? "오늘 예정"
-                : `${CFG.gest - i.d}일 후 예정`,
+                ? t("오늘 예정")
+                : `${CFG.gest - i.d}${t("일 후 예정")}`,
           sev: i.d > CFG.gest + 1 ? "bad" : "warn"
         });
     }
     if (i.stage === "포유" && !weanSkip(s) && i.d >= CFG.weanDay && i.d < state.cfgSt.farrowNoWean)
-      g.wean.push({ s, i, label: `포유 ${i.d}일`, sev: i.d > CFG.weanDay + 3 ? "bad" : "ok" });
+      g.wean.push({ s, i, label: `${t("포유")} ${i.d}${t("일")}`, sev: i.d > CFG.weanDay + 3 ? "bad" : "ok" });
     if (s.cullPlan && s.cullPlan.date <= addDays(REF, 7))
       g.cull.push({
         s,
         i,
-        label: `도태 예정 ${kDate(s.cullPlan.date)} · ${s.cullPlan.reason}`,
+        label: `${t("도태 예정")} ${kDate(s.cullPlan.date)} · ${s.cullPlan.reason}`,
         sev: s.cullPlan.date <= REF ? "bad" : "warn"
       });
   });
@@ -244,7 +244,7 @@ function buildTodos0() {
     .forEach(r => {
       const d = diff(REF, r.data.withdraw);
       if (d >= 0 && d <= 7)
-        g.withdraw.push({ r, label: `${r.data.barn} · 휴약 종료 ${kDate(r.data.withdraw)}`, d, sev: "ok" });
+        g.withdraw.push({ r, label: `${t(r.data.barn)} · ${t("휴약 종료")} ${kDate(r.data.withdraw)}`, d, sev: "ok" });
     });
   const pending = deadPending();
   const tasks = (state.tasks || [])
@@ -253,10 +253,10 @@ function buildTodos0() {
       return !l || localDateOf(l.at) === TODAY;
     })
     .sort((a, b) => a.due.localeCompare(b.due))
-    .map(t => ({
-      t,
-      label: `${t.due < REF ? `${diff(t.due, REF)}일 지남` : t.due === REF ? "오늘" : kDate(t.due)} · 담당 ${t.who}`,
-      sev: t.due < REF ? "bad" : t.due === REF ? "warn" : "ok"
+    .map(tk => ({
+      t: tk,
+      label: `${tk.due < REF ? `${diff(tk.due, REF)}${t("일 지남")}` : tk.due === REF ? t("오늘") : kDate(tk.due)} · ${t("담당")} ${tk.who}`,
+      sev: tk.due < REF ? "bad" : tk.due === REF ? "warn" : "ok"
     }));
   const sevOf = a => (a.some(x => x.sev === "bad") ? "bad" : a.some(x => x.sev === "warn") ? "warn" : "ok");
   return [

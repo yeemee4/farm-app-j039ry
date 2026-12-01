@@ -306,7 +306,7 @@ function doSave(force) {
     if (d._to && d._to !== "그대로" && tot) {
       const r = addRecord("이동", I.date, { from: "분만사", to: d._to, n: tot });
       ids.push(r.id);
-      msg += ` · 자돈 ${tot}두 → ${d._to}`;
+      msg += ` · ${t("자돈")} ${tot}${t("두")} → ${t(d._to)}`;
     }
     if (d._loc && d._loc !== "그대로")
       sows.forEach(s => {
@@ -319,15 +319,15 @@ function doSave(force) {
           sw.loc = d._loc;
         }
       });
-    if (d._loc && d._loc !== "그대로") msg += ` · 모돈 → ${d._loc}`;
+    if (d._loc && d._loc !== "그대로") msg += ` · ${t("모돈")} → ${t(d._loc)}`;
   }
   EXCL = null;
   save();
   const n = ids.length;
-  let m = I.editId ? "수정했습니다" : `${L(I.type)} ${n > 1 ? n + "두 " : ""}저장했습니다`;
+  let m = I.editId ? t("수정했습니다") : `${L(I.type)} ${n > 1 ? n + t("두") + " " : ""}${t("저장했습니다")}`;
   if (!I.editId && I.type === "교배")
-    m += ` · 재발 확인 ${kDate(addDays(I.date, 21))}, 분만 예정 ${kDate(addDays(I.date, CFG.gest))}`;
-  if (I.date < TODAY) m += " (지연 입력)";
+    m += ` · ${t("재발 확인")} ${kDate(addDays(I.date, 21))}, ${t("분만 예정")} ${kDate(addDays(I.date, CFG.gest))}`;
+  if (I.date < TODAY) m += ` (${t("지연 입력")})`;
   m += msg;
   I.flash = ids;
   I.warn = null;

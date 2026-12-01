@@ -39,7 +39,7 @@ function vaxTodos() {
           i,
           lit: key,
           name: v.name,
-          label: `${v.name} · 분만 ${kDate(i.farrow)} (${d}일령)`,
+          label: `${v.name} · ${t("분만")} ${kDate(i.farrow)} (${d}${t("일령")})`,
           sev: d > v.day + 1 ? "bad" : "warn"
         });
       });
@@ -84,7 +84,7 @@ function vaxTodos() {
         if (lg && localDateOf(lg.at) !== TODAY) return;
         ann.push({
           ann: { key, name: `${v.name} ${r}`, on },
-          label: `${kDate(on)} 주 · 웅돈·모돈·후보돈 ${activeSows().length}두`,
+          label: `${kDate(on)} ${t("주")} · ${t("웅돈·모돈·후보돈")} ${activeSows().length}${t("두")}`,
           sev: diff(on, REF) > 6 ? "bad" : "warn"
         });
       })

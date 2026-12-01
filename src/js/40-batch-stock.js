@@ -153,7 +153,11 @@ function extraTodos() {
     .filter(it => !it.hidden)
     .map(it => ({ it, s: stockOf(it) }))
     .filter(x => x.s.qty !== null && x.s.qty < x.it.par)
-    .map(x => ({ item: x.it, label: `재고 ${x.s.qty}${x.it.unit} / 적정 ${x.it.par}${x.it.unit}`, sev: "bad" }));
+    .map(x => ({
+      item: x.it,
+      label: `${t("재고")} ${x.s.qty}${x.it.unit} / ${t("적정")} ${x.it.par}${x.it.unit}`,
+      sev: "bad"
+    }));
   const so = semenOrder();
   return [
     { k: "bvax", t: "돈군 백신 (이번 주 · 누락)", items: bv, act: "bvax" },
