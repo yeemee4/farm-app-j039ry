@@ -1214,7 +1214,7 @@ const ICON_POLY={"BCS": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0
 const BUILD_TAGS=true;
 const MODE="setup";
 const ENV="test";
-const BUILD_AT="11-27 21:30";
+const BUILD_AT="12-02 14:42";
 /* ================= 농장 설정 (비담농장) =================
    농장마다 다른 값은 모두 여기. 피드백으로 바뀌는 값은 이 파일만 고친다. */
 const APP_VER = "v0.6";
@@ -13942,7 +13942,7 @@ function mate2Todos() {
     items = [];
   activeSows().forEach(s => {
     const rs = recsOf("교배").filter(r => r.data.sow === s.id && r.workDate >= y2 && r.workDate <= REF);
-    const f = rs.find(r => r.data.round === "1차" && r.workDate < REF);
+    const f = rs.find(r => r.data.round === "1차" && r.workDate < REF && !r.data.rg); // 동기화 그룹 교배는 정시 교배 할 일(84)이 맡음
     if (f && !rs.some(r => r.data.round !== "1차" && r.workDate > f.workDate))
       items.push({
         s,
@@ -17468,7 +17468,11 @@ Object.assign(A, {
     const [gid, n] = ui.rgm.id.split("|"),
       g = reguGroups().find(x => x.id === gid);
     const L2 = g.data.sows.filter(s => !ui.rgm.skip.includes(s));
-    L2.forEach(s => addRecord("교배", TODAY, { sow: s, round: n + "차", semen: SEMENS[0], rg: gid, session: +n }));
+    // 차수 = 이 그룹에서 이 모돈의 몇 번째 교배(1회를 건너뛰고 2회에 처음 교배해도 ‘1차’ → 분만율·NPD 에 들어감 · 밤 점검 2026-12-02)
+    L2.forEach(s => {
+      const k = recsOf("교배").filter(r => r.data.rg === gid && r.data.sow === s).length;
+      addRecord("교배", TODAY, { sow: s, round: k + 1 + "차", semen: SEMENS[0], rg: gid, session: +n });
+    });
     ui.rgm = null;
     closeSheet();
     save();
