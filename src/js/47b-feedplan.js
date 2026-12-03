@@ -133,6 +133,16 @@ const dow = d => new Date(toUTC(d)).getUTCDay(); // 0 = 일요일
 const feedHoli = () => state.feedHoli || [];
 const noDeliv = d => dow(d) === 0 || feedHoli().includes(d);
 const canOrder = d => dow(d) !== 0 && !feedHoli().includes(d);
+// ‘주말·휴일 전 주문’ 표시: 실제로 주문이 들어가는 날(오늘 오전 마감이 지났으면 다음 주문일)이 금·토이거나,
+// 그날 주문해 도착까지 이틀 넘게 걸릴 때. 예전엔 오늘 날짜로 재서 평일 오후마다 ‘주말 전 주문’(빨강)이 떴음(밤 점검 2026-12-03)
+function feedWk(od, ar, pm) {
+  let e = od;
+  if (pm && od === TODAY) {
+    e = addDays(od, 1);
+    while (!canOrder(e)) e = addDays(e, 1);
+  }
+  return [5, 6].includes(dow(e)) || diff(e, ar) > 1;
+}
 // d에 주문하면 도착하는 날. pm = 오전 주문 시각이 지남 → 다음 날 오전 주문과 같음
 function arriveOf(d, pm) {
   let o = d;
@@ -182,7 +192,7 @@ function feedPlan() {
     o.orderBy = by;
     o.arrive = arr;
     o.orderOn = by;
-    o.weekend = [5, 6].includes(dow(by)) || diff(by, arr) > 1;
+    o.weekend = feedWk(by, arr, pmNow);
     const atArr = Math.max(0, morn(diff(TODAY, arr)));
     o.atArr = atArr;
     if (bin) {
@@ -274,7 +284,7 @@ function bulkTrucks(P) {
       items,
       tot,
       under: tot < FARM.feed.truckMin,
-      weekend: [5, 6].includes(dow(od)) || diff(od, ar) > 1,
+      weekend: feedWk(od, ar, pmNow),
       short: late.length ? late.map(x => B[x.bi].f) : null
     });
     from = diff(TODAY, od) + 1;
@@ -364,7 +374,7 @@ function bagOrders(P) {
       tot,
       over,
       under: tot < F.bagMin,
-      weekend: [5, 6].includes(dow(od)) || diff(od, ar) > 1,
+      weekend: feedWk(od, ar, pmNow),
       short: late ? G.filter((o, gi) => dl[gi] == null).map(o => o.f) : null
     });
     lastJ = j;
