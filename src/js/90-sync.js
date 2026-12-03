@@ -480,6 +480,11 @@ setInterval(() => {
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible" && syOn()) syPull();
 });
+// 앱을 열 때 한 번 바뀐 것 찾기: 저장하고 1.2초 안에 앱이 닫혔으면(새로 열기·끄기) 그 기록이 보낼 목록에 안 올라가
+// ‘못 보낸 기록 0’으로 보이고, ‘이 휴대폰만 다시 받기’ 때 지워지던 것(밤 점검 2026-12-04)
+setTimeout(() => {
+  if (syOn()) syDiff();
+}, 2000);
 addEventListener("online", () => {
   if (syOn()) syFlush().then(() => syPull());
 });
