@@ -131,6 +131,59 @@ t("도태: 이유 뒤 21일 넘게 교배 없음 → 무발정", () => {
   return /무발정 25/.test(cullWhy(state.sows[0]) || "") ? "OK" : cullWhy(state.sows[0]);
 }, "OK");
 
+// ---------- 7. 더 (밤 점검 2026-11-30): MSY · 후보돈 첫 교배부터 · 기간 안 도태 · 1차 두 번 · 난산 비율 ----------
+// A. MSY: 기간 1/1~6/30(181일) 출하 50두(+ 벌크 표시 10두는 뺌) · 모돈 2두 → 50 ÷ 2 × 365 ÷ 181 = 50.41
+t("MSY: 출하 50두 ÷ 2두 × 365/181 (벌크 출하는 뺌)", () => {
+  setHerd();
+  addRecord("출하", "2026-03-10", { n: 30, kg: 115 });
+  addRecord("출하", "2026-06-20", { n: 20, kg: 118 });
+  addRecord("출하", "2026-05-01", { n: 10, kg: 116, bulk: true });
+  MEMO = {};
+  const m = metrics("2026-01-01", "2026-06-30");
+  return [Math.round(m.msy * 100) / 100, m.ship];
+}, [50.41, 50]);
+// B. 후보돈이 기간 중간에 첫 교배(4/1): 모돈 일수 = 181×2 + 91(4/1~6/30) = 453 → 평균 2.5028두
+//    PSY = 31 ÷ 2.5028 × 365 ÷ 181 = 31 × 365 ÷ 453 = 24.98
+t("PSY: 후보돈은 첫 교배일부터 모돈 수에 들어감", () => {
+  setHerd();
+  state.sows.push({ id: "G-1", baseParity: 0, loc: "교배사", breed: "LY", gilt: true, intro: "2026-03-01" });
+  addRecord("교배", "2026-04-01", { sow: "G-1", round: "1차" });
+  MEMO = {}; NPDX = null;
+  return [Math.round(avgSows("2026-01-01", "2026-06-30") * 10000) / 10000, Math.round(metrics("2026-01-01", "2026-06-30").psy * 100) / 100];
+}, [2.5028, 24.98]);
+// C. 기간 안에 도태(T-2, 4/30): T-2 모돈 일수 = 1/1~4/30 = 120일 → 평균 (181+120)/181 = 1.663
+//    PSY = 31 × 365 ÷ 301 = 37.59
+t("PSY: 기간 안에 도태한 모돈은 도태일까지만", () => {
+  setHerd();
+  addRecord("도태", "2026-04-30", { sow: "T-2", reason: "시험" });
+  MEMO = {}; NPDX = null;
+  return [Math.round(avgSows("2026-01-01", "2026-06-30") * 1000) / 1000, Math.round(metrics("2026-01-01", "2026-06-30").psy * 100) / 100];
+}, [1.663, 37.59]);
+// D. 분만율: 같은 발정에 1차를 두 번 누름(1/6·1/7, 둘 다 1차) → 분만 1 · 교배 2건으로 셈? 손계산(교배 단위) = 2건 모두 분만(105~125일 안) → T-1 몫 100%
+t("분만율: 하루 차이로 1차가 두 번 들어가도 둘 다 분만으로 셈(떨어지지 않음)", () => {
+  setHerd();
+  addRecord("교배", "2026-01-07", { sow: "T-1", round: "1차" });
+  MEMO = {};
+  const m = metrics("2026-01-01", "2026-06-30");
+  return Math.round(m.frate * 100) / 100;
+}, 75); // 기간−114일 안 1차 4건(T-1 1/6·1/7, T-2 2025-10-10·3/6 재발) 중 분만 3 = 75%
+// E. 난산 비율: 3산 중 1산 사산 4두(자동 난산) = 33% ≥ 30 → 후보 · 4산 중 1산 = 25% → 아님
+t("도태: 난산 1/3산 → 후보, 1/4산 → 아님", () => {
+  state.sows = [{ id: "D-1", baseParity: 0, loc: "임신사 1동" }, { id: "D-2", baseParity: 0, loc: "임신사 1동" }];
+  state.records = [];
+  const cyc = (s, d, still) => {
+    addRecord("교배", addDays(d, -114), { sow: s, round: "1차" });
+    addRecord("분만", d, { sow: s, live: 12, still, mum: 0 });
+    addRecord("이유", addDays(d, 28), { sow: s, n: 11 });
+  };
+  ["2025-03-01", "2025-08-01", "2026-01-01"].forEach((d, i) => cyc("D-1", d, i === 1 ? 4 : 0));
+  ["2024-10-01", "2025-03-01", "2025-08-01", "2026-01-01"].forEach((d, i) => cyc("D-2", d, i === 1 ? 4 : 0));
+  addRecord("교배", "2026-02-03", { sow: "D-1", round: "1차" });
+  addRecord("교배", "2026-02-03", { sow: "D-2", round: "1차" });
+  MEMO = {};
+  return [/난산 1\/3/.test(cullWhy(state.sows[0]) || ""), /난산/.test(cullWhy(state.sows[1]) || "")];
+}, [true, false]);
+
 (async () => {
   const b = await chromium.launch(), ctx = await b.newContext({ timezoneId: "Asia/Seoul", locale: "ko-KR" }), p = await ctx.newPage();
   let fail = 0;
