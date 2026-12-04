@@ -412,18 +412,8 @@ function bLeft(x) {
 function bTot(x) {
   return new Set(x.items.map(it => bundleKey(x.k, it))).size;
 }
-navBadge = (nb =>
-  function (k) {
-    if (k === "todo") return buildTodos().reduce((s, x) => s + bLeft(x), 0) + (stalls().length ? 1 : 0);
-    return nb(k);
-  })(navBadge);
 
 // ---- TV 에서 카드를 눌러 다른 화면으로 가면: 구석에 ‘📺 TV로 돌아가기’ (누르면 그 TV 화면으로 바로) ----
-dashLeave = (f =>
-  function () {
-    if (document.body.classList.contains("tv")) ui.tvBack = tab;
-    return f();
-  })(dashLeave);
 AFTER_RENDER.push(() => {
   let b = $("#tvBackBtn");
   const show = ui.tvBack && !document.body.classList.contains("tv") && me();

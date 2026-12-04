@@ -1214,7 +1214,7 @@ const ICON_POLY={"BCS": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0
 const BUILD_TAGS=true;
 const MODE="setup";
 const ENV="test";
-const BUILD_AT="11-29 14:43";
+const BUILD_AT="12-01 03:45";
 /* ================= 농장 설정 (비담농장) =================
    농장마다 다른 값은 모두 여기. 피드백으로 바뀌는 값은 이 파일만 고친다. */
 const APP_VER = "v0.6";
@@ -1828,7 +1828,9 @@ const recsOf = ty =>
     return m;
   })[ty] || [];
 const AFTER_SAVE = []; // 저장 뒤 할 일(90 동기화 등) — save 를 감싸지 말고 여기에 등록
+let SAVE_N = 0; // 저장 횟수(아래 탭 숫자 기억 navBadge 가 씀)
 function save() {
+  SAVE_N++;
   SIDX = null;
   MEMO = {};
   try {
@@ -2844,9 +2846,27 @@ let tab = "home",
     dec: null,
     cull: null
   };
+// 아래 탭 ‘할 일’ 숫자: 할 일 전체 계산이 화면 그리기의 대부분(느린 휴대폰 약 0.1초)이라
+// 저장·날짜·분·사람이 바뀔 때만 다시 셈 — 입력 화면 + − 한 번 누를 때마다 다시 세던 것(밤 점검 2026-12-01)
+let NAVB = null;
 function navBadge(k) {
   if (k === "todo") {
-    return buildTodos().reduce((s, x) => s + leftOf(x), 0) + stalls().length;
+    const key = [
+      SAVE_N,
+      state.records.length,
+      state.sows.length,
+      Object.keys(state.todoLog || {}).length,
+      (state.tasks || []).length,
+      TODAY,
+      REF,
+      ME,
+      EXCL,
+      nowHM()
+    ].join("|");
+    if (NAVB && NAVB.key === key) return NAVB.v;
+    // 묶음 단위(bLeft·82)로 셈, 정체 모돈은 1칸 — 예전엔 82 가 이 함수를 덮어써서 바꿨음(2026-12-01 이리로 옮김)
+    NAVB = { key, v: buildTodos().reduce((s, x) => s + bLeft(x), 0) + (stalls().length ? 1 : 0) };
+    return NAVB.v;
   }
   if (k === "close" || k === "more") return missCount(TODAY) + missCount(addDays(TODAY, -1));
   return 0;
@@ -9712,6 +9732,7 @@ Object.assign(A, {
 // 현황판에서 다른 화면으로 갈 때 TV 모드 끄기
 function dashLeave() {
   if (!document.body.classList.contains("tv")) return;
+  ui.tvBack = tab; // TV 에서 카드를 눌러 나가면 구석에 ‘📺 TV로 돌아가기’(82) — 예전엔 82 가 이 함수를 덮어씀
   document.body.classList.remove("tv");
   try {
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
@@ -16253,14 +16274,12 @@ function dashPack() {
     for (let k = 0; k < cols; k++) {
       const L = pg.it.filter(x => x.col === k);
       if (!L.length) continue;
-      // ‘없음’ 한 줄 카드(d-min)는 CSS 가 높이를 고정(auto!important)해서 늘려도 안 늘어남 → 나머지 카드에만 나눔(밤 점검 2026-11-29: 줄 아래가 비던 것)
-      const G = L.filter(x => !x.c.classList.contains("d-min")),
-        used = L.reduce((s, x) => s + x.h, 0) + gap * (L.length - 1),
-        add = G.length ? Math.max(0, H - used) / G.length : 0;
+      const used = L.reduce((s, x) => s + x.h, 0) + gap * (L.length - 1),
+        add = Math.max(0, H - used) / L.length;
       let y = 0;
       L.forEach(x => {
         x.top = y;
-        if (G.includes(x)) x.h += add;
+        x.h += add;
         y += x.h + gap;
       });
     }
@@ -16352,18 +16371,8 @@ function bLeft(x) {
 function bTot(x) {
   return new Set(x.items.map(it => bundleKey(x.k, it))).size;
 }
-navBadge = (nb =>
-  function (k) {
-    if (k === "todo") return buildTodos().reduce((s, x) => s + bLeft(x), 0) + (stalls().length ? 1 : 0);
-    return nb(k);
-  })(navBadge);
 
 // ---- TV 에서 카드를 눌러 다른 화면으로 가면: 구석에 ‘📺 TV로 돌아가기’ (누르면 그 TV 화면으로 바로) ----
-dashLeave = (f =>
-  function () {
-    if (document.body.classList.contains("tv")) ui.tvBack = tab;
-    return f();
-  })(dashLeave);
 AFTER_RENDER.push(() => {
   let b = $("#tvBackBtn");
   const show = ui.tvBack && !document.body.classList.contains("tv") && me();

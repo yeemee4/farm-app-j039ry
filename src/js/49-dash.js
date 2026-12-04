@@ -523,6 +523,7 @@ Object.assign(A, {
 // 현황판에서 다른 화면으로 갈 때 TV 모드 끄기
 function dashLeave() {
   if (!document.body.classList.contains("tv")) return;
+  ui.tvBack = tab; // TV 에서 카드를 눌러 나가면 구석에 ‘📺 TV로 돌아가기’(82) — 예전엔 82 가 이 함수를 덮어씀
   document.body.classList.remove("tv");
   try {
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});

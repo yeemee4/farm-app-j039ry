@@ -165,7 +165,9 @@ const recsOf = ty =>
     return m;
   })[ty] || [];
 const AFTER_SAVE = []; // 저장 뒤 할 일(90 동기화 등) — save 를 감싸지 말고 여기에 등록
+let SAVE_N = 0; // 저장 횟수(아래 탭 숫자 기억 navBadge 가 씀)
 function save() {
+  SAVE_N++;
   SIDX = null;
   MEMO = {};
   try {

@@ -52,9 +52,27 @@ let tab = "home",
     dec: null,
     cull: null
   };
+// 아래 탭 ‘할 일’ 숫자: 할 일 전체 계산이 화면 그리기의 대부분(느린 휴대폰 약 0.1초)이라
+// 저장·날짜·분·사람이 바뀔 때만 다시 셈 — 입력 화면 + − 한 번 누를 때마다 다시 세던 것(밤 점검 2026-12-01)
+let NAVB = null;
 function navBadge(k) {
   if (k === "todo") {
-    return buildTodos().reduce((s, x) => s + leftOf(x), 0) + stalls().length;
+    const key = [
+      SAVE_N,
+      state.records.length,
+      state.sows.length,
+      Object.keys(state.todoLog || {}).length,
+      (state.tasks || []).length,
+      TODAY,
+      REF,
+      ME,
+      EXCL,
+      nowHM()
+    ].join("|");
+    if (NAVB && NAVB.key === key) return NAVB.v;
+    // 묶음 단위(bLeft·82)로 셈, 정체 모돈은 1칸 — 예전엔 82 가 이 함수를 덮어써서 바꿨음(2026-12-01 이리로 옮김)
+    NAVB = { key, v: buildTodos().reduce((s, x) => s + bLeft(x), 0) + (stalls().length ? 1 : 0) };
+    return NAVB.v;
   }
   if (k === "close" || k === "more") return missCount(TODAY) + missCount(addDays(TODAY, -1));
   return 0;
