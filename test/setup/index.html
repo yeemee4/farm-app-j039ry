@@ -1214,7 +1214,7 @@ const ICON_POLY={"BCS": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0
 const BUILD_TAGS=true;
 const MODE="setup";
 const ENV="test";
-const BUILD_AT="12-03 14:43";
+const BUILD_AT="12-04 03:51";
 /* ================= 농장 설정 (비담농장) =================
    농장마다 다른 값은 모두 여기. 피드백으로 바뀌는 값은 이 파일만 고친다. */
 const APP_VER = "v0.6";
@@ -7222,16 +7222,6 @@ const dow = d => new Date(toUTC(d)).getUTCDay(); // 0 = 일요일
 const feedHoli = () => state.feedHoli || [];
 const noDeliv = d => dow(d) === 0 || feedHoli().includes(d);
 const canOrder = d => dow(d) !== 0 && !feedHoli().includes(d);
-// ‘주말·휴일 전 주문’ 표시: 실제로 주문이 들어가는 날(오늘 오전 마감이 지났으면 다음 주문일)이 금·토이거나,
-// 그날 주문해 도착까지 이틀 넘게 걸릴 때. 예전엔 오늘 날짜로 재서 평일 오후마다 ‘주말 전 주문’(빨강)이 떴음(밤 점검 2026-12-03)
-function feedWk(od, ar, pm) {
-  let e = od;
-  if (pm && od === TODAY) {
-    e = addDays(od, 1);
-    while (!canOrder(e)) e = addDays(e, 1);
-  }
-  return [5, 6].includes(dow(e)) || diff(e, ar) > 1;
-}
 // d에 주문하면 도착하는 날. pm = 오전 주문 시각이 지남 → 다음 날 오전 주문과 같음
 function arriveOf(d, pm) {
   let o = d;
@@ -7281,7 +7271,7 @@ function feedPlan() {
     o.orderBy = by;
     o.arrive = arr;
     o.orderOn = by;
-    o.weekend = feedWk(by, arr, pmNow);
+    o.weekend = [5, 6].includes(dow(by)) || diff(by, arr) > 1;
     const atArr = Math.max(0, morn(diff(TODAY, arr)));
     o.atArr = atArr;
     if (bin) {
@@ -7373,7 +7363,7 @@ function bulkTrucks(P) {
       items,
       tot,
       under: tot < FARM.feed.truckMin,
-      weekend: feedWk(od, ar, pmNow),
+      weekend: [5, 6].includes(dow(od)) || diff(od, ar) > 1,
       short: late.length ? late.map(x => B[x.bi].f) : null
     });
     from = diff(TODAY, od) + 1;
@@ -7463,7 +7453,7 @@ function bagOrders(P) {
       tot,
       over,
       under: tot < F.bagMin,
-      weekend: feedWk(od, ar, pmNow),
+      weekend: [5, 6].includes(dow(od)) || diff(od, ar) > 1,
       short: late ? G.filter((o, gi) => dl[gi] == null).map(o => o.f) : null
     });
     lastJ = j;
@@ -18038,6 +18028,11 @@ setInterval(() => {
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible" && syOn()) syPull();
 });
+// 앱을 열 때 한 번 바뀐 것 찾기: 저장하고 1.2초 안에 앱이 닫혔으면(새로 열기·끄기) 그 기록이 보낼 목록에 안 올라가
+// ‘못 보낸 기록 0’으로 보이고, ‘이 휴대폰만 다시 받기’ 때 지워지던 것(밤 점검 2026-12-04)
+setTimeout(() => {
+  if (syOn()) syDiff();
+}, 2000);
 addEventListener("online", () => {
   if (syOn()) syFlush().then(() => syPull());
 });
@@ -18725,6 +18720,7 @@ Object.assign(A, {
   // 못 보낸 기록이 있으면 먼저 보내고, 남아 있으면 멈춤(지우지 않음)
   syReDown: async () => {
     if (!confirm(t("이 휴대폰 기록을 비우고 서버에서 다시 받을까요?"))) return;
+    syDiff(); // 아직 보낼 목록에 안 오른 바뀐 기록부터 찾음(없으면 지워질 수 있음)
     await syFlush();
     if (syPending()) {
       toast(t("아직 못 보낸 기록이 있습니다. 인터넷 연결 뒤 다시 하세요"));
