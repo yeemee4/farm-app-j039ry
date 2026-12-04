@@ -89,16 +89,31 @@ function stockRecs0(it) {
     return state.records
       .filter(r => (r.type === "재고" && r.data.item === it.id) || needleUse(it, r) > 0)
       .map(r => (r.type === "재고" ? r : { ...r, type: "_침", data: { n: needleUse(it, r) } }));
-  return memo("stc", () =>
-    state.records.filter(r => ["재고", "돈군백신", "백신", "교배", "약품"].includes(r.type))
-  ).filter(
-    r =>
-      (r.type === "재고" && r.data.item === it.id) ||
-      (r.type === "돈군백신" && [].concat(r.data.prod).includes(it.name)) ||
-      (r.type === "백신" && vaxProds(r.data.name).includes(it.name)) ||
-      (r.type === "교배" && r.data.semen === it.name) ||
-      (r.type === "약품" && r.data.name === it.name)
-  );
+  return (stockIdx()[it.id] || []).slice();
+}
+// 품목별 기록 표: 기록을 한 번만 훑어 품목마다 나눠 둠(예전엔 품목 21개마다 기록 전체를 다시 걸러 할 일 계산의 약 40% · 밤 점검 2026-12-04, 결과 같음)
+// 재고 = 품목 id · 돈군백신 = 제품 이름들 · 백신 = 백신 이름 → 제품(vaxProds) · 교배 = 정액 이름 · 약품 = 약 이름
+function stockIdx() {
+  return memo("stI", () => {
+    const byName = {},
+      M = {};
+    state.items.forEach(i => (byName[i.name] = byName[i.name] || []).push(i.id));
+    state.records.forEach(r => {
+      const seen = new Set(),
+        add = id => {
+          if (id == null || seen.has(id)) return;
+          seen.add(id);
+          (M[id] = M[id] || []).push(r);
+        },
+        addN = nm => (byName[nm] || []).forEach(add);
+      if (r.type === "재고") add(r.data.item);
+      else if (r.type === "돈군백신") [].concat(r.data.prod).forEach(addN);
+      else if (r.type === "백신") vaxProds(r.data.name).forEach(addN);
+      else if (r.type === "교배") addN(r.data.semen);
+      else if (r.type === "약품") addN(r.data.name);
+    });
+    return M;
+  });
 }
 function delta(r) {
   if (r.type === "_침") return -r.data.n;
