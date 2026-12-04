@@ -1214,7 +1214,7 @@ const ICON_POLY={"BCS": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0
 const BUILD_TAGS=true;
 const MODE="setup";
 const ENV="test";
-const BUILD_AT="12-04 03:51";
+const BUILD_AT="12-04 14:42";
 /* ================= 농장 설정 (비담농장) =================
    농장마다 다른 값은 모두 여기. 피드백으로 바뀌는 값은 이 파일만 고친다. */
 const APP_VER = "v0.6";
@@ -3690,16 +3690,31 @@ function stockRecs0(it) {
     return state.records
       .filter(r => (r.type === "재고" && r.data.item === it.id) || needleUse(it, r) > 0)
       .map(r => (r.type === "재고" ? r : { ...r, type: "_침", data: { n: needleUse(it, r) } }));
-  return memo("stc", () =>
-    state.records.filter(r => ["재고", "돈군백신", "백신", "교배", "약품"].includes(r.type))
-  ).filter(
-    r =>
-      (r.type === "재고" && r.data.item === it.id) ||
-      (r.type === "돈군백신" && [].concat(r.data.prod).includes(it.name)) ||
-      (r.type === "백신" && vaxProds(r.data.name).includes(it.name)) ||
-      (r.type === "교배" && r.data.semen === it.name) ||
-      (r.type === "약품" && r.data.name === it.name)
-  );
+  return (stockIdx()[it.id] || []).slice();
+}
+// 품목별 기록 표: 기록을 한 번만 훑어 품목마다 나눠 둠(예전엔 품목 21개마다 기록 전체를 다시 걸러 할 일 계산의 약 40% · 밤 점검 2026-12-04, 결과 같음)
+// 재고 = 품목 id · 돈군백신 = 제품 이름들 · 백신 = 백신 이름 → 제품(vaxProds) · 교배 = 정액 이름 · 약품 = 약 이름
+function stockIdx() {
+  return memo("stI", () => {
+    const byName = {},
+      M = {};
+    state.items.forEach(i => (byName[i.name] = byName[i.name] || []).push(i.id));
+    state.records.forEach(r => {
+      const seen = new Set(),
+        add = id => {
+          if (id == null || seen.has(id)) return;
+          seen.add(id);
+          (M[id] = M[id] || []).push(r);
+        },
+        addN = nm => (byName[nm] || []).forEach(add);
+      if (r.type === "재고") add(r.data.item);
+      else if (r.type === "돈군백신") [].concat(r.data.prod).forEach(addN);
+      else if (r.type === "백신") vaxProds(r.data.name).forEach(addN);
+      else if (r.type === "교배") addN(r.data.semen);
+      else if (r.type === "약품") addN(r.data.name);
+    });
+    return M;
+  });
 }
 function delta(r) {
   if (r.type === "_침") return -r.data.n;
@@ -18028,11 +18043,6 @@ setInterval(() => {
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible" && syOn()) syPull();
 });
-// 앱을 열 때 한 번 바뀐 것 찾기: 저장하고 1.2초 안에 앱이 닫혔으면(새로 열기·끄기) 그 기록이 보낼 목록에 안 올라가
-// ‘못 보낸 기록 0’으로 보이고, ‘이 휴대폰만 다시 받기’ 때 지워지던 것(밤 점검 2026-12-04)
-setTimeout(() => {
-  if (syOn()) syDiff();
-}, 2000);
 addEventListener("online", () => {
   if (syOn()) syFlush().then(() => syPull());
 });
@@ -18720,7 +18730,6 @@ Object.assign(A, {
   // 못 보낸 기록이 있으면 먼저 보내고, 남아 있으면 멈춤(지우지 않음)
   syReDown: async () => {
     if (!confirm(t("이 휴대폰 기록을 비우고 서버에서 다시 받을까요?"))) return;
-    syDiff(); // 아직 보낼 목록에 안 오른 바뀐 기록부터 찾음(없으면 지워질 수 있음)
     await syFlush();
     if (syPending()) {
       toast(t("아직 못 보낸 기록이 있습니다. 인터넷 연결 뒤 다시 하세요"));
