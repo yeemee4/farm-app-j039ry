@@ -1214,7 +1214,7 @@ const ICON_POLY={"BCS": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0
 const BUILD_TAGS=true;
 const MODE="setup";
 const ENV="test";
-const BUILD_AT="11-28 14:45";
+const BUILD_AT="11-29 03:47";
 /* ================= 농장 설정 (비담농장) =================
    농장마다 다른 값은 모두 여기. 피드백으로 바뀌는 값은 이 파일만 고친다. */
 const APP_VER = "v0.6";
@@ -1791,22 +1791,9 @@ const addDays = (s, n) => {
 };
 const diff = (a, b) => Math.round((toUTC(b) - toUTC(a)) / 864e5);
 const WD = "일월화수목금토";
-// 요일 글자: 작업자 언어로(밤 점검 2026-11-28 · 베트남어 화면에 ‘(토)’가 그대로 보이던 것)
-const WD_L = {
-  vi: ["CN", "T2", "T3", "T4", "T5", "T6", "T7"],
-  ne: ["आइत", "सोम", "मंगल", "बुध", "बिहि", "शुक्र", "शनि"],
-  km: ["អា", "ច", "អ", "ព", "ព្រ", "សុ", "ស"],
-  th: ["อา", "จ", "อ", "พ", "พฤ", "ศ", "ส"]
-};
-const wdOf = i => {
-  try {
-    if (WD_L[LANG]) return WD_L[LANG][i]; // LANG 은 50-i18n 에서 정함(그 전에 부르면 한국어)
-  } catch (e) {}
-  return WD[i];
-};
 const kDate = s => {
   const t = new Date(toUTC(s));
-  return `${t.getUTCMonth() + 1}/${t.getUTCDate()} (${wdOf(t.getUTCDay())})`;
+  return `${t.getUTCMonth() + 1}/${t.getUTCDate()} (${WD[t.getUTCDay()]})`;
 };
 const kTime = iso => {
   const t = new Date(iso);
@@ -3103,6 +3090,7 @@ function doSave(force) {
         });
     }
   });
+  const nMain = ids.length; // 알림 ‘○두’ = 이 입력의 기록 수(이유 때 함께 만드는 이동 기록은 빼고 · 밤 점검 2026-11-29: ‘이유 3두’로 보이던 것)
   if (I.type === "이유" && !I.editId) {
     let tot = 0;
     sows.forEach(s => {
@@ -3128,7 +3116,7 @@ function doSave(force) {
   }
   EXCL = null;
   save();
-  const n = ids.length;
+  const n = nMain;
   let m = I.editId ? "수정했습니다" : `${L(I.type)} ${n > 1 ? n + "두 " : ""}저장했습니다`;
   if (!I.editId && I.type === "교배")
     m += ` · 재발 확인 ${kDate(addDays(I.date, 21))}, 분만 예정 ${kDate(addDays(I.date, CFG.gest))}`;
@@ -3178,7 +3166,7 @@ function vMore() {
     ["settings", "설정", "언어, 가이드, 계정·목록·기준(대표)", ""]
   ];
   const breed = `<button class="mitem" type="button" data-a="tab" data-v="breed"><span class="ic" style="background:var(--accent-soft);color:var(--accent)"></span><span><b>${t("번식")}</b><small>${t("교배 → 임신 → 분만 → 이유 사이클 한 화면")}</small></span><span>›</span></button>`;
-  return `<div class="pagehd"><h2>${t("더보기")}</h2></div><div class="more">${items.map(([k, ti, d, s]) => `${k === "stats" ? breed : ""}<button class="mitem" type="button" data-a="tab" data-v="${k}"><span class="ic" style="background:var(--accent-soft);color:var(--accent)"><svg viewBox="0 0 24 24" style="width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round">${ICONS[k]}</svg></span><span><b>${esc(navLabel(k))}</b><small>${t(d)}</small></span>${s ? `<span class="soon">${s}</span>` : k === "close" && navBadge("close") ? `<span class="badge" style="position:static;background:var(--red);color:var(--surface);border-radius:999px;padding:1px 8px;font-size:12px;font-weight:700">${navBadge("close")}</span>` : "<span>›</span>"}</button>`).join("")}</div>`;
+  return `<div class="pagehd"><h2>더보기</h2></div><div class="more">${items.map(([k, t, d, s]) => `${k === "stats" ? breed : ""}<button class="mitem" type="button" data-a="tab" data-v="${k}"><span class="ic" style="background:var(--accent-soft);color:var(--accent)"><svg viewBox="0 0 24 24" style="width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round">${ICONS[k]}</svg></span><span><b>${esc(navLabel(k))}</b><small>${d}</small></span>${s ? `<span class="soon">${s}</span>` : k === "close" && navBadge("close") ? `<span class="badge" style="position:static;background:var(--red);color:var(--surface);border-radius:999px;padding:1px 8px;font-size:12px;font-weight:700">${navBadge("close")}</span>` : "<span>›</span>"}</button>`).join("")}</div>`;
 }
 
 /* ================= 설정 ================= */
@@ -8176,7 +8164,7 @@ function vFeedCheck() {
         d = fcToday(b.feed),
         [lL, lR] = binLevels(b, Math.min(x.kg || 0, b.cap)),
         P = binPx(b);
-      return `<button type="button" class="bin ${d ? "done" : ""}" data-a="binOpen" data-v="${i}"><svg viewBox="0 ${P.B - 238} 120 242" aria-hidden="true">${binSvg(b, "c" + i, lL, lR, binCol(x.days))}</svg><b>${esc(t(b.name))}</b><span>${x.kg == null ? t("기록 필요") : (Math.min(x.kg, b.cap) / 1000).toFixed(1) + "t"}</span><em class="${d ? "fc-ok" : "fc-no"}">${d ? `✓ ${localTimeOf ? localTimeOf(d.createdAt) : ""}` : t("점검 전")}</em></button>`;
+      return `<button type="button" class="bin ${d ? "done" : ""}" data-a="binOpen" data-v="${i}"><svg viewBox="0 ${P.B - 238} 120 242" aria-hidden="true">${binSvg(b, "c" + i, lL, lR, binCol(x.days))}</svg><b>${esc(b.name)}</b><span>${x.kg == null ? t("기록 필요") : (Math.min(x.kg, b.cap) / 1000).toFixed(1) + "t"}</span><em class="${d ? "fc-ok" : "fc-no"}">${d ? `✓ ${localTimeOf ? localTimeOf(d.createdAt) : ""}` : t("점검 전")}</em></button>`;
     })
     .join("")}</div>`;
   const bags = it.filter(x => x.bag);
@@ -8818,15 +8806,15 @@ Object.assign(A, {
 function vBatch() {
   if (ui.ba) return vBatchAdd(); // + 돈군 추가 진행 중(61b)
   const L = liveBatches();
-  let h = `<div class="pagehd" style="justify-content:space-between"><h2>${t("돈군")}</h2><span class="row2" style="gap:6px;flex:none"><button class="act" type="button" data-a="tab" data-v="count">${t("두수 실사")}</button><button class="act pri" type="button" data-a="batchAdd">+ ${t("돈군 추가")}</button><button class="act pri" type="button" data-a="input" data-v="돈군백신">+ ${t("백신 기록")}</button></span></div>
-    <div class="note">${t("분만 주차별로 자돈 돈군을 자동으로 묶습니다. 위치는 설정의 돈사별 주 수로 계산한 계획 위치입니다. 백신은 ‘어디까지 놓았는지’를 단계별로 보여 줍니다.")}</div>`;
+  let h = `<div class="pagehd" style="justify-content:space-between"><h2>돈군</h2><span class="row2" style="gap:6px;flex:none"><button class="act" type="button" data-a="tab" data-v="count">${t("두수 실사")}</button><button class="act pri" type="button" data-a="batchAdd">+ ${t("돈군 추가")}</button><button class="act pri" type="button" data-a="input" data-v="돈군백신">+ 백신 기록</button></span></div>
+    <div class="note">분만 주차별로 자돈 돈군을 자동으로 묶습니다. 위치는 설정의 돈사별 주 수로 계산한 계획 위치입니다. 백신은 ‘어디까지 놓았는지’를 단계별로 보여 줍니다.</div>`;
   h += `<div class="statusrow">${state.cfg.stage
     .map(([n]) => {
       const inS = L.filter(b => stagePlan(bAge(b)) === n);
-      return `<div class="sbox"><small>${t(n)}</small><b>${inS.length}${t("군")}</b><small>${inS.reduce((s, b) => s + bHeads(b, bAge(b)), 0).toLocaleString()}${t("두")}</small></div>`;
+      return `<div class="sbox"><small>${n}</small><b>${inS.length}군</b><small>${inS.reduce((s, b) => s + bHeads(b, bAge(b)), 0).toLocaleString()}두</small></div>`;
     })
     .join("")}</div>`;
-  if (!L.length) return h + `<div class="empty">${t("사육 중인 돈군이 없습니다.")}</div>`;
+  if (!L.length) return h + `<div class="empty">사육 중인 돈군이 없습니다.</div>`;
   h +=
     `<div class="sowgrid">` +
     L.map(b => {
@@ -8835,11 +8823,11 @@ function vBatch() {
         lastDone = [...vs].reverse().find(v => v.st === "done"),
         next = vs.find(v => v.st !== "done"),
         bad = vs.some(v => v.st === "late" || v.st === "part");
-      return `<div class="batch ${bad ? "bad" : ""}"><div class="bt"><b>${bName(b.k)} <small class="ago">· ${bAgo(b.k)}</small></b><span class="stage ${age < state.cfg.stage[0][1] ? "c-lac" : "c-preg"}">${t(stagePlan(age))}</span></div>
-      <div class="sow-meta">${kDate(b.k)} ${t("주 분만")} · ${b.manual ? `${t("초기 등록")} ${b.litters || "-"}${t("복")}` : `${b.f.length}${t("복")}`} · ${age}${t("주령")} · ${t("약")} ${bHeads(b, age).toLocaleString()}${t("두")}</div>
+      return `<div class="batch ${bad ? "bad" : ""}"><div class="bt"><b>${bName(b.k)} <small class="ago">· ${bAgo(b.k)}</small></b><span class="stage ${age < state.cfg.stage[0][1] ? "c-lac" : "c-preg"}">${stagePlan(age)}</span></div>
+      <div class="sow-meta">${kDate(b.k)} 주 분만 · ${b.manual ? `초기 등록 ${b.litters || "-"}복` : `${b.f.length}복`} · ${age}주령 · 약 ${bHeads(b, age).toLocaleString()}두</div>
       <div class="vsteps">${vs.map(v => `<span class="sd ${VST[v.st][0]}" title="${v.p.name} ${v.done}/${v.need}두">${v.p.name}${v.st === "partnow" || v.st === "part" ? ` ${Math.round((v.done / v.need) * 100)}%` : v.st === "late" ? " !" : ""}</span>`).join("")}</div>
-      <div class="sow-meta">${t("마지막 완료")}: <b>${lastDone ? lastDone.p.name : t("없음")}</b> · ${t("다음")}: <b>${next ? `${next.p.name} (${kDate(next.due)} ${t("주")})` : t("모두 완료")}</b></div>
-      ${next ? `<div class="acts"><button class="act ${["due", "partnow", "late", "part"].includes(next.st) ? "pri" : ""}" type="button" data-a="input" data-v="돈군백신" data-batch="${b.k}" data-vax="${next.p.name}">${next.p.name} ${t("기록")}</button></div>` : ""}</div>`;
+      <div class="sow-meta">마지막 완료: <b>${lastDone ? lastDone.p.name : "없음"}</b> · 다음: <b>${next ? `${next.p.name} (${kDate(next.due)} 주)` : "모두 완료"}</b></div>
+      ${next ? `<div class="acts"><button class="act ${["due", "partnow", "late", "part"].includes(next.st) ? "pri" : ""}" type="button" data-a="input" data-v="돈군백신" data-batch="${b.k}" data-vax="${next.p.name}">${next.p.name} 기록</button></div>` : ""}</div>`;
     }).join("") +
     `</div>`;
   return h;
@@ -10168,76 +10156,6 @@ function t(s) {
 /* ================= v0.4 · 추가 번역 (초안 · 현장 확인 전) ================= */
 // 새 문구는 여기에만 추가: "한국어":[베트남어, 네팔어, 캄보디아어, 태국어]
 Object.assign(TR, {
-  // 돈군 탭·더보기·홈 아래 줄 (밤 점검 2026-11-28 · 베트남어 계정에서 한국어로 보이던 것)
-  정면: ["Mặt trước", "अगाडि", "ខាងមុខ", "ด้านหน้า"],
-  "임신사 빈": ["Silo chuồng bầu", "गर्भ खोर बिन", "ធុងទ្រុងពពោះ", "ไซโลคอกอุ้มท้อง"],
-  "분만사 빈": ["Silo chuồng đẻ", "ब्याउने खोर बिन", "ធុងទ្រុងកើតកូន", "ไซโลคอกคลอด"],
-  "자돈사 빈": ["Silo chuồng lợn con", "पाठा खोर बिन", "ធុងទ្រុងកូនជ្រូក", "ไซโลคอกลูกสุกร"],
-  "비육사 빈": ["Silo chuồng thịt", "मासु खोर बिन", "ធុងទ្រុងបំប៉ន", "ไซโลคอกขุน"],
-  "모돈 추가": ["Thêm nái", "माउ सुँगुर थप्नु", "បន្ថែមមេជ្រូក", "เพิ่มแม่สุกร"],
-  "돈군 추가": ["Thêm đàn", "समूह थप्नु", "បន្ថែមក្រុម", "เพิ่มกลุ่ม"],
-  "백신 기록": ["Ghi vắc-xin", "खोप रेकर्ड", "កត់ត្រាវ៉ាក់សាំង", "บันทึกวัคซีน"],
-  "분만 주차별로 자돈 돈군을 자동으로 묶습니다. 위치는 설정의 돈사별 주 수로 계산한 계획 위치입니다. 백신은 ‘어디까지 놓았는지’를 단계별로 보여 줍니다.":
-    [
-      "Lợn con được tự động gom thành đàn theo tuần đẻ. Vị trí là vị trí dự kiến tính theo số tuần ở mỗi chuồng. Vắc-xin hiển thị đã tiêm đến bước nào.",
-      "ब्याएको हप्ता अनुसार पाठापाठीलाई आफैं समूह बनाइन्छ। स्थान भनेको खोर अनुसार हप्ताले गनिएको योजना स्थान हो। खोप कहाँसम्म लगाइयो चरणअनुसार देखिन्छ।",
-      "កូនជ្រូកត្រូវបានដាក់ជាក្រុមដោយស្វ័យប្រវត្តិតាមសប្តាហ៍កើត។ ទីតាំងគឺទីតាំងគម្រោងតាមចំនួនសប្តាហ៍នៃទ្រុងនីមួយៗ។ វ៉ាក់សាំងបង្ហាញថាចាក់ដល់ជំហានណា។",
-      "ลูกสุกรถูกจัดกลุ่มอัตโนมัติตามสัปดาห์คลอด ตำแหน่งคือตำแหน่งตามแผนจากจำนวนสัปดาห์ของแต่ละคอก วัคซีนแสดงว่าฉีดถึงขั้นไหนแล้ว"
-    ],
-  "사육 중인 돈군이 없습니다.": [
-    "Không có đàn đang nuôi.",
-    "पालिएको समूह छैन।",
-    "គ្មានក្រុមកំពុងចិញ្ចឹម។",
-    "ไม่มีกลุ่มที่กำลังเลี้ยง"
-  ],
-  "주 분만": ["tuần đẻ", "हप्ता ब्याएको", "សប្តាហ៍កើត", "สัปดาห์คลอด"],
-  "초기 등록": ["Nhập ban đầu", "सुरुको दर्ता", "ចុះឈ្មោះដំបូង", "ลงทะเบียนเริ่มต้น"],
-  "마지막 완료": ["Xong gần nhất", "अन्तिम सकियो", "ចុងក្រោយរួច", "เสร็จล่าสุด"],
-  다음: ["Tiếp theo", "अर्को", "បន្ទាប់", "ถัดไป"],
-  기록: ["Ghi", "रेकर्ड", "កត់ត្រា", "บันทึก"],
-  "품목, 적정 재고, 정액 주문": [
-    "Mặt hàng, tồn kho chuẩn, đặt tinh",
-    "सामान, उचित भण्डार, वीर्य अर्डर",
-    "ទំនិញ ស្តុកសមរម្យ បញ្ជាទឹកកាម",
-    "รายการ สต็อกที่เหมาะสม สั่งน้ำเชื้อ"
-  ],
-  "기간별 성적과 차트": [
-    "Kết quả theo kỳ và biểu đồ",
-    "अवधि अनुसार नतिजा र चार्ट",
-    "លទ្ធផលតាមរយៈពេល និងគំនូសតាង",
-    "ผลงานตามช่วงเวลาและกราฟ"
-  ],
-  "내일 할 일 · 담당 · 회의 메모": [
-    "Việc ngày mai · phụ trách · ghi chú họp",
-    "भोलिको काम · जिम्मेवार · बैठक टिपोट",
-    "ការងារថ្ងៃស្អែក · អ្នកទទួលខុសត្រូវ · កំណត់ត្រាប្រជុំ",
-    "งานพรุ่งนี้ · ผู้รับผิดชอบ · บันทึกประชุม"
-  ],
-  "모든 기록을 시간순으로": [
-    "Tất cả bản ghi theo thời gian",
-    "सबै रेकर्ड समयक्रममा",
-    "កំណត់ត្រាទាំងអស់តាមពេលវេលា",
-    "บันทึกทั้งหมดตามเวลา"
-  ],
-  "매일 기록 마감, 0과 누락 구분": [
-    "Chốt ghi chép mỗi ngày, phân biệt 0 và bỏ sót",
-    "दैनिक रेकर्ड बन्द, ० र छुटेको फरक",
-    "បិទកំណត់ត្រាប្រចាំថ្ងៃ បែងចែក 0 និងខកខាន",
-    "ปิดบันทึกทุกวัน แยก 0 กับที่ขาด"
-  ],
-  "언어, 가이드, 계정·목록·기준(대표)": [
-    "Ngôn ngữ, hướng dẫn, tài khoản·danh sách·tiêu chuẩn (chủ trại)",
-    "भाषा, गाइड, खाता·सूची·मापदण्ड (मालिक)",
-    "ភាសា មគ្គុទ្ទេសក៍ គណនី·បញ្ជី·លក្ខណៈវិនិច្ឆ័យ (ម្ចាស់)",
-    "ภาษา คู่มือ บัญชี·รายการ·เกณฑ์ (เจ้าของ)"
-  ],
-  시제품: ["Bản thử", "परीक्षण संस्करण", "កំណែសាកល្បង", "ต้นแบบ"],
-  "기록은 이 기기에만 저장됩니다": [
-    "Bản ghi chỉ lưu trên máy này",
-    "रेकर्ड यो उपकरणमा मात्र सुरक्षित हुन्छ",
-    "កំណត់ត្រារក្សាទុកតែលើឧបករណ៍នេះ",
-    "บันทึกเก็บไว้ในเครื่องนี้เท่านั้น"
-  ],
   "⚠ 이 휴대폰 저장 공간이 꽉 차서 방금 기록이 저장되지 않았습니다. 앱을 닫지 말고 대표에게 알리세요 (설정 › 데이터 상태)":
     [
       "⚠ Bộ nhớ điện thoại đã đầy, bản ghi vừa rồi CHƯA được lưu. Đừng đóng ứng dụng, hãy báo chủ trại",
@@ -12136,7 +12054,7 @@ function vHome() {
       .join(
         ", "
       )}${st.length > 5 ? " …" : ""}</small></span><span class="n" style="color:var(--red)">${st.length}</span></button>`;
-  h += `</div></div><div class="proto">${t("시제품")} ${APP_VER} · ${t("기록은 이 기기에만 저장됩니다")}</div>`;
+  h += `</div></div><div class="proto">시제품 ${APP_VER} · 기록은 이 기기에만 저장됩니다</div>`;
   return h;
 }
 function itemShort(it) {

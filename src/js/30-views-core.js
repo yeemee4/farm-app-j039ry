@@ -298,6 +298,7 @@ function doSave(force) {
         });
     }
   });
+  const nMain = ids.length; // 알림 ‘○두’ = 이 입력의 기록 수(이유 때 함께 만드는 이동 기록은 빼고 · 밤 점검 2026-11-29: ‘이유 3두’로 보이던 것)
   if (I.type === "이유" && !I.editId) {
     let tot = 0;
     sows.forEach(s => {
@@ -323,7 +324,7 @@ function doSave(force) {
   }
   EXCL = null;
   save();
-  const n = ids.length;
+  const n = nMain;
   let m = I.editId ? "수정했습니다" : `${L(I.type)} ${n > 1 ? n + "두 " : ""}저장했습니다`;
   if (!I.editId && I.type === "교배")
     m += ` · 재발 확인 ${kDate(addDays(I.date, 21))}, 분만 예정 ${kDate(addDays(I.date, CFG.gest))}`;
