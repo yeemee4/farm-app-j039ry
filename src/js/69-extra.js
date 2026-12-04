@@ -6,7 +6,7 @@ function mate2Todos() {
     items = [];
   activeSows().forEach(s => {
     const rs = recsOf("교배").filter(r => r.data.sow === s.id && r.workDate >= y2 && r.workDate <= REF);
-    const f = rs.find(r => r.data.round === "1차" && r.workDate < REF);
+    const f = rs.find(r => r.data.round === "1차" && r.workDate < REF && !r.data.rg); // 동기화 그룹 교배는 정시 교배 할 일(84)이 맡음
     if (f && !rs.some(r => r.data.round !== "1차" && r.workDate > f.workDate))
       items.push({
         s,
