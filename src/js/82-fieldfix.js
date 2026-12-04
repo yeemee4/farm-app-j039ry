@@ -313,12 +313,14 @@ function dashPack() {
     for (let k = 0; k < cols; k++) {
       const L = pg.it.filter(x => x.col === k);
       if (!L.length) continue;
-      const used = L.reduce((s, x) => s + x.h, 0) + gap * (L.length - 1),
-        add = Math.max(0, H - used) / L.length;
+      // ‘없음’ 한 줄 카드(d-min)는 CSS 가 높이를 고정(auto!important)해서 늘려도 안 늘어남 → 나머지 카드에만 나눔(밤 점검 2026-11-29: 줄 아래가 비던 것)
+      const G = L.filter(x => !x.c.classList.contains("d-min")),
+        used = L.reduce((s, x) => s + x.h, 0) + gap * (L.length - 1),
+        add = G.length ? Math.max(0, H - used) / G.length : 0;
       let y = 0;
       L.forEach(x => {
         x.top = y;
-        x.h += add;
+        if (G.includes(x)) x.h += add;
         y += x.h + gap;
       });
     }

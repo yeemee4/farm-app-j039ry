@@ -1214,7 +1214,7 @@ const ICON_POLY={"BCS": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0
 const BUILD_TAGS=true;
 const MODE="setup";
 const ENV="test";
-const BUILD_AT="11-29 03:47";
+const BUILD_AT="11-29 14:43";
 /* ================= 농장 설정 (비담농장) =================
    농장마다 다른 값은 모두 여기. 피드백으로 바뀌는 값은 이 파일만 고친다. */
 const APP_VER = "v0.6";
@@ -3090,7 +3090,6 @@ function doSave(force) {
         });
     }
   });
-  const nMain = ids.length; // 알림 ‘○두’ = 이 입력의 기록 수(이유 때 함께 만드는 이동 기록은 빼고 · 밤 점검 2026-11-29: ‘이유 3두’로 보이던 것)
   if (I.type === "이유" && !I.editId) {
     let tot = 0;
     sows.forEach(s => {
@@ -3116,7 +3115,7 @@ function doSave(force) {
   }
   EXCL = null;
   save();
-  const n = nMain;
+  const n = ids.length;
   let m = I.editId ? "수정했습니다" : `${L(I.type)} ${n > 1 ? n + "두 " : ""}저장했습니다`;
   if (!I.editId && I.type === "교배")
     m += ` · 재발 확인 ${kDate(addDays(I.date, 21))}, 분만 예정 ${kDate(addDays(I.date, CFG.gest))}`;
@@ -16254,12 +16253,14 @@ function dashPack() {
     for (let k = 0; k < cols; k++) {
       const L = pg.it.filter(x => x.col === k);
       if (!L.length) continue;
-      const used = L.reduce((s, x) => s + x.h, 0) + gap * (L.length - 1),
-        add = Math.max(0, H - used) / L.length;
+      // ‘없음’ 한 줄 카드(d-min)는 CSS 가 높이를 고정(auto!important)해서 늘려도 안 늘어남 → 나머지 카드에만 나눔(밤 점검 2026-11-29: 줄 아래가 비던 것)
+      const G = L.filter(x => !x.c.classList.contains("d-min")),
+        used = L.reduce((s, x) => s + x.h, 0) + gap * (L.length - 1),
+        add = G.length ? Math.max(0, H - used) / G.length : 0;
       let y = 0;
       L.forEach(x => {
         x.top = y;
-        x.h += add;
+        if (G.includes(x)) x.h += add;
         y += x.h + gap;
       });
     }
