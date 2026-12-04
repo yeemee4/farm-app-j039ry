@@ -2,15 +2,15 @@
 function vBatch() {
   if (ui.ba) return vBatchAdd(); // + 돈군 추가 진행 중(61b)
   const L = liveBatches();
-  let h = `<div class="pagehd" style="justify-content:space-between"><h2>돈군</h2><span class="row2" style="gap:6px;flex:none"><button class="act" type="button" data-a="tab" data-v="count">${t("두수 실사")}</button><button class="act pri" type="button" data-a="batchAdd">+ ${t("돈군 추가")}</button><button class="act pri" type="button" data-a="input" data-v="돈군백신">+ 백신 기록</button></span></div>
-    <div class="note">분만 주차별로 자돈 돈군을 자동으로 묶습니다. 위치는 설정의 돈사별 주 수로 계산한 계획 위치입니다. 백신은 ‘어디까지 놓았는지’를 단계별로 보여 줍니다.</div>`;
+  let h = `<div class="pagehd" style="justify-content:space-between"><h2>${t("돈군")}</h2><span class="row2" style="gap:6px;flex:none"><button class="act" type="button" data-a="tab" data-v="count">${t("두수 실사")}</button><button class="act pri" type="button" data-a="batchAdd">+ ${t("돈군 추가")}</button><button class="act pri" type="button" data-a="input" data-v="돈군백신">+ ${t("백신 기록")}</button></span></div>
+    <div class="note">${t("분만 주차별로 자돈 돈군을 자동으로 묶습니다. 위치는 설정의 돈사별 주 수로 계산한 계획 위치입니다. 백신은 ‘어디까지 놓았는지’를 단계별로 보여 줍니다.")}</div>`;
   h += `<div class="statusrow">${state.cfg.stage
     .map(([n]) => {
       const inS = L.filter(b => stagePlan(bAge(b)) === n);
-      return `<div class="sbox"><small>${n}</small><b>${inS.length}군</b><small>${inS.reduce((s, b) => s + bHeads(b, bAge(b)), 0).toLocaleString()}두</small></div>`;
+      return `<div class="sbox"><small>${t(n)}</small><b>${inS.length}${t("군")}</b><small>${inS.reduce((s, b) => s + bHeads(b, bAge(b)), 0).toLocaleString()}${t("두")}</small></div>`;
     })
     .join("")}</div>`;
-  if (!L.length) return h + `<div class="empty">사육 중인 돈군이 없습니다.</div>`;
+  if (!L.length) return h + `<div class="empty">${t("사육 중인 돈군이 없습니다.")}</div>`;
   h +=
     `<div class="sowgrid">` +
     L.map(b => {
@@ -19,11 +19,11 @@ function vBatch() {
         lastDone = [...vs].reverse().find(v => v.st === "done"),
         next = vs.find(v => v.st !== "done"),
         bad = vs.some(v => v.st === "late" || v.st === "part");
-      return `<div class="batch ${bad ? "bad" : ""}"><div class="bt"><b>${bName(b.k)} <small class="ago">· ${bAgo(b.k)}</small></b><span class="stage ${age < state.cfg.stage[0][1] ? "c-lac" : "c-preg"}">${stagePlan(age)}</span></div>
-      <div class="sow-meta">${kDate(b.k)} 주 분만 · ${b.manual ? `초기 등록 ${b.litters || "-"}복` : `${b.f.length}복`} · ${age}주령 · 약 ${bHeads(b, age).toLocaleString()}두</div>
+      return `<div class="batch ${bad ? "bad" : ""}"><div class="bt"><b>${bName(b.k)} <small class="ago">· ${bAgo(b.k)}</small></b><span class="stage ${age < state.cfg.stage[0][1] ? "c-lac" : "c-preg"}">${t(stagePlan(age))}</span></div>
+      <div class="sow-meta">${kDate(b.k)} ${t("주 분만")} · ${b.manual ? `${t("초기 등록")} ${b.litters || "-"}${t("복")}` : `${b.f.length}${t("복")}`} · ${age}${t("주령")} · ${t("약")} ${bHeads(b, age).toLocaleString()}${t("두")}</div>
       <div class="vsteps">${vs.map(v => `<span class="sd ${VST[v.st][0]}" title="${v.p.name} ${v.done}/${v.need}두">${v.p.name}${v.st === "partnow" || v.st === "part" ? ` ${Math.round((v.done / v.need) * 100)}%` : v.st === "late" ? " !" : ""}</span>`).join("")}</div>
-      <div class="sow-meta">마지막 완료: <b>${lastDone ? lastDone.p.name : "없음"}</b> · 다음: <b>${next ? `${next.p.name} (${kDate(next.due)} 주)` : "모두 완료"}</b></div>
-      ${next ? `<div class="acts"><button class="act ${["due", "partnow", "late", "part"].includes(next.st) ? "pri" : ""}" type="button" data-a="input" data-v="돈군백신" data-batch="${b.k}" data-vax="${next.p.name}">${next.p.name} 기록</button></div>` : ""}</div>`;
+      <div class="sow-meta">${t("마지막 완료")}: <b>${lastDone ? lastDone.p.name : t("없음")}</b> · ${t("다음")}: <b>${next ? `${next.p.name} (${kDate(next.due)} ${t("주")})` : t("모두 완료")}</b></div>
+      ${next ? `<div class="acts"><button class="act ${["due", "partnow", "late", "part"].includes(next.st) ? "pri" : ""}" type="button" data-a="input" data-v="돈군백신" data-batch="${b.k}" data-vax="${next.p.name}">${next.p.name} ${t("기록")}</button></div>` : ""}</div>`;
     }).join("") +
     `</div>`;
   return h;

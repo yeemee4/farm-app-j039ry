@@ -115,9 +115,22 @@ const addDays = (s, n) => {
 };
 const diff = (a, b) => Math.round((toUTC(b) - toUTC(a)) / 864e5);
 const WD = "일월화수목금토";
+// 요일 글자: 작업자 언어로(밤 점검 2026-11-28 · 베트남어 화면에 ‘(토)’가 그대로 보이던 것)
+const WD_L = {
+  vi: ["CN", "T2", "T3", "T4", "T5", "T6", "T7"],
+  ne: ["आइत", "सोम", "मंगल", "बुध", "बिहि", "शुक्र", "शनि"],
+  km: ["អា", "ច", "អ", "ព", "ព្រ", "សុ", "ស"],
+  th: ["อา", "จ", "อ", "พ", "พฤ", "ศ", "ส"]
+};
+const wdOf = i => {
+  try {
+    if (WD_L[LANG]) return WD_L[LANG][i]; // LANG 은 50-i18n 에서 정함(그 전에 부르면 한국어)
+  } catch (e) {}
+  return WD[i];
+};
 const kDate = s => {
   const t = new Date(toUTC(s));
-  return `${t.getUTCMonth() + 1}/${t.getUTCDate()} (${WD[t.getUTCDay()]})`;
+  return `${t.getUTCMonth() + 1}/${t.getUTCDate()} (${wdOf(t.getUTCDay())})`;
 };
 const kTime = iso => {
   const t = new Date(iso);

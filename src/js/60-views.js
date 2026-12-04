@@ -154,7 +154,7 @@ function vHome() {
       .join(
         ", "
       )}${st.length > 5 ? " …" : ""}</small></span><span class="n" style="color:var(--red)">${st.length}</span></button>`;
-  h += `</div></div><div class="proto">시제품 ${APP_VER} · 기록은 이 기기에만 저장됩니다</div>`;
+  h += `</div></div><div class="proto">${t("시제품")} ${APP_VER} · ${t("기록은 이 기기에만 저장됩니다")}</div>`;
   return h;
 }
 function itemShort(it) {
