@@ -413,3 +413,5 @@ function t(s) {
   const e = TR[s];
   return (e && e[LI[LANG]]) || s;
 }
+// 숫자·이름이 들어가는 문장: 번역한 뒤 {d}·{loc} 자리를 채움 — tf("이유 후 {d}일째 …", { d: 5 }) (밤 점검 2026-12-05)
+const tf = (s, o) => t(s).replace(/\{(\w+)\}/g, (m, k) => (o && o[k] != null ? o[k] : m));
