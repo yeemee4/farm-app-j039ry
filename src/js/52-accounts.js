@@ -114,8 +114,9 @@ function statusOf0(s) {
   } else if (st.stage === "포유") {
     d = diff(st.farrow, REF);
     key = "포유";
-    label = t(s.nurse ? "대리모" : "포유");
-    sub = s.nurse
+    const nu = !!s.nurse && (s.nurse.since || "") >= st.farrow; // 이번 산차에 지정한 대리모만(43 nurseNow 와 같은 셈)
+    label = t(nu ? "대리모" : "포유");
+    sub = nu
       ? `${t("대리모")} ${diff(s.nurse.since, REF)}${t("일")}`
       : `${t("포유")} ${d}${t("일")} · ${t("실산")} ${st.live}${st.foster ? ` (${t("양자")} ${st.foster > 0 ? "+" : ""}${st.foster})` : ""}`;
     cls = "c-lac";

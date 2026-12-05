@@ -1214,7 +1214,7 @@ const ICON_POLY={"BCS": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0
 const BUILD_TAGS=true;
 const MODE="setup";
 const ENV="test";
-const BUILD_AT="11-27 21:30";
+const BUILD_AT="12-06 03:42";
 /* ================= 농장 설정 (비담농장) =================
    농장마다 다른 값은 모두 여기. 피드백으로 바뀌는 값은 이 파일만 고친다. */
 const APP_VER = "v0.6";
@@ -5147,14 +5147,20 @@ Object.assign(A, {
 });
 /* ================= v0.4 · 대리모 · 이유 보류 (팀장·대표) ================= */
 // 대리모이거나 이유 보류 중이면 이유 알림·장기 무변동에서 뺀다
-const weanSkip = s => !!s.nurse || !!(s.weanHold && s.weanHold.until >= REF);
+// 대리모 표시는 지금 포유(이번 분만 뒤 지정)일 때만 — 예전 산차에 지정하고 안 푼 표시가 다음 산차 이유 알림을 막던 것(밤 점검 2026-12-06)
+function nurseNow(s) {
+  if (!s.nurse) return false;
+  const st = sowState(s.id);
+  return st.stage === "포유" && !!st.farrow && (s.nurse.since || "") >= st.farrow;
+}
+const weanSkip = s => nurseNow(s) || !!(s.weanHold && s.weanHold.until >= REF);
 const HOLD_REASONS = ["자돈 체중 미달", "자돈 허약·질병", "모돈 치료 중", "분만사 자리 여유", "기타"];
 function vLacBox(s, i) {
   if (i.stage !== "포유" || !can("cull")) return "";
   const H = ui.hold && ui.hold.id === s.id ? ui.hold : null,
     wh = s.weanHold && s.weanHold.until >= REF ? s.weanHold : null;
   let h = `<div class="sec-t">${t("포유 관리")}</div><div class="panel">`;
-  h += `<div class="setrow"><span><b>${t("대리모")}</b><br><small class="sow-meta">${t("다른 복 자돈을 맡아 키우는 중 · 이유 알림에서 빠짐")}</small></span><button class="act ${s.nurse ? "warn" : ""}" type="button" data-a="nurseTog" data-v="${s.id}">${s.nurse ? t("대리모 해제") : t("대리모로 지정")}</button></div>`;
+  h += `<div class="setrow"><span><b>${t("대리모")}</b><br><small class="sow-meta">${t("다른 복 자돈을 맡아 키우는 중 · 이유 알림에서 빠짐")}</small></span><button class="act ${nurseNow(s) ? "warn" : ""}" type="button" data-a="nurseTog" data-v="${s.id}">${nurseNow(s) ? t("대리모 해제") : t("대리모로 지정")}</button></div>`;
   if (H)
     h += `<div class="f"><span class="lb">${t("보류 사유")}</span><div class="chipwrap">${HOLD_REASONS.map(r => `<button type="button" class="chip wrap ${H.reason === r ? "on" : ""}" data-a="holdReason" data-v="${r}">${t(r)}</button>`).join("")}</div></div>
     <div class="f"><span class="lb">${t("언제까지")}</span><div class="chipwrap">${[3, 7, 10, 14].map(n => `<button type="button" class="chip wrap ${H.days === n ? "on" : ""}" data-a="holdDays" data-v="${n}">${n}${t("일")} (${kDate(addDays(REF, n))})</button>`).join("")}</div></div>
@@ -5176,7 +5182,7 @@ function vLacBox(s, i) {
 Object.assign(A, {
   nurseTog: v => {
     const s = state.sows.find(x => x.id === v);
-    s.nurse = s.nurse ? null : { since: REF, user: state.user };
+    s.nurse = nurseNow(s) ? null : { since: REF, user: state.user };
     save();
     render();
   },
@@ -11791,8 +11797,9 @@ function statusOf0(s) {
   } else if (st.stage === "포유") {
     d = diff(st.farrow, REF);
     key = "포유";
-    label = t(s.nurse ? "대리모" : "포유");
-    sub = s.nurse
+    const nu = !!s.nurse && (s.nurse.since || "") >= st.farrow; // 이번 산차에 지정한 대리모만(43 nurseNow 와 같은 셈)
+    label = t(nu ? "대리모" : "포유");
+    sub = nu
       ? `${t("대리모")} ${diff(s.nurse.since, REF)}${t("일")}`
       : `${t("포유")} ${d}${t("일")} · ${t("실산")} ${st.live}${st.foster ? ` (${t("양자")} ${st.foster > 0 ? "+" : ""}${st.foster})` : ""}`;
     cls = "c-lac";
