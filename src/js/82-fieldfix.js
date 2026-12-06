@@ -31,7 +31,9 @@ Object.assign(A, {
   cullR: (v, el) => {
     const r = (state.cullRule = state.cullRule || {});
     const step = v === "dys" ? 5 * Number(el.dataset.k) : Number(el.dataset.k);
-    r[v] = Math.max(0, cullRule()[v] + step);
+    // 0 이 되면 ‘모두’가 됨(사산 0두 = 모든 분만이 난산으로 저장, 재발 0회 = 모든 모돈이 도태 후보) → 최소값(밤 점검 2026-12-06)
+    // 총산·산차는 0 = 안 봄이라 0 까지
+    r[v] = Math.max(CULL_MIN[v] || 0, cullRule()[v] + step);
     save();
     render();
   }

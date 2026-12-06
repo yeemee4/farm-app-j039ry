@@ -509,7 +509,7 @@ Object.assign(A, {
   },
   sgoal: (v, el) => {
     const g = (state.sgoal = state.sgoal || {});
-    g[v] = Math.max(0, sGoal()[v] + Number(el.dataset.k));
+    g[v] = Math.max(0, Math.round((sGoal()[v] + Number(el.dataset.k)) * 100) / 100); // 0.05 씩 더하면 2.9000000000000004 처럼 보이던 것
     save();
     render();
   },

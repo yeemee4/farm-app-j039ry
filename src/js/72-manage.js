@@ -29,8 +29,10 @@ function hoBox() {
 // 20. 도태 후보 (기준은 대표 설정)
 // 도태 후보 기준 기본값(대표 설정에서 바꿈)
 const CULL1 = { low: 9, dys: 30, still: 4, anest: 21, open: 60, returns: 2, parity: 9 };
+const CULL_MIN = { still: 1, returns: 1, anest: 1, open: 1, dys: 5 }; // 0 이면 ‘모두’가 되는 기준의 최소값(총산·산차는 0 = 안 봄)
 function cullRule() {
   const r = { ...CULL1, ...(state.cullRule || {}) };
+  Object.keys(CULL_MIN).forEach(k => (r[k] = Math.max(CULL_MIN[k], +r[k] || 0))); // 예전에 0 으로 저장된 값도 막음(밤 점검 2026-12-06)
   return r;
 }
 function cullWhy(s) {
