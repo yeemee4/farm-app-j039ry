@@ -352,6 +352,22 @@ async function syPull1(full) {
     }
     // 대표가 서버를 새로 시작·되돌리기 했으면(gen 바뀜) 이 휴대폰도 통째로 다시 받음. 못 보낸 예전 기록 수정은 버림(예전 기록은 서버 보관 시트에 있음)
     if (SY.genSeen && (r.gen || "") !== (SY.gen || "")) {
+      // 못 보낸 것은 버리기 전에 이 휴대폰에 따로 보관(새로 쓴 기록도 같이 사라지던 것 · 밤 점검 2026-12-07)
+      const lost = Object.values(SY.out).filter(x => x.k === "rec" || x.k === "sow");
+      if (lost.length)
+        try {
+          const K = SYNC_KEY + "-lost",
+            L = JSON.parse(localStorage.getItem(K) || "[]");
+          L.push({ at: new Date().toISOString(), gen: [SY.gen || "", r.gen || ""], rows: lost });
+          localStorage.setItem(K, JSON.stringify(L.slice(-10)));
+          setTimeout(
+            () =>
+              toast(
+                `${t("서버가 새로 시작되어 못 보낸 기록")} ${lost.length}${t("건을 이 휴대폰에 따로 보관했습니다. 대표에게 알리세요.")}`
+              ),
+            500
+          );
+        } catch (e) {}
       SY.out = {};
       SY.replace = true;
       r = await syCall({ a: "pull", token: SY.token, farm: syFarm(), since: 0, from: arcCut() });
