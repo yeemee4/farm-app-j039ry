@@ -1214,7 +1214,7 @@ const ICON_POLY={"BCS": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0
 const BUILD_TAGS=true;
 const MODE="setup";
 const ENV="test";
-const BUILD_AT="11-27 21:30";
+const BUILD_AT="12-09 03:43";
 /* ================= 농장 설정 (비담농장) =================
    농장마다 다른 값은 모두 여기. 피드백으로 바뀌는 값은 이 파일만 고친다. */
 const APP_VER = "v0.6";
@@ -2523,7 +2523,10 @@ const FORMS = {
           Date.now() - new Date(r.createdAt) < 10 * 60e3
       );
       return dup
-        ? `10분 안에 같은 돈사·단계·원인으로 입력한 기록이 있습니다 (${kTime(dup.createdAt)}, ${dup.data.n}두). 중복 입력이 아닌지 확인해 주세요.`
+        ? tf(
+            "10분 안에 같은 돈사·단계·원인으로 입력한 기록이 있습니다 ({time}, {n}두). 중복 입력이 아닌지 확인해 주세요.",
+            { time: kTime(dup.createdAt), n: dup.data.n }
+          )
         : null;
     }
   },
@@ -2545,7 +2548,10 @@ const FORMS = {
     warn: (d, wd, s) => {
       const i = sowState(s);
       if (d.round === "1차" && i.stage === "교배" && diff(i.mate, wd) <= 3)
-        return `${s}번은 ${kDate(i.mate)}에 이미 1차 교배 기록이 있습니다. 2차·3차라면 회차를 바꿔 주세요.`;
+        return tf("{s}번은 {date}에 이미 1차 교배 기록이 있습니다. 2차·3차라면 회차를 바꿔 주세요.", {
+          s,
+          date: kDate(i.mate)
+        });
       return null;
     }
   },
@@ -2581,9 +2587,10 @@ const FORMS = {
       const i = sowState(s);
       if (i.mate) {
         const g = diff(i.mate, wd);
-        if (g < 108 || g > 120) return `${s}번은 교배 후 ${g}일째입니다. 보통 ${CFG.gest}일 전후에 분만합니다.`;
+        if (g < 108 || g > 120)
+          return tf("{s}번은 교배 후 {g}일째입니다. 보통 {gest}일 전후에 분만합니다.", { s, g, gest: CFG.gest });
       }
-      if (d.live + d.still + d.mum > 22) return "총산이 22두를 넘습니다. 숫자를 확인해 주세요.";
+      if (d.live + d.still + d.mum > 22) return t("총산이 22두를 넘습니다. 숫자를 확인해 주세요.");
       return null;
     },
     pre: d => {
@@ -2628,9 +2635,16 @@ const FORMS = {
     warn: (d, wd, s) => {
       const i = sowState(s);
       if (i.stage !== "포유")
-        return `${s}번은 지금 포유 중이 아닙니다(${t(statusOf(state.sows.find(x => x.id === s)).label)}). 그래도 이유로 기록할까요?`;
+        return tf("{s}번은 지금 포유 중이 아닙니다({st}). 그래도 이유로 기록할까요?", {
+          s,
+          st: t(statusOf(state.sows.find(x => x.id === s)).label)
+        });
       if (i.live && d.n > i.live + (i.foster || 0) + 2)
-        return `${s}번은 실산 ${i.live}두인데 이유두수가 ${d.n}두입니다. 양자를 받았다면 그대로 저장하세요.`;
+        return tf("{s}번은 실산 {live}두인데 이유두수가 {n}두입니다. 양자를 받았다면 그대로 저장하세요.", {
+          s,
+          live: i.live,
+          n: d.n
+        });
       return null;
     },
     pre: (d, wd, s) => {
@@ -2663,7 +2677,7 @@ const FORMS = {
       { k: "to", l: "도착 돈사", t: "chips", o: BARNS, def: "인큐베이터" },
       { k: "n", l: "두수", t: "step", def: 100, min: 1, big: 10 }
     ],
-    warn: d => (d.from === d.to ? "출발과 도착 돈사가 같습니다." : null)
+    warn: d => (d.from === d.to ? t("출발과 도착 돈사가 같습니다.") : null)
   },
   출하: {
     f: [
@@ -2684,7 +2698,12 @@ const FORMS = {
     ],
     warn: (d, wd) => {
       const w = recsOf("약품").find(r => r.data.barn === d.barn && r.data.withdraw && r.data.withdraw > wd);
-      return w ? `${d.barn}은 휴약 중입니다 (종료 ${kDate(w.data.withdraw)}). 출하해도 되는지 확인해 주세요.` : null;
+      return w
+        ? tf("{barn}은 휴약 중입니다 (종료 {date}). 출하해도 되는지 확인해 주세요.", {
+            barn: t(d.barn),
+            date: kDate(w.data.withdraw)
+          })
+        : null;
     }
   },
   사료: {
@@ -2760,8 +2779,8 @@ const FORMS = {
       if (b && p) {
         const v = bVax(b, p),
           left = Math.max(v.need - v.done, 0);
-        if (d.n > left + 10) return `추정 남은 두수(${left}두)보다 많습니다. 숫자를 확인해 주세요.`;
-        if (d.n <= 0) return "접종 두수가 0입니다.";
+        if (d.n > left + 10) return tf("추정 남은 두수({left}두)보다 많습니다. 숫자를 확인해 주세요.", { left });
+        if (d.n <= 0) return t("접종 두수가 0입니다.");
       }
       return null;
     }
@@ -10152,6 +10171,8 @@ function t(s) {
   const e = TR[s];
   return (e && e[LI[LANG]]) || s;
 }
+// 숫자·이름이 들어가는 문장: 번역한 뒤 {d}·{loc} 자리를 채움 — tf("이유 후 {d}일째 …", { d: 5 }) (밤 점검 2026-12-05)
+const tf = (s, o) => t(s).replace(/\{(\w+)\}/g, (m, k) => (o && o[k] != null ? o[k] : m));
 /* ================= v0.4 · 추가 번역 (초안 · 현장 확인 전) ================= */
 // 새 문구는 여기에만 추가: "한국어":[베트남어, 네팔어, 캄보디아어, 태국어]
 Object.assign(TR, {
@@ -10826,6 +10847,62 @@ Object.assign(TR, {
     "ពេញធុង (500kg)",
     "เติมเต็มไซโล (500kg)"
   ],
+  // 입력 경고 문장 (tf · 밤 점검 2026-12-09)
+  "10분 안에 같은 돈사·단계·원인으로 입력한 기록이 있습니다 ({time}, {n}두). 중복 입력이 아닌지 확인해 주세요.": [
+    "Đã có bản ghi cùng chuồng·giai đoạn·nguyên nhân trong 10 phút ({time}, {n} con). Kiểm tra xem có nhập trùng không.",
+    "१० मिनेटभित्र उही खोर·चरण·कारणको रेकर्ड छ ({time}, {n})। दोहोरो त होइन, जाँच्नुहोस्।",
+    "មានកំណត់ត្រាទ្រុង·ដំណាក់កាល·មូលហេតុដូចគ្នាក្នុង ១០ នាទី ({time}, {n})។ សូមពិនិត្យថាមិនបញ្ចូលស្ទួន។",
+    "มีบันทึกคอก·ระยะ·สาเหตุเดียวกันภายใน 10 นาที ({time}, {n} ตัว) ตรวจว่าไม่ได้บันทึกซ้ำ"
+  ],
+  "{s}번은 {date}에 이미 1차 교배 기록이 있습니다. 2차·3차라면 회차를 바꿔 주세요.": [
+    "{s} đã có phối lần 1 ngày {date}. Nếu là lần 2·3 hãy đổi lần phối.",
+    "{s} को {date} मा पहिलो प्रजनन रेकर्ड छ। दोस्रो·तेस्रो हो भने पटक बदल्नुहोस्।",
+    "{s} មានបង្កាត់លើកទី១ នៅ {date} ហើយ។ បើលើកទី២·៣ សូមប្ដូរលើក។",
+    "{s} มีผสมครั้งที่ 1 วันที่ {date} แล้ว ถ้าเป็นครั้งที่ 2·3 ให้เปลี่ยนครั้ง"
+  ],
+  "{s}번은 교배 후 {g}일째입니다. 보통 {gest}일 전후에 분만합니다.": [
+    "{s} mới phối {g} ngày. Thường đẻ khoảng {gest} ngày.",
+    "{s} प्रजननको {g} दिन भयो। सामान्यतया {gest} दिनतिर ब्याउँछ।",
+    "{s} បង្កាត់បាន {g} ថ្ងៃ។ ធម្មតាកើតប្រហែល {gest} ថ្ងៃ។",
+    "{s} ผสมมาแล้ว {g} วัน ปกติคลอดราว {gest} วัน"
+  ],
+  "총산이 22두를 넘습니다. 숫자를 확인해 주세요.": [
+    "Tổng số con quá 22. Kiểm tra lại số.",
+    "जम्मा २२ भन्दा बढी। संख्या जाँच्नुहोस्।",
+    "សរុបលើស ២២។ សូមពិនិត្យលេខ។",
+    "รวมเกิน 22 ตัว ตรวจตัวเลข"
+  ],
+  "{s}번은 지금 포유 중이 아닙니다({st}). 그래도 이유로 기록할까요?": [
+    "{s} hiện không nuôi con ({st}). Vẫn ghi cai sữa?",
+    "{s} अहिले दूध खुवाउँदै छैन ({st})। फेरि पनि छुटाइ लेख्ने?",
+    "{s} មិនកំពុងបំបៅ ({st})។ នៅតែកត់ផ្តាច់ដោះ?",
+    "{s} ไม่ได้เลี้ยงลูกอยู่ ({st}) ยังจะบันทึกหย่านมไหม"
+  ],
+  "{s}번은 실산 {live}두인데 이유두수가 {n}두입니다. 양자를 받았다면 그대로 저장하세요.": [
+    "{s} đẻ sống {live} con nhưng cai sữa {n} con. Nếu có nhận con nuôi thì cứ lưu.",
+    "{s} जीवित {live} तर छुटाइ {n}। अरूको पाठा लिएको भए सुरक्षित गर्नुहोस्।",
+    "{s} កើតរស់ {live} តែផ្តាច់ {n}។ បើទទួលកូនគេ សូមរក្សាទុក។",
+    "{s} คลอดมีชีวิต {live} ตัว แต่หย่านม {n} ตัว ถ้ารับลูกฝากมาก็บันทึกได้"
+  ],
+  "출발과 도착 돈사가 같습니다.": [
+    "Chuồng đi và đến giống nhau.",
+    "जाने र पुग्ने खोर एउटै छ।",
+    "ទ្រុងចេញ និងទ្រុងទៅដូចគ្នា។",
+    "คอกต้นทางกับปลายทางเหมือนกัน"
+  ],
+  "{barn}은 휴약 중입니다 (종료 {date}). 출하해도 되는지 확인해 주세요.": [
+    "{barn} đang ngưng thuốc (hết {date}). Kiểm tra trước khi xuất.",
+    "{barn} औषधि रोकिएको अवधिमा (सकिन्छ {date})। बेच्नुअघि जाँच्नुहोस्।",
+    "{barn} កំពុងផ្អាកថ្នាំ (ចប់ {date})។ សូមពិនិត្យមុនលក់។",
+    "{barn} อยู่ในระยะหยุดยา (สิ้นสุด {date}) ตรวจก่อนส่งขาย"
+  ],
+  "추정 남은 두수({left}두)보다 많습니다. 숫자를 확인해 주세요.": [
+    "Nhiều hơn số còn lại ước tính ({left} con). Kiểm tra lại số.",
+    "अनुमानित बाँकी ({left}) भन्दा बढी। संख्या जाँच्नुहोस्।",
+    "ច្រើនជាងចំនួននៅសល់ប៉ាន់ស្មាន ({left})។ សូមពិនិត្យលេខ។",
+    "มากกว่าจำนวนที่เหลือโดยประมาณ ({left} ตัว) ตรวจตัวเลข"
+  ],
+  "접종 두수가 0입니다.": ["Số con tiêm là 0.", "खोप लगाएको संख्या ० छ।", "ចំនួនចាក់ថ្នាំ ០។", "จำนวนที่ฉีดเป็น 0"],
   "사료 섭취량 기준": ["Tiêu chuẩn lượng ăn", "दाना खपत मापदण्ड", "ស្តង់ដារបរិភោគចំណី", "เกณฑ์ปริมาณอาหาร"],
   "1두 하루 섭취량(kg)입니다. 사료 계획·남은 일수 계산에 쓰입니다. 실제 급여량에 맞춰 고쳐 주세요.": [
     "Lượng ăn/con/ngày (kg). Dùng để tính kế hoạch và số ngày còn. Hãy sửa theo thực tế.",
@@ -11815,7 +11892,7 @@ function summary(r) {
     case "레규급여":
       return `${t("레규메이트 급여")} ${d.day}${t("일째")} · ${d.n}${t("두")} · ${d.ml}mL · ${d.time}${d.off ? " ⚠" : ""}`;
     case "폐사":
-      return `${d.barn} ${t(d.stage)} ${t("폐사")} ${d.n}${t("두")} · ${t(d.cause)}${d.sow ? ` · ${d.sow}${t("의 복")}` : ""}`;
+      return `${t(d.barn)} ${t(d.stage)} ${t("폐사")} ${d.n}${t("두")} · ${t(d.cause)}${d.sow ? ` · ${d.sow}${t("의 복")}` : ""}`;
     case "교배":
       return `${d.sow} ${t("교배")} (${t(d.round)}) · ${d.semen}`;
     case "임신확인":
@@ -11829,17 +11906,17 @@ function summary(r) {
     case "양자":
       return `${t("양자")} ${d.sow} → ${d.to} ${d.n}${t("두")}`;
     case "실사":
-      return `${t("재고두수 실사")} · ${d.barn} ${d.n}${t("두")} (${t("장부")} ${d.est})`;
+      return `${t("재고두수 실사")} · ${t(d.barn)} ${d.n}${t("두")} (${t("장부")} ${d.est})`;
     case "이동":
-      return d.sow ? `${d.sow} ${d.from} → ${d.to}` : `${d.from} → ${d.to} ${d.n}${t("두")}`;
+      return d.sow ? `${d.sow} ${t(d.from)} → ${t(d.to)}` : `${t(d.from)} → ${t(d.to)} ${d.n}${t("두")}`;
     case "출하":
-      return `${d.barn} ${t("출하")} ${d.n}${t("두")} · ${d.kg}kg · ${d.dest}`;
+      return `${t(d.barn)} ${t("출하")} ${d.n}${t("두")} · ${d.kg}kg · ${d.dest}`;
     case "사료":
       return `${d.kind} ${t(d.mode)} ${Number(d.kg).toLocaleString()}kg`;
     case "약품":
-      return `${t(d.kind)} · ${d.barn} · ${d.name}${d.qty ? ` ${d.qty}${(state.items.find(i => i.name === d.name) || {}).unit || ""}` : ""}${d.withdraw ? ` · ~${kDate(d.withdraw)}` : ""}`;
+      return `${t(d.kind)} · ${t(d.barn)} · ${d.name}${d.qty ? ` ${d.qty}${(state.items.find(i => i.name === d.name) || {}).unit || ""}` : ""}${d.withdraw ? ` · ~${kDate(d.withdraw)}` : ""}`;
     case "특이사항":
-      return `${d.barn} · ${d.text}`;
+      return `${t(d.barn)} · ${d.text}`;
     case "도입":
       return `${t("후보돈")} ${d.sow} · ${d.breed} · ${d.age}${t("일")}`;
     case "조치":
@@ -11878,7 +11955,7 @@ function deadPending() {
       out.push({
         day,
         pending: true,
-        label: `${kDate(day.date)} · ${day.barn} ${t("하루 합계")} ${day.total}${t("두")} (${rs.length}${t("건")})`,
+        label: `${kDate(day.date)} · ${t(day.barn)} ${t("하루 합계")} ${day.total}${t("두")} (${rs.length}${t("건")})`,
         sev: "bad"
       });
   });
@@ -12059,12 +12136,12 @@ function vHome() {
 function itemShort(it) {
   if (it.rgm || it.rg) return it.label.split(" · ")[0];
   const x = it.emp
-    ? it.emp.name.replace(" 빈", "")
+    ? t(it.emp.name.replace(" 빈", ""))
     : it.fdv
       ? it.fdv.f
       : it.fc2
         ? it.fc2.bin
-          ? it.fc2.bin.name.replace(" 빈", "")
+          ? t(it.fc2.bin.name.replace(" 빈", ""))
           : it.fc2.k
         : it.cm
           ? kDate(it.cm.day).replace(/\s*\(.*\)/, "") + " " + L(it.cm.type)
@@ -12953,7 +13030,7 @@ function vInput() {
     Object.entries(g).forEach(([barn, rs]) => {
       const day = dayGroup(I.date + "|" + barn, rs);
       if (day.pending)
-        right += `<div class="srow" style="border-color:var(--amber)"><div class="txt"><b>${esc(barn)} · ${t("하루 합계")} ${day.total}${t("두")} (${rs.length}${t("건")})</b></div>${decBox("day|" + day.k, [...new Set(rs.map(r => r.data.cause))])}</div>`;
+        right += `<div class="srow" style="border-color:var(--amber)"><div class="txt"><b>${esc(t(barn))} · ${t("하루 합계")} ${day.total}${t("두")} (${rs.length}${t("건")})</b></div>${decBox("day|" + day.k, [...new Set(rs.map(r => r.data.cause))])}</div>`;
     });
   }
   right += recs.length

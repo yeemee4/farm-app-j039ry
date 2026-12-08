@@ -160,12 +160,12 @@ function vHome() {
 function itemShort(it) {
   if (it.rgm || it.rg) return it.label.split(" · ")[0];
   const x = it.emp
-    ? it.emp.name.replace(" 빈", "")
+    ? t(it.emp.name.replace(" 빈", ""))
     : it.fdv
       ? it.fdv.f
       : it.fc2
         ? it.fc2.bin
-          ? it.fc2.bin.name.replace(" 빈", "")
+          ? t(it.fc2.bin.name.replace(" 빈", ""))
           : it.fc2.k
         : it.cm
           ? kDate(it.cm.day).replace(/\s*\(.*\)/, "") + " " + L(it.cm.type)
