@@ -89,15 +89,17 @@ function stalls() {
     const i = statusOf(s),
       d = i.d;
     const push = (why, sev = "warn") => out.push({ kind: "stall", s, i, why, sev });
-    if (i.stage === "이유" && d >= T.weanNoMate) push(`이유 후 ${d}일째 교배 기록 없음`, "bad");
-    if (i.stage === "이유" && d >= 7 && s.loc === "분만사") push(`이유 후 ${d}일째 위치가 분만사 (이동 기록 없음)`);
-    if (i.stage === "포유" && !weanSkip(s) && d >= T.farrowNoWean) push(`분만 후 ${d}일째 이유 기록 없음`, "bad");
-    if (i.stage === "포유" && s.loc !== "분만사") push(`포유 중인데 위치가 ${s.loc}`);
-    if (i.stage === "교배" && d >= T.mateNoCheck) push(`교배 후 ${d}일째 임신 확인 없음`, "bad");
-    if (i.stage === "임신" && d >= T.gestOver) push(`교배 후 ${d}일째 분만 기록 없음`, "bad");
+    if (i.stage === "이유" && d >= T.weanNoMate) push(tf("이유 후 {d}일째 교배 기록 없음", { d }), "bad");
+    if (i.stage === "이유" && d >= 7 && s.loc === "분만사")
+      push(tf("이유 후 {d}일째 위치가 분만사 (이동 기록 없음)", { d }));
+    if (i.stage === "포유" && !weanSkip(s) && d >= T.farrowNoWean)
+      push(tf("분만 후 {d}일째 이유 기록 없음", { d }), "bad");
+    if (i.stage === "포유" && s.loc !== "분만사") push(tf("포유 중인데 위치가 {loc}", { loc: t(s.loc) }));
+    if (i.stage === "교배" && d >= T.mateNoCheck) push(tf("교배 후 {d}일째 임신 확인 없음", { d }), "bad");
+    if (i.stage === "임신" && d >= T.gestOver) push(tf("교배 후 {d}일째 분만 기록 없음", { d }), "bad");
     if (i.stage === "임신" && CFG.gest - d <= 3 && s.loc !== "분만사")
-      push(`분만 ${Math.max(CFG.gest - d, 0)}일 전인데 위치가 ${s.loc}`);
-    if (i.stage === "후보" && s.intro && d >= T.giltNoMate) push(`후보돈 도입 후 ${d}일째 교배 없음`);
+      push(tf("분만 {d}일 전인데 위치가 {loc}", { d: Math.max(CFG.gest - d, 0), loc: t(s.loc) }));
+    if (i.stage === "후보" && s.intro && d >= T.giltNoMate) push(tf("후보돈 도입 후 {d}일째 교배 없음", { d }));
   });
   return out;
 }
