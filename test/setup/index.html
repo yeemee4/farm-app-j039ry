@@ -1214,7 +1214,7 @@ const ICON_POLY={"BCS": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0
 const BUILD_TAGS=true;
 const MODE="setup";
 const ENV="test";
-const BUILD_AT="12-06 14:43";
+const BUILD_AT="12-07 14:42";
 /* ================= 농장 설정 (비담농장) =================
    농장마다 다른 값은 모두 여기. 피드백으로 바뀌는 값은 이 파일만 고친다. */
 const APP_VER = "v0.6";
@@ -9698,7 +9698,7 @@ Object.assign(A, {
   },
   sgoal: (v, el) => {
     const g = (state.sgoal = state.sgoal || {});
-    g[v] = Math.max(0, Math.round((sGoal()[v] + Number(el.dataset.k)) * 100) / 100); // 0.05 씩 더하면 2.9000000000000004 처럼 보이던 것
+    g[v] = Math.max(0, sGoal()[v] + Number(el.dataset.k));
     save();
     render();
   },
@@ -10832,6 +10832,19 @@ Object.assign(TR, {
     "प्रति टाउको दैनिक (kg)। योजना गणनामा प्रयोग। वास्तविक अनुसार मिलाउनुहोस्।",
     "បរិមាណ/ក្បាល/ថ្ងៃ (kg)។ ប្រើគណនាផែនការ។ សូមកែតាមជាក់ស្តែង។",
     "ปริมาณต่อตัวต่อวัน (kg) ใช้คำนวณแผน กรุณาแก้ตามจริง"
+  ],
+  // 서버 새로 시작 뒤 못 보낸 기록 보관 알림 (밤 점검 2026-12-07)
+  "서버가 새로 시작되어 못 보낸 기록": [
+    "Máy chủ đã làm mới, bản ghi chưa gửi",
+    "सर्भर नयाँ सुरु भयो, नपठाइएका रेकर्ड",
+    "ម៉ាស៊ីនមេចាប់ផ្តើមថ្មី កំណត់ត្រាមិនទាន់ផ្ញើ",
+    "เซิร์ฟเวอร์เริ่มใหม่ บันทึกที่ยังไม่ส่ง"
+  ],
+  "건을 이 휴대폰에 따로 보관했습니다. 대표에게 알리세요.": [
+    " cái đã được giữ riêng trên điện thoại này. Hãy báo chủ trại.",
+    " वटा यो फोनमा छुट्टै राखियो। मालिकलाई भन्नुहोस्।",
+    " ត្រូវបានរក្សាទុកដាច់ដោយឡែកលើទូរស័ព្ទនេះ។ សូមប្រាប់ម្ចាស់។",
+    " รายการ เก็บแยกไว้ในโทรศัพท์นี้ แจ้งเจ้าของ"
   ],
   "이유 후 공태": ["Trống sau cai sữa", "छुटाइपछि खाली", "ទំនេរក្រោយផ្តាច់", "ว่างหลังหย่านม"],
   "자돈·육성돈 (주령)": [
@@ -14887,10 +14900,8 @@ function hoBox() {
 // 20. 도태 후보 (기준은 대표 설정)
 // 도태 후보 기준 기본값(대표 설정에서 바꿈)
 const CULL1 = { low: 9, dys: 30, still: 4, anest: 21, open: 60, returns: 2, parity: 9 };
-const CULL_MIN = { still: 1, returns: 1, anest: 1, open: 1, dys: 5 }; // 0 이면 ‘모두’가 되는 기준의 최소값(총산·산차는 0 = 안 봄)
 function cullRule() {
   const r = { ...CULL1, ...(state.cullRule || {}) };
-  Object.keys(CULL_MIN).forEach(k => (r[k] = Math.max(CULL_MIN[k], +r[k] || 0))); // 예전에 0 으로 저장된 값도 막음(밤 점검 2026-12-06)
   return r;
 }
 function cullWhy(s) {
@@ -15973,9 +15984,7 @@ Object.assign(A, {
   cullR: (v, el) => {
     const r = (state.cullRule = state.cullRule || {});
     const step = v === "dys" ? 5 * Number(el.dataset.k) : Number(el.dataset.k);
-    // 0 이 되면 ‘모두’가 됨(사산 0두 = 모든 분만이 난산으로 저장, 재발 0회 = 모든 모돈이 도태 후보) → 최소값(밤 점검 2026-12-06)
-    // 총산·산차는 0 = 안 봄이라 0 까지
-    r[v] = Math.max(CULL_MIN[v] || 0, cullRule()[v] + step);
+    r[v] = Math.max(0, cullRule()[v] + step);
     save();
     render();
   }
@@ -17904,6 +17913,22 @@ async function syPull1(full) {
     }
     // 대표가 서버를 새로 시작·되돌리기 했으면(gen 바뀜) 이 휴대폰도 통째로 다시 받음. 못 보낸 예전 기록 수정은 버림(예전 기록은 서버 보관 시트에 있음)
     if (SY.genSeen && (r.gen || "") !== (SY.gen || "")) {
+      // 못 보낸 것은 버리기 전에 이 휴대폰에 따로 보관(새로 쓴 기록도 같이 사라지던 것 · 밤 점검 2026-12-07)
+      const lost = Object.values(SY.out).filter(x => x.k === "rec" || x.k === "sow");
+      if (lost.length)
+        try {
+          const K = SYNC_KEY + "-lost",
+            L = JSON.parse(localStorage.getItem(K) || "[]");
+          L.push({ at: new Date().toISOString(), gen: [SY.gen || "", r.gen || ""], rows: lost });
+          localStorage.setItem(K, JSON.stringify(L.slice(-10)));
+          setTimeout(
+            () =>
+              toast(
+                `${t("서버가 새로 시작되어 못 보낸 기록")} ${lost.length}${t("건을 이 휴대폰에 따로 보관했습니다. 대표에게 알리세요.")}`
+              ),
+            500
+          );
+        } catch (e) {}
       SY.out = {};
       SY.replace = true;
       r = await syCall({ a: "pull", token: SY.token, farm: syFarm(), since: 0, from: arcCut() });
