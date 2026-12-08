@@ -1214,7 +1214,7 @@ const ICON_POLY={"BCS": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0
 const BUILD_TAGS=true;
 const MODE="setup";
 const ENV="test";
-const BUILD_AT="12-07 14:42";
+const BUILD_AT="12-08 14:42";
 /* ================= 농장 설정 (비담농장) =================
    농장마다 다른 값은 모두 여기. 피드백으로 바뀌는 값은 이 파일만 고친다. */
 const APP_VER = "v0.6";
@@ -1791,9 +1791,22 @@ const addDays = (s, n) => {
 };
 const diff = (a, b) => Math.round((toUTC(b) - toUTC(a)) / 864e5);
 const WD = "일월화수목금토";
+// 요일 글자: 작업자 언어로(밤 점검 2026-11-28 · 베트남어 화면에 ‘(토)’가 그대로 보이던 것)
+const WD_L = {
+  vi: ["CN", "T2", "T3", "T4", "T5", "T6", "T7"],
+  ne: ["आइत", "सोम", "मंगल", "बुध", "बिहि", "शुक्र", "शनि"],
+  km: ["អា", "ច", "អ", "ព", "ព្រ", "សុ", "ស"],
+  th: ["อา", "จ", "อ", "พ", "พฤ", "ศ", "ส"]
+};
+const wdOf = i => {
+  try {
+    if (WD_L[LANG]) return WD_L[LANG][i]; // LANG 은 50-i18n 에서 정함(그 전에 부르면 한국어)
+  } catch (e) {}
+  return WD[i];
+};
 const kDate = s => {
   const t = new Date(toUTC(s));
-  return `${t.getUTCMonth() + 1}/${t.getUTCDate()} (${WD[t.getUTCDay()]})`;
+  return `${t.getUTCMonth() + 1}/${t.getUTCDate()} (${wdOf(t.getUTCDay())})`;
 };
 const kTime = iso => {
   const t = new Date(iso);
@@ -1828,7 +1841,9 @@ const recsOf = ty =>
     return m;
   })[ty] || [];
 const AFTER_SAVE = []; // 저장 뒤 할 일(90 동기화 등) — save 를 감싸지 말고 여기에 등록
+let SAVE_N = 0; // 저장 횟수(아래 탭 숫자 기억 navBadge 가 씀)
 function save() {
+  SAVE_N++;
   SIDX = null;
   MEMO = {};
   try {
@@ -2270,15 +2285,17 @@ function stalls() {
     const i = statusOf(s),
       d = i.d;
     const push = (why, sev = "warn") => out.push({ kind: "stall", s, i, why, sev });
-    if (i.stage === "이유" && d >= T.weanNoMate) push(`이유 후 ${d}일째 교배 기록 없음`, "bad");
-    if (i.stage === "이유" && d >= 7 && s.loc === "분만사") push(`이유 후 ${d}일째 위치가 분만사 (이동 기록 없음)`);
-    if (i.stage === "포유" && !weanSkip(s) && d >= T.farrowNoWean) push(`분만 후 ${d}일째 이유 기록 없음`, "bad");
-    if (i.stage === "포유" && s.loc !== "분만사") push(`포유 중인데 위치가 ${s.loc}`);
-    if (i.stage === "교배" && d >= T.mateNoCheck) push(`교배 후 ${d}일째 임신 확인 없음`, "bad");
-    if (i.stage === "임신" && d >= T.gestOver) push(`교배 후 ${d}일째 분만 기록 없음`, "bad");
+    if (i.stage === "이유" && d >= T.weanNoMate) push(tf("이유 후 {d}일째 교배 기록 없음", { d }), "bad");
+    if (i.stage === "이유" && d >= 7 && s.loc === "분만사")
+      push(tf("이유 후 {d}일째 위치가 분만사 (이동 기록 없음)", { d }));
+    if (i.stage === "포유" && !weanSkip(s) && d >= T.farrowNoWean)
+      push(tf("분만 후 {d}일째 이유 기록 없음", { d }), "bad");
+    if (i.stage === "포유" && s.loc !== "분만사") push(tf("포유 중인데 위치가 {loc}", { loc: t(s.loc) }));
+    if (i.stage === "교배" && d >= T.mateNoCheck) push(tf("교배 후 {d}일째 임신 확인 없음", { d }), "bad");
+    if (i.stage === "임신" && d >= T.gestOver) push(tf("교배 후 {d}일째 분만 기록 없음", { d }), "bad");
     if (i.stage === "임신" && CFG.gest - d <= 3 && s.loc !== "분만사")
-      push(`분만 ${Math.max(CFG.gest - d, 0)}일 전인데 위치가 ${s.loc}`);
-    if (i.stage === "후보" && s.intro && d >= T.giltNoMate) push(`후보돈 도입 후 ${d}일째 교배 없음`);
+      push(tf("분만 {d}일 전인데 위치가 {loc}", { d: Math.max(CFG.gest - d, 0), loc: t(s.loc) }));
+    if (i.stage === "후보" && s.intro && d >= T.giltNoMate) push(tf("후보돈 도입 후 {d}일째 교배 없음", { d }));
   });
   return out;
 }
@@ -2379,44 +2396,44 @@ function buildTodos0() {
   activeSows().forEach(s => {
     const i = statusOf(s);
     if (i.stage === "이유" && i.d >= CFG.weanMateLimit - 1 && i.d < state.cfgSt.weanNoMate)
-      g.mate.push({ s, i, label: `이유 D+${i.d}`, sev: i.d > CFG.weanMateLimit ? "bad" : "warn" });
+      g.mate.push({ s, i, label: `${t("이유")} D+${i.d}`, sev: i.d > CFG.weanMateLimit ? "bad" : "warn" });
     if (i.key === "후보" && i.d >= 7 && i.d < state.cfgSt.giltNoMate)
-      g.mate.push({ s, i, label: `후보돈 · 도입 ${i.d}일째`, sev: "ok" });
-    if (i.stage === "재교배") g.remate.push({ s, i, label: `${i.lastResult} ${kDate(i.since)}`, sev: "warn" });
+      g.mate.push({ s, i, label: `${t("후보돈")} · ${t("도입")} ${i.d}${t("일째")}`, sev: "ok" });
+    if (i.stage === "재교배") g.remate.push({ s, i, label: `${t(i.lastResult)} ${kDate(i.since)}`, sev: "warn" });
     if (i.stage === "교배" && i.d >= CFG.returnCheck[0] && i.d < state.cfgSt.mateNoCheck) {
       const pd = FARM.pregDays,
         inP = i.d >= pd[0] && i.d <= pd[1];
       g.ret.push({
         s,
         i,
-        label: `교배 D+${i.d}${inP ? " · 진단 적기" : i.d > pd[1] ? " · 진단 늦음" : ""}`,
+        label: `${t("교배")} D+${i.d}${inP ? " · " + t("진단 적기") : i.d > pd[1] ? " · " + t("진단 늦음") : ""}`,
         sev: i.d > pd[1] ? "bad" : inP ? "warn" : "ok"
       });
     }
     if (i.stage === "임신") {
       const due = addDays(i.mate, CFG.gest);
       if (i.d >= CFG.gest - CFG.farrowIn && s.loc !== "분만사")
-        g.movein.push({ s, i, label: `분만 예정 ${kDate(due)}`, sev: i.d >= CFG.gest - 3 ? "bad" : "warn" });
+        g.movein.push({ s, i, label: `${t("분만 예정")} ${kDate(due)}`, sev: i.d >= CFG.gest - 3 ? "bad" : "warn" });
       if (i.d >= CFG.gest - 2 && i.d < state.cfgSt.gestOver)
         g.farrow.push({
           s,
           i,
           label:
             i.d > CFG.gest
-              ? `예정일 ${i.d - CFG.gest}일 지남`
+              ? `${t("예정일")} ${i.d - CFG.gest}${t("일 지남")}`
               : i.d === CFG.gest
-                ? "오늘 예정"
-                : `${CFG.gest - i.d}일 후 예정`,
+                ? t("오늘 예정")
+                : `${CFG.gest - i.d}${t("일 후 예정")}`,
           sev: i.d > CFG.gest + 1 ? "bad" : "warn"
         });
     }
     if (i.stage === "포유" && !weanSkip(s) && i.d >= CFG.weanDay && i.d < state.cfgSt.farrowNoWean)
-      g.wean.push({ s, i, label: `포유 ${i.d}일`, sev: i.d > CFG.weanDay + 3 ? "bad" : "ok" });
+      g.wean.push({ s, i, label: `${t("포유")} ${i.d}${t("일")}`, sev: i.d > CFG.weanDay + 3 ? "bad" : "ok" });
     if (s.cullPlan && s.cullPlan.date <= addDays(REF, 7))
       g.cull.push({
         s,
         i,
-        label: `도태 예정 ${kDate(s.cullPlan.date)} · ${s.cullPlan.reason}`,
+        label: `${t("도태 예정")} ${kDate(s.cullPlan.date)} · ${s.cullPlan.reason}`,
         sev: s.cullPlan.date <= REF ? "bad" : "warn"
       });
   });
@@ -2425,7 +2442,7 @@ function buildTodos0() {
     .forEach(r => {
       const d = diff(REF, r.data.withdraw);
       if (d >= 0 && d <= 7)
-        g.withdraw.push({ r, label: `${r.data.barn} · 휴약 종료 ${kDate(r.data.withdraw)}`, d, sev: "ok" });
+        g.withdraw.push({ r, label: `${t(r.data.barn)} · ${t("휴약 종료")} ${kDate(r.data.withdraw)}`, d, sev: "ok" });
     });
   const pending = deadPending();
   const tasks = (state.tasks || [])
@@ -2434,10 +2451,10 @@ function buildTodos0() {
       return !l || localDateOf(l.at) === TODAY;
     })
     .sort((a, b) => a.due.localeCompare(b.due))
-    .map(t => ({
-      t,
-      label: `${t.due < REF ? `${diff(t.due, REF)}일 지남` : t.due === REF ? "오늘" : kDate(t.due)} · 담당 ${t.who}`,
-      sev: t.due < REF ? "bad" : t.due === REF ? "warn" : "ok"
+    .map(tk => ({
+      t: tk,
+      label: `${tk.due < REF ? `${diff(tk.due, REF)}${t("일 지남")}` : tk.due === REF ? t("오늘") : kDate(tk.due)} · ${t("담당")} ${tk.who}`,
+      sev: tk.due < REF ? "bad" : tk.due === REF ? "warn" : "ok"
     }));
   const sevOf = a => (a.some(x => x.sev === "bad") ? "bad" : a.some(x => x.sev === "warn") ? "warn" : "ok");
   return [
@@ -2844,9 +2861,27 @@ let tab = "home",
     dec: null,
     cull: null
   };
+// 아래 탭 ‘할 일’ 숫자: 할 일 전체 계산이 화면 그리기의 대부분(느린 휴대폰 약 0.1초)이라
+// 저장·날짜·분·사람이 바뀔 때만 다시 셈 — 입력 화면 + − 한 번 누를 때마다 다시 세던 것(밤 점검 2026-12-01)
+let NAVB = null;
 function navBadge(k) {
   if (k === "todo") {
-    return buildTodos().reduce((s, x) => s + leftOf(x), 0) + stalls().length;
+    const key = [
+      SAVE_N,
+      state.records.length,
+      state.sows.length,
+      Object.keys(state.todoLog || {}).length,
+      (state.tasks || []).length,
+      TODAY,
+      REF,
+      ME,
+      EXCL,
+      nowHM()
+    ].join("|");
+    if (NAVB && NAVB.key === key) return NAVB.v;
+    // 묶음 단위(bLeft·82)로 셈, 정체 모돈은 1칸 — 예전엔 82 가 이 함수를 덮어써서 바꿨음(2026-12-01 이리로 옮김)
+    NAVB = { key, v: buildTodos().reduce((s, x) => s + bLeft(x), 0) + (stalls().length ? 1 : 0) };
+    return NAVB.v;
   }
   if (k === "close" || k === "more") return missCount(TODAY) + missCount(addDays(TODAY, -1));
   return 0;
@@ -3090,6 +3125,7 @@ function doSave(force) {
         });
     }
   });
+  const nMain = ids.length; // 알림 ‘○두’ = 이 입력의 기록 수(이유 때 함께 만드는 이동 기록은 빼고 · 밤 점검 2026-11-29: ‘이유 3두’로 보이던 것)
   if (I.type === "이유" && !I.editId) {
     let tot = 0;
     sows.forEach(s => {
@@ -3098,7 +3134,7 @@ function doSave(force) {
     if (d._to && d._to !== "그대로" && tot) {
       const r = addRecord("이동", I.date, { from: "분만사", to: d._to, n: tot });
       ids.push(r.id);
-      msg += ` · 자돈 ${tot}두 → ${d._to}`;
+      msg += ` · ${t("자돈")} ${tot}${t("두")} → ${t(d._to)}`;
     }
     if (d._loc && d._loc !== "그대로")
       sows.forEach(s => {
@@ -3111,15 +3147,15 @@ function doSave(force) {
           sw.loc = d._loc;
         }
       });
-    if (d._loc && d._loc !== "그대로") msg += ` · 모돈 → ${d._loc}`;
+    if (d._loc && d._loc !== "그대로") msg += ` · ${t("모돈")} → ${t(d._loc)}`;
   }
   EXCL = null;
   save();
-  const n = ids.length;
-  let m = I.editId ? "수정했습니다" : `${L(I.type)} ${n > 1 ? n + "두 " : ""}저장했습니다`;
+  const n = nMain;
+  let m = I.editId ? t("수정했습니다") : `${L(I.type)} ${n > 1 ? n + t("두") + " " : ""}${t("저장했습니다")}`;
   if (!I.editId && I.type === "교배")
-    m += ` · 재발 확인 ${kDate(addDays(I.date, 21))}, 분만 예정 ${kDate(addDays(I.date, CFG.gest))}`;
-  if (I.date < TODAY) m += " (지연 입력)";
+    m += ` · ${t("재발 확인")} ${kDate(addDays(I.date, 21))}, ${t("분만 예정")} ${kDate(addDays(I.date, CFG.gest))}`;
+  if (I.date < TODAY) m += ` (${t("지연 입력")})`;
   m += msg;
   I.flash = ids;
   I.warn = null;
@@ -3165,7 +3201,7 @@ function vMore() {
     ["settings", "설정", "언어, 가이드, 계정·목록·기준(대표)", ""]
   ];
   const breed = `<button class="mitem" type="button" data-a="tab" data-v="breed"><span class="ic" style="background:var(--accent-soft);color:var(--accent)"></span><span><b>${t("번식")}</b><small>${t("교배 → 임신 → 분만 → 이유 사이클 한 화면")}</small></span><span>›</span></button>`;
-  return `<div class="pagehd"><h2>더보기</h2></div><div class="more">${items.map(([k, t, d, s]) => `${k === "stats" ? breed : ""}<button class="mitem" type="button" data-a="tab" data-v="${k}"><span class="ic" style="background:var(--accent-soft);color:var(--accent)"><svg viewBox="0 0 24 24" style="width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round">${ICONS[k]}</svg></span><span><b>${esc(navLabel(k))}</b><small>${d}</small></span>${s ? `<span class="soon">${s}</span>` : k === "close" && navBadge("close") ? `<span class="badge" style="position:static;background:var(--red);color:var(--surface);border-radius:999px;padding:1px 8px;font-size:12px;font-weight:700">${navBadge("close")}</span>` : "<span>›</span>"}</button>`).join("")}</div>`;
+  return `<div class="pagehd"><h2>${t("더보기")}</h2></div><div class="more">${items.map(([k, ti, d, s]) => `${k === "stats" ? breed : ""}<button class="mitem" type="button" data-a="tab" data-v="${k}"><span class="ic" style="background:var(--accent-soft);color:var(--accent)"><svg viewBox="0 0 24 24" style="width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round">${ICONS[k]}</svg></span><span><b>${esc(navLabel(k))}</b><small>${t(d)}</small></span>${s ? `<span class="soon">${s}</span>` : k === "close" && navBadge("close") ? `<span class="badge" style="position:static;background:var(--red);color:var(--surface);border-radius:999px;padding:1px 8px;font-size:12px;font-weight:700">${navBadge("close")}</span>` : "<span>›</span>"}</button>`).join("")}</div>`;
 }
 
 /* ================= 설정 ================= */
@@ -3690,16 +3726,31 @@ function stockRecs0(it) {
     return state.records
       .filter(r => (r.type === "재고" && r.data.item === it.id) || needleUse(it, r) > 0)
       .map(r => (r.type === "재고" ? r : { ...r, type: "_침", data: { n: needleUse(it, r) } }));
-  return memo("stc", () =>
-    state.records.filter(r => ["재고", "돈군백신", "백신", "교배", "약품"].includes(r.type))
-  ).filter(
-    r =>
-      (r.type === "재고" && r.data.item === it.id) ||
-      (r.type === "돈군백신" && [].concat(r.data.prod).includes(it.name)) ||
-      (r.type === "백신" && vaxProds(r.data.name).includes(it.name)) ||
-      (r.type === "교배" && r.data.semen === it.name) ||
-      (r.type === "약품" && r.data.name === it.name)
-  );
+  return (stockIdx()[it.id] || []).slice();
+}
+// 품목별 기록 표: 기록을 한 번만 훑어 품목마다 나눠 둠(예전엔 품목 21개마다 기록 전체를 다시 걸러 할 일 계산의 약 40% · 밤 점검 2026-12-04, 결과 같음)
+// 재고 = 품목 id · 돈군백신 = 제품 이름들 · 백신 = 백신 이름 → 제품(vaxProds) · 교배 = 정액 이름 · 약품 = 약 이름
+function stockIdx() {
+  return memo("stI", () => {
+    const byName = {},
+      M = {};
+    state.items.forEach(i => (byName[i.name] = byName[i.name] || []).push(i.id));
+    state.records.forEach(r => {
+      const seen = new Set(),
+        add = id => {
+          if (id == null || seen.has(id)) return;
+          seen.add(id);
+          (M[id] = M[id] || []).push(r);
+        },
+        addN = nm => (byName[nm] || []).forEach(add);
+      if (r.type === "재고") add(r.data.item);
+      else if (r.type === "돈군백신") [].concat(r.data.prod).forEach(addN);
+      else if (r.type === "백신") vaxProds(r.data.name).forEach(addN);
+      else if (r.type === "교배") addN(r.data.semen);
+      else if (r.type === "약품") addN(r.data.name);
+    });
+    return M;
+  });
 }
 function delta(r) {
   if (r.type === "_침") return -r.data.n;
@@ -3754,7 +3805,11 @@ function extraTodos() {
     .filter(it => !it.hidden)
     .map(it => ({ it, s: stockOf(it) }))
     .filter(x => x.s.qty !== null && x.s.qty < x.it.par)
-    .map(x => ({ item: x.it, label: `재고 ${x.s.qty}${x.it.unit} / 적정 ${x.it.par}${x.it.unit}`, sev: "bad" }));
+    .map(x => ({
+      item: x.it,
+      label: `${t("재고")} ${x.s.qty}${x.it.unit} / ${t("적정")} ${x.it.par}${x.it.unit}`,
+      sev: "bad"
+    }));
   const so = semenOrder();
   return [
     { k: "bvax", t: "돈군 백신 (이번 주 · 누락)", items: bv, act: "bvax" },
@@ -5147,14 +5202,20 @@ Object.assign(A, {
 });
 /* ================= v0.4 · 대리모 · 이유 보류 (팀장·대표) ================= */
 // 대리모이거나 이유 보류 중이면 이유 알림·장기 무변동에서 뺀다
-const weanSkip = s => !!s.nurse || !!(s.weanHold && s.weanHold.until >= REF);
+// 대리모 표시는 지금 포유(이번 분만 뒤 지정)일 때만 — 예전 산차에 지정하고 안 푼 표시가 다음 산차 이유 알림을 막던 것(밤 점검 2026-12-06)
+function nurseNow(s) {
+  if (!s.nurse) return false;
+  const st = sowState(s.id);
+  return st.stage === "포유" && !!st.farrow && (s.nurse.since || "") >= st.farrow;
+}
+const weanSkip = s => nurseNow(s) || !!(s.weanHold && s.weanHold.until >= REF);
 const HOLD_REASONS = ["자돈 체중 미달", "자돈 허약·질병", "모돈 치료 중", "분만사 자리 여유", "기타"];
 function vLacBox(s, i) {
   if (i.stage !== "포유" || !can("cull")) return "";
   const H = ui.hold && ui.hold.id === s.id ? ui.hold : null,
     wh = s.weanHold && s.weanHold.until >= REF ? s.weanHold : null;
   let h = `<div class="sec-t">${t("포유 관리")}</div><div class="panel">`;
-  h += `<div class="setrow"><span><b>${t("대리모")}</b><br><small class="sow-meta">${t("다른 복 자돈을 맡아 키우는 중 · 이유 알림에서 빠짐")}</small></span><button class="act ${s.nurse ? "warn" : ""}" type="button" data-a="nurseTog" data-v="${s.id}">${s.nurse ? t("대리모 해제") : t("대리모로 지정")}</button></div>`;
+  h += `<div class="setrow"><span><b>${t("대리모")}</b><br><small class="sow-meta">${t("다른 복 자돈을 맡아 키우는 중 · 이유 알림에서 빠짐")}</small></span><button class="act ${nurseNow(s) ? "warn" : ""}" type="button" data-a="nurseTog" data-v="${s.id}">${nurseNow(s) ? t("대리모 해제") : t("대리모로 지정")}</button></div>`;
   if (H)
     h += `<div class="f"><span class="lb">${t("보류 사유")}</span><div class="chipwrap">${HOLD_REASONS.map(r => `<button type="button" class="chip wrap ${H.reason === r ? "on" : ""}" data-a="holdReason" data-v="${r}">${t(r)}</button>`).join("")}</div></div>
     <div class="f"><span class="lb">${t("언제까지")}</span><div class="chipwrap">${[3, 7, 10, 14].map(n => `<button type="button" class="chip wrap ${H.days === n ? "on" : ""}" data-a="holdDays" data-v="${n}">${n}${t("일")} (${kDate(addDays(REF, n))})</button>`).join("")}</div></div>
@@ -5176,7 +5237,7 @@ function vLacBox(s, i) {
 Object.assign(A, {
   nurseTog: v => {
     const s = state.sows.find(x => x.id === v);
-    s.nurse = s.nurse ? null : { since: REF, user: state.user };
+    s.nurse = nurseNow(s) ? null : { since: REF, user: state.user };
     save();
     render();
   },
@@ -6876,7 +6937,7 @@ function vaxTodos() {
           i,
           lit: key,
           name: v.name,
-          label: `${v.name} · 분만 ${kDate(i.farrow)} (${d}일령)`,
+          label: `${v.name} · ${t("분만")} ${kDate(i.farrow)} (${d}${t("일령")})`,
           sev: d > v.day + 1 ? "bad" : "warn"
         });
       });
@@ -6921,7 +6982,7 @@ function vaxTodos() {
         if (lg && localDateOf(lg.at) !== TODAY) return;
         ann.push({
           ann: { key, name: `${v.name} ${r}`, on },
-          label: `${kDate(on)} 주 · 웅돈·모돈·후보돈 ${activeSows().length}두`,
+          label: `${kDate(on)} ${t("주")} · ${t("웅돈·모돈·후보돈")} ${activeSows().length}${t("두")}`,
           sev: diff(on, REF) > 6 ? "bad" : "warn"
         });
       })
@@ -7222,6 +7283,16 @@ const dow = d => new Date(toUTC(d)).getUTCDay(); // 0 = 일요일
 const feedHoli = () => state.feedHoli || [];
 const noDeliv = d => dow(d) === 0 || feedHoli().includes(d);
 const canOrder = d => dow(d) !== 0 && !feedHoli().includes(d);
+// ‘주말·휴일 전 주문’ 표시: 실제로 주문이 들어가는 날(오늘 오전 마감이 지났으면 다음 주문일)이 금·토이거나,
+// 그날 주문해 도착까지 이틀 넘게 걸릴 때. 예전엔 오늘 날짜로 재서 평일 오후마다 ‘주말 전 주문’(빨강)이 떴음(밤 점검 2026-12-03)
+function feedWk(od, ar, pm) {
+  let e = od;
+  if (pm && od === TODAY) {
+    e = addDays(od, 1);
+    while (!canOrder(e)) e = addDays(e, 1);
+  }
+  return [5, 6].includes(dow(e)) || diff(e, ar) > 1;
+}
 // d에 주문하면 도착하는 날. pm = 오전 주문 시각이 지남 → 다음 날 오전 주문과 같음
 function arriveOf(d, pm) {
   let o = d;
@@ -7271,7 +7342,7 @@ function feedPlan() {
     o.orderBy = by;
     o.arrive = arr;
     o.orderOn = by;
-    o.weekend = [5, 6].includes(dow(by)) || diff(by, arr) > 1;
+    o.weekend = feedWk(by, arr, pmNow);
     const atArr = Math.max(0, morn(diff(TODAY, arr)));
     o.atArr = atArr;
     if (bin) {
@@ -7363,7 +7434,7 @@ function bulkTrucks(P) {
       items,
       tot,
       under: tot < FARM.feed.truckMin,
-      weekend: [5, 6].includes(dow(od)) || diff(od, ar) > 1,
+      weekend: feedWk(od, ar, pmNow),
       short: late.length ? late.map(x => B[x.bi].f) : null
     });
     from = diff(TODAY, od) + 1;
@@ -7453,7 +7524,7 @@ function bagOrders(P) {
       tot,
       over,
       under: tot < F.bagMin,
-      weekend: [5, 6].includes(dow(od)) || diff(od, ar) > 1,
+      weekend: feedWk(od, ar, pmNow),
       short: late ? G.filter((o, gi) => dl[gi] == null).map(o => o.f) : null
     });
     lastJ = j;
@@ -8163,7 +8234,7 @@ function vFeedCheck() {
         d = fcToday(b.feed),
         [lL, lR] = binLevels(b, Math.min(x.kg || 0, b.cap)),
         P = binPx(b);
-      return `<button type="button" class="bin ${d ? "done" : ""}" data-a="binOpen" data-v="${i}"><svg viewBox="0 ${P.B - 238} 120 242" aria-hidden="true">${binSvg(b, "c" + i, lL, lR, binCol(x.days))}</svg><b>${esc(b.name)}</b><span>${x.kg == null ? t("기록 필요") : (Math.min(x.kg, b.cap) / 1000).toFixed(1) + "t"}</span><em class="${d ? "fc-ok" : "fc-no"}">${d ? `✓ ${localTimeOf ? localTimeOf(d.createdAt) : ""}` : t("점검 전")}</em></button>`;
+      return `<button type="button" class="bin ${d ? "done" : ""}" data-a="binOpen" data-v="${i}"><svg viewBox="0 ${P.B - 238} 120 242" aria-hidden="true">${binSvg(b, "c" + i, lL, lR, binCol(x.days))}</svg><b>${esc(t(b.name))}</b><span>${x.kg == null ? t("기록 필요") : (Math.min(x.kg, b.cap) / 1000).toFixed(1) + "t"}</span><em class="${d ? "fc-ok" : "fc-no"}">${d ? `✓ ${localTimeOf ? localTimeOf(d.createdAt) : ""}` : t("점검 전")}</em></button>`;
     })
     .join("")}</div>`;
   const bags = it.filter(x => x.bag);
@@ -8805,15 +8876,15 @@ Object.assign(A, {
 function vBatch() {
   if (ui.ba) return vBatchAdd(); // + 돈군 추가 진행 중(61b)
   const L = liveBatches();
-  let h = `<div class="pagehd" style="justify-content:space-between"><h2>돈군</h2><span class="row2" style="gap:6px;flex:none"><button class="act" type="button" data-a="tab" data-v="count">${t("두수 실사")}</button><button class="act pri" type="button" data-a="batchAdd">+ ${t("돈군 추가")}</button><button class="act pri" type="button" data-a="input" data-v="돈군백신">+ 백신 기록</button></span></div>
-    <div class="note">분만 주차별로 자돈 돈군을 자동으로 묶습니다. 위치는 설정의 돈사별 주 수로 계산한 계획 위치입니다. 백신은 ‘어디까지 놓았는지’를 단계별로 보여 줍니다.</div>`;
+  let h = `<div class="pagehd" style="justify-content:space-between"><h2>${t("돈군")}</h2><span class="row2" style="gap:6px;flex:none"><button class="act" type="button" data-a="tab" data-v="count">${t("두수 실사")}</button><button class="act pri" type="button" data-a="batchAdd">+ ${t("돈군 추가")}</button><button class="act pri" type="button" data-a="input" data-v="돈군백신">+ ${t("백신 기록")}</button></span></div>
+    <div class="note">${t("분만 주차별로 자돈 돈군을 자동으로 묶습니다. 위치는 설정의 돈사별 주 수로 계산한 계획 위치입니다. 백신은 ‘어디까지 놓았는지’를 단계별로 보여 줍니다.")}</div>`;
   h += `<div class="statusrow">${state.cfg.stage
     .map(([n]) => {
       const inS = L.filter(b => stagePlan(bAge(b)) === n);
-      return `<div class="sbox"><small>${n}</small><b>${inS.length}군</b><small>${inS.reduce((s, b) => s + bHeads(b, bAge(b)), 0).toLocaleString()}두</small></div>`;
+      return `<div class="sbox"><small>${t(n)}</small><b>${inS.length}${t("군")}</b><small>${inS.reduce((s, b) => s + bHeads(b, bAge(b)), 0).toLocaleString()}${t("두")}</small></div>`;
     })
     .join("")}</div>`;
-  if (!L.length) return h + `<div class="empty">사육 중인 돈군이 없습니다.</div>`;
+  if (!L.length) return h + `<div class="empty">${t("사육 중인 돈군이 없습니다.")}</div>`;
   h +=
     `<div class="sowgrid">` +
     L.map(b => {
@@ -8822,11 +8893,11 @@ function vBatch() {
         lastDone = [...vs].reverse().find(v => v.st === "done"),
         next = vs.find(v => v.st !== "done"),
         bad = vs.some(v => v.st === "late" || v.st === "part");
-      return `<div class="batch ${bad ? "bad" : ""}"><div class="bt"><b>${bName(b.k)} <small class="ago">· ${bAgo(b.k)}</small></b><span class="stage ${age < state.cfg.stage[0][1] ? "c-lac" : "c-preg"}">${stagePlan(age)}</span></div>
-      <div class="sow-meta">${kDate(b.k)} 주 분만 · ${b.manual ? `초기 등록 ${b.litters || "-"}복` : `${b.f.length}복`} · ${age}주령 · 약 ${bHeads(b, age).toLocaleString()}두</div>
+      return `<div class="batch ${bad ? "bad" : ""}"><div class="bt"><b>${bName(b.k)} <small class="ago">· ${bAgo(b.k)}</small></b><span class="stage ${age < state.cfg.stage[0][1] ? "c-lac" : "c-preg"}">${t(stagePlan(age))}</span></div>
+      <div class="sow-meta">${kDate(b.k)} ${t("주 분만")} · ${b.manual ? `${t("초기 등록")} ${b.litters || "-"}${t("복")}` : `${b.f.length}${t("복")}`} · ${age}${t("주령")} · ${t("약")} ${bHeads(b, age).toLocaleString()}${t("두")}</div>
       <div class="vsteps">${vs.map(v => `<span class="sd ${VST[v.st][0]}" title="${v.p.name} ${v.done}/${v.need}두">${v.p.name}${v.st === "partnow" || v.st === "part" ? ` ${Math.round((v.done / v.need) * 100)}%` : v.st === "late" ? " !" : ""}</span>`).join("")}</div>
-      <div class="sow-meta">마지막 완료: <b>${lastDone ? lastDone.p.name : "없음"}</b> · 다음: <b>${next ? `${next.p.name} (${kDate(next.due)} 주)` : "모두 완료"}</b></div>
-      ${next ? `<div class="acts"><button class="act ${["due", "partnow", "late", "part"].includes(next.st) ? "pri" : ""}" type="button" data-a="input" data-v="돈군백신" data-batch="${b.k}" data-vax="${next.p.name}">${next.p.name} 기록</button></div>` : ""}</div>`;
+      <div class="sow-meta">${t("마지막 완료")}: <b>${lastDone ? lastDone.p.name : t("없음")}</b> · ${t("다음")}: <b>${next ? `${next.p.name} (${kDate(next.due)} ${t("주")})` : t("모두 완료")}</b></div>
+      ${next ? `<div class="acts"><button class="act ${["due", "partnow", "late", "part"].includes(next.st) ? "pri" : ""}" type="button" data-a="input" data-v="돈군백신" data-batch="${b.k}" data-vax="${next.p.name}">${next.p.name} ${t("기록")}</button></div>` : ""}</div>`;
     }).join("") +
     `</div>`;
   return h;
@@ -9698,7 +9769,7 @@ Object.assign(A, {
   },
   sgoal: (v, el) => {
     const g = (state.sgoal = state.sgoal || {});
-    g[v] = Math.max(0, sGoal()[v] + Number(el.dataset.k));
+    g[v] = Math.max(0, Math.round((sGoal()[v] + Number(el.dataset.k)) * 100) / 100); // 0.05 씩 더하면 2.9000000000000004 처럼 보이던 것
     save();
     render();
   },
@@ -9712,6 +9783,7 @@ Object.assign(A, {
 // 현황판에서 다른 화면으로 갈 때 TV 모드 끄기
 function dashLeave() {
   if (!document.body.classList.contains("tv")) return;
+  ui.tvBack = tab; // TV 에서 카드를 눌러 나가면 구석에 ‘📺 TV로 돌아가기’(82) — 예전엔 82 가 이 함수를 덮어씀
   document.body.classList.remove("tv");
   try {
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
@@ -10152,9 +10224,81 @@ function t(s) {
   const e = TR[s];
   return (e && e[LI[LANG]]) || s;
 }
+// 숫자·이름이 들어가는 문장: 번역한 뒤 {d}·{loc} 자리를 채움 — tf("이유 후 {d}일째 …", { d: 5 }) (밤 점검 2026-12-05)
+const tf = (s, o) => t(s).replace(/\{(\w+)\}/g, (m, k) => (o && o[k] != null ? o[k] : m));
 /* ================= v0.4 · 추가 번역 (초안 · 현장 확인 전) ================= */
 // 새 문구는 여기에만 추가: "한국어":[베트남어, 네팔어, 캄보디아어, 태국어]
 Object.assign(TR, {
+  // 돈군 탭·더보기·홈 아래 줄 (밤 점검 2026-11-28 · 베트남어 계정에서 한국어로 보이던 것)
+  정면: ["Mặt trước", "अगाडि", "ខាងមុខ", "ด้านหน้า"],
+  "임신사 빈": ["Silo chuồng bầu", "गर्भ खोर बिन", "ធុងទ្រុងពពោះ", "ไซโลคอกอุ้มท้อง"],
+  "분만사 빈": ["Silo chuồng đẻ", "ब्याउने खोर बिन", "ធុងទ្រុងកើតកូន", "ไซโลคอกคลอด"],
+  "자돈사 빈": ["Silo chuồng lợn con", "पाठा खोर बिन", "ធុងទ្រុងកូនជ្រូក", "ไซโลคอกลูกสุกร"],
+  "비육사 빈": ["Silo chuồng thịt", "मासु खोर बिन", "ធុងទ្រុងបំប៉ន", "ไซโลคอกขุน"],
+  "모돈 추가": ["Thêm nái", "माउ सुँगुर थप्नु", "បន្ថែមមេជ្រូក", "เพิ่มแม่สุกร"],
+  "돈군 추가": ["Thêm đàn", "समूह थप्नु", "បន្ថែមក្រុម", "เพิ่มกลุ่ม"],
+  "백신 기록": ["Ghi vắc-xin", "खोप रेकर्ड", "កត់ត្រាវ៉ាក់សាំង", "บันทึกวัคซีน"],
+  "분만 주차별로 자돈 돈군을 자동으로 묶습니다. 위치는 설정의 돈사별 주 수로 계산한 계획 위치입니다. 백신은 ‘어디까지 놓았는지’를 단계별로 보여 줍니다.":
+    [
+      "Lợn con được tự động gom thành đàn theo tuần đẻ. Vị trí là vị trí dự kiến tính theo số tuần ở mỗi chuồng. Vắc-xin hiển thị đã tiêm đến bước nào.",
+      "ब्याएको हप्ता अनुसार पाठापाठीलाई आफैं समूह बनाइन्छ। स्थान भनेको खोर अनुसार हप्ताले गनिएको योजना स्थान हो। खोप कहाँसम्म लगाइयो चरणअनुसार देखिन्छ।",
+      "កូនជ្រូកត្រូវបានដាក់ជាក្រុមដោយស្វ័យប្រវត្តិតាមសប្តាហ៍កើត។ ទីតាំងគឺទីតាំងគម្រោងតាមចំនួនសប្តាហ៍នៃទ្រុងនីមួយៗ។ វ៉ាក់សាំងបង្ហាញថាចាក់ដល់ជំហានណា។",
+      "ลูกสุกรถูกจัดกลุ่มอัตโนมัติตามสัปดาห์คลอด ตำแหน่งคือตำแหน่งตามแผนจากจำนวนสัปดาห์ของแต่ละคอก วัคซีนแสดงว่าฉีดถึงขั้นไหนแล้ว"
+    ],
+  "사육 중인 돈군이 없습니다.": [
+    "Không có đàn đang nuôi.",
+    "पालिएको समूह छैन।",
+    "គ្មានក្រុមកំពុងចិញ្ចឹម។",
+    "ไม่มีกลุ่มที่กำลังเลี้ยง"
+  ],
+  "주 분만": ["tuần đẻ", "हप्ता ब्याएको", "សប្តាហ៍កើត", "สัปดาห์คลอด"],
+  "초기 등록": ["Nhập ban đầu", "सुरुको दर्ता", "ចុះឈ្មោះដំបូង", "ลงทะเบียนเริ่มต้น"],
+  "마지막 완료": ["Xong gần nhất", "अन्तिम सकियो", "ចុងក្រោយរួច", "เสร็จล่าสุด"],
+  다음: ["Tiếp theo", "अर्को", "បន្ទាប់", "ถัดไป"],
+  기록: ["Ghi", "रेकर्ड", "កត់ត្រា", "บันทึก"],
+  "품목, 적정 재고, 정액 주문": [
+    "Mặt hàng, tồn kho chuẩn, đặt tinh",
+    "सामान, उचित भण्डार, वीर्य अर्डर",
+    "ទំនិញ ស្តុកសមរម្យ បញ្ជាទឹកកាម",
+    "รายการ สต็อกที่เหมาะสม สั่งน้ำเชื้อ"
+  ],
+  "기간별 성적과 차트": [
+    "Kết quả theo kỳ và biểu đồ",
+    "अवधि अनुसार नतिजा र चार्ट",
+    "លទ្ធផលតាមរយៈពេល និងគំនូសតាង",
+    "ผลงานตามช่วงเวลาและกราฟ"
+  ],
+  "내일 할 일 · 담당 · 회의 메모": [
+    "Việc ngày mai · phụ trách · ghi chú họp",
+    "भोलिको काम · जिम्मेवार · बैठक टिपोट",
+    "ការងារថ្ងៃស្អែក · អ្នកទទួលខុសត្រូវ · កំណត់ត្រាប្រជុំ",
+    "งานพรุ่งนี้ · ผู้รับผิดชอบ · บันทึกประชุม"
+  ],
+  "모든 기록을 시간순으로": [
+    "Tất cả bản ghi theo thời gian",
+    "सबै रेकर्ड समयक्रममा",
+    "កំណត់ត្រាទាំងអស់តាមពេលវេលា",
+    "บันทึกทั้งหมดตามเวลา"
+  ],
+  "매일 기록 마감, 0과 누락 구분": [
+    "Chốt ghi chép mỗi ngày, phân biệt 0 và bỏ sót",
+    "दैनिक रेकर्ड बन्द, ० र छुटेको फरक",
+    "បិទកំណត់ត្រាប្រចាំថ្ងៃ បែងចែក 0 និងខកខាន",
+    "ปิดบันทึกทุกวัน แยก 0 กับที่ขาด"
+  ],
+  "언어, 가이드, 계정·목록·기준(대표)": [
+    "Ngôn ngữ, hướng dẫn, tài khoản·danh sách·tiêu chuẩn (chủ trại)",
+    "भाषा, गाइड, खाता·सूची·मापदण्ड (मालिक)",
+    "ភាសា មគ្គុទ្ទេសក៍ គណនី·បញ្ជី·លក្ខណៈវិនិច្ឆ័យ (ម្ចាស់)",
+    "ภาษา คู่มือ บัญชี·รายการ·เกณฑ์ (เจ้าของ)"
+  ],
+  시제품: ["Bản thử", "परीक्षण संस्करण", "កំណែសាកល្បង", "ต้นแบบ"],
+  "기록은 이 기기에만 저장됩니다": [
+    "Bản ghi chỉ lưu trên máy này",
+    "रेकर्ड यो उपकरणमा मात्र सुरक्षित हुन्छ",
+    "កំណត់ត្រារក្សាទុកតែលើឧបករណ៍នេះ",
+    "บันทึกเก็บไว้ในเครื่องนี้เท่านั้น"
+  ],
   "⚠ 이 휴대폰 저장 공간이 꽉 차서 방금 기록이 저장되지 않았습니다. 앱을 닫지 말고 대표에게 알리세요 (설정 › 데이터 상태)":
     [
       "⚠ Bộ nhớ điện thoại đã đầy, bản ghi vừa rồi CHƯA được lưu. Đừng đóng ứng dụng, hãy báo chủ trại",
@@ -10832,6 +10976,55 @@ Object.assign(TR, {
     "प्रति टाउको दैनिक (kg)। योजना गणनामा प्रयोग। वास्तविक अनुसार मिलाउनुहोस्।",
     "បរិមាណ/ក្បាល/ថ្ងៃ (kg)។ ប្រើគណនាផែនការ។ សូមកែតាមជាក់ស្តែង។",
     "ปริมาณต่อตัวต่อวัน (kg) ใช้คำนวณแผน กรุณาแก้ตามจริง"
+  ],
+  // 정체 모돈 문장 (tf 로 {d}·{loc} 채움 · 밤 점검 2026-12-05)
+  "이유 후 {d}일째 교배 기록 없음": [
+    "Cai sữa {d} ngày, chưa ghi phối",
+    "छुटाएको {d} दिन, प्रजनन रेकर्ड छैन",
+    "ផ្តាច់ {d} ថ្ងៃ មិនទាន់កត់បង្កាត់",
+    "หย่านม {d} วัน ยังไม่บันทึกผสม"
+  ],
+  "이유 후 {d}일째 위치가 분만사 (이동 기록 없음)": [
+    "Cai sữa {d} ngày, vẫn ở chuồng đẻ (chưa ghi chuyển)",
+    "छुटाएको {d} दिन, अझै ब्याउने खोरमा (सार्ने रेकर्ड छैन)",
+    "ផ្តាច់ {d} ថ្ងៃ នៅទ្រុងកើតកូន (មិនទាន់កត់ផ្លាស់)",
+    "หย่านม {d} วัน ยังอยู่คอกคลอด (ไม่มีบันทึกย้าย)"
+  ],
+  "분만 후 {d}일째 이유 기록 없음": [
+    "Đẻ {d} ngày, chưa ghi cai sữa",
+    "ब्याएको {d} दिन, छुटाइ रेकर्ड छैन",
+    "កើត {d} ថ្ងៃ មិនទាន់កត់ផ្តាច់",
+    "คลอด {d} วัน ยังไม่บันทึกหย่านม"
+  ],
+  "포유 중인데 위치가 {loc}": [
+    "Đang nuôi con nhưng ở {loc}",
+    "दूध खुवाउँदै तर {loc} मा",
+    "កំពុងបំបៅ តែនៅ {loc}",
+    "กำลังเลี้ยงลูกแต่อยู่ {loc}"
+  ],
+  "교배 후 {d}일째 임신 확인 없음": [
+    "Phối {d} ngày, chưa khám thai",
+    "प्रजनन {d} दिन, गर्भ जाँच छैन",
+    "បង្កាត់ {d} ថ្ងៃ មិនទាន់ពិនិត្យពពោះ",
+    "ผสม {d} วัน ยังไม่ตรวจท้อง"
+  ],
+  "교배 후 {d}일째 분만 기록 없음": [
+    "Phối {d} ngày, chưa ghi đẻ",
+    "प्रजनन {d} दिन, ब्याँत रेकर्ड छैन",
+    "បង្កាត់ {d} ថ្ងៃ មិនទាន់កត់កើត",
+    "ผสม {d} วัน ยังไม่บันทึกคลอด"
+  ],
+  "분만 {d}일 전인데 위치가 {loc}": [
+    "Còn {d} ngày đẻ nhưng ở {loc}",
+    "ब्याउन {d} दिन बाँकी तर {loc} मा",
+    "នៅ {d} ថ្ងៃកើត តែនៅ {loc}",
+    "อีก {d} วันคลอดแต่อยู่ {loc}"
+  ],
+  "후보돈 도입 후 {d}일째 교배 없음": [
+    "Hậu bị nhập {d} ngày, chưa phối",
+    "बच्चा माउ ल्याएको {d} दिन, प्रजनन छैन",
+    "មេថ្មីចូល {d} ថ្ងៃ មិនទាន់បង្កាត់",
+    "สาวเข้ามา {d} วัน ยังไม่ผสม"
   ],
   // 서버 새로 시작 뒤 못 보낸 기록 보관 알림 (밤 점검 2026-12-07)
   "서버가 새로 시작되어 못 보낸 기록": [
@@ -11686,7 +11879,31 @@ Object.assign(TR, {
   "끝난 동기화 그룹": ["Nhóm đã xong", "सकिएको समूह", "ក្រុមបានបញ្ចប់", "กลุ่มที่จบแล้ว"],
   "레규메이트 급여 시각": ["Giờ cho Regumate", "रेगुमेट समय", "ម៉ោង Regumate", "เวลาให้ Regumate"],
   "12시간 넘기지 마세요": ["Đừng quá 12 giờ", "१२ घण्टा नकटाउनुहोस्", "កុំលើស ១២ម៉ោង", "อย่าเกิน 12 ชั่วโมง"],
-  "대표 확인 필요": ["Cần chủ trại kiểm tra", "मालिकले हेर्नुपर्छ", "ម្ចាស់ត្រូវពិនិត្យ", "เจ้าของต้องตรวจ"]
+  "대표 확인 필요": ["Cần chủ trại kiểm tra", "मालिकले हेर्नुपर्छ", "ម្ចាស់ត្រូវពិនិត្យ", "เจ้าของต้องตรวจ"],
+  // 저장 알림·할 일 줄 (밤 점검 2026-12-02 · 작업자 화면에 한국어로 보이던 것)
+  수정했습니다: ["Đã sửa", "सच्याइयो", "បានកែ", "แก้ไขแล้ว"],
+  "지연 입력": ["nhập trễ", "ढिलो प्रविष्टि", "បញ្ចូលយឺត", "บันทึกย้อนหลัง"],
+  "재발 확인": ["kiểm tra lên giống lại", "फेरि गर्मी जाँच", "ពិនិត្យកំដៅឡើងវិញ", "ตรวจกลับสัด"],
+  자돈: ["Lợn con", "पाठापाठी", "កូនជ្រូក", "ลูกสุกร"],
+  "진단 적기": ["đúng lúc khám", "जाँच गर्ने बेला", "ពេលពិនិត្យ", "ถึงเวลาตรวจ"],
+  "진단 늦음": ["khám trễ", "जाँच ढिलो", "ពិនិត្យយឺត", "ตรวจช้า"],
+  예정일: ["Ngày dự kiến", "अपेक्षित मिति", "ថ្ងៃគ្រោង", "วันกำหนด"],
+  "오늘 예정": ["Dự kiến hôm nay", "आज अपेक्षित", "គ្រោងថ្ងៃនេះ", "กำหนดวันนี้"],
+  "일 후 예정": [" ngày nữa", " दिनपछि", " ថ្ងៃទៀត", " วันข้างหน้า"],
+  "휴약 종료": ["hết ngưng thuốc", "औषधि रोक्ने अवधि सकिन्छ", "បញ្ចប់ការផ្អាកថ្នាំ", "สิ้นสุดระยะหยุดยา"],
+  재고: ["Tồn kho", "भण्डार", "ស្តុក", "สต็อก"],
+  "웅돈·모돈·후보돈": [
+    "Đực · nái · hậu bị",
+    "भाले · माउ · बच्चा माउ",
+    "ជ្រូកឈ្មោល · មេ · មេថ្មី",
+    "พ่อพันธุ์ · แม่พันธุ์ · สาว"
+  ],
+  "날짜가 바뀌었습니다. 이 입력을 마치면 오늘 날짜로 새로 열립니다.": [
+    "Đã sang ngày mới. Xong nhập này, ứng dụng sẽ mở lại với ngày hôm nay.",
+    "मिति बदलियो। यो प्रविष्टि सकेपछि आजको मितिमा फेरि खुल्छ।",
+    "ថ្ងៃបានផ្លាស់ប្តូរ។ បញ្ចប់ការបញ្ចូលនេះ កម្មវិធីនឹងបើកឡើងវិញជាមួយថ្ងៃនេះ។",
+    "วันที่เปลี่ยนแล้ว เมื่อบันทึกนี้เสร็จ แอปจะเปิดใหม่เป็นวันนี้"
+  ]
 });
 /* ================= v0.3 · 목록·계정·권한 ================= */
 const SEMENS = ["듀록 정액", "요크셔 정액", "랜드레이스 정액", "자연교배"],
@@ -11804,8 +12021,9 @@ function statusOf0(s) {
   } else if (st.stage === "포유") {
     d = diff(st.farrow, REF);
     key = "포유";
-    label = t(s.nurse ? "대리모" : "포유");
-    sub = s.nurse
+    const nu = !!s.nurse && (s.nurse.since || "") >= st.farrow; // 이번 산차에 지정한 대리모만(43 nurseNow 와 같은 셈)
+    label = t(nu ? "대리모" : "포유");
+    sub = nu
       ? `${t("대리모")} ${diff(s.nurse.since, REF)}${t("일")}`
       : `${t("포유")} ${d}${t("일")} · ${t("실산")} ${st.live}${st.foster ? ` (${t("양자")} ${st.foster > 0 ? "+" : ""}${st.foster})` : ""}`;
     cls = "c-lac";
@@ -12066,7 +12284,7 @@ function vHome() {
       .join(
         ", "
       )}${st.length > 5 ? " …" : ""}</small></span><span class="n" style="color:var(--red)">${st.length}</span></button>`;
-  h += `</div></div><div class="proto">시제품 ${APP_VER} · 기록은 이 기기에만 저장됩니다</div>`;
+  h += `</div></div><div class="proto">${t("시제품")} ${APP_VER} · ${t("기록은 이 기기에만 저장됩니다")}</div>`;
   return h;
 }
 function itemShort(it) {
@@ -12137,7 +12355,7 @@ function vTodo() {
     ? st
         .map(
           x =>
-            `<div class="stall-it"><div style="min-width:0"><div class="sow-top" style="justify-content:flex-start;gap:8px"><button type="button" class="sow-no" data-a="sowd" data-v="${x.s.id}">${x.s.id}<span class="chev">›</span></button><span class="stage ${x.i.cls}">${x.i.label}</span></div><div class="why" style="color:${x.sev === "bad" ? "var(--red)" : "var(--amber)"}">${x.why}</div><div class="sow-loc">${t("현재")} ${x.s.loc} · ${x.i.sub}</div></div></div>`
+            `<div class="stall-it"><div style="min-width:0"><div class="sow-top" style="justify-content:flex-start;gap:8px"><button type="button" class="sow-no" data-a="sowd" data-v="${x.s.id}">${x.s.id}<span class="chev">›</span></button><span class="stage ${x.i.cls}">${x.i.label}</span></div><div class="why" style="color:${x.sev === "bad" ? "var(--red)" : "var(--amber)"}">${x.why}</div><div class="sow-loc">${t("현재")} ${t(x.s.loc)} · ${x.i.sub}</div></div></div>`
         )
         .join("")
     : `<div class="empty">${t("기록이 멈춘 개체가 없습니다.")}</div>`;
@@ -12217,7 +12435,7 @@ function openTodo(k) {
         noLoc: true,
         cls: log ? "done" : "",
         acts:
-          `<div class="sow-meta" style="color:${it.sev === "bad" ? "var(--red)" : it.sev === "warn" ? "var(--amber)" : "var(--muted)"};font-weight:700">${it.label} · ${t("현재")} ${it.s.loc}</div>` +
+          `<div class="sow-meta" style="color:${it.sev === "bad" ? "var(--red)" : it.sev === "warn" ? "var(--amber)" : "var(--muted)"};font-weight:700">${it.label} · ${t("현재")} ${t(it.s.loc)}</div>` +
           acts +
           ck
       });
@@ -12394,7 +12612,10 @@ function saAt(b, st) {
   const c = Object.values(suS().cards).find(x => x.barn === b && x.stall === st);
   if (c) return c.id;
   const s = activeSows().find(x => x.loc === b && x.stall === st);
-  return s ? s.id : "";
+  if (s) return s.id;
+  // 칸이 안 정해진 모돈은 배치도가 빈 칸에 자동으로 놓아 보여 줌(barnOcc) — 보이는 번호와 같은 모돈을 열게(밤 점검 2026-11-28)
+  const o = BM_BARNS().includes(b) ? barnOcc(b).occ[st] : null;
+  return o ? o.s.id : "";
 }
 // 카드 표: 열 = 산차, 줄 = SA_ROWS. 날짜는 카드처럼 ‘1023’ 네 자리(연도는 산차 순서로 자동, suDates)
 function saGrid() {
@@ -13955,7 +14176,7 @@ function mate2Todos() {
     items = [];
   activeSows().forEach(s => {
     const rs = recsOf("교배").filter(r => r.data.sow === s.id && r.workDate >= y2 && r.workDate <= REF);
-    const f = rs.find(r => r.data.round === "1차" && r.workDate < REF);
+    const f = rs.find(r => r.data.round === "1차" && r.workDate < REF && !r.data.rg); // 동기화 그룹 교배는 정시 교배 할 일(84)이 맡음
     if (f && !rs.some(r => r.data.round !== "1차" && r.workDate > f.workDate))
       items.push({
         s,
@@ -14900,8 +15121,10 @@ function hoBox() {
 // 20. 도태 후보 (기준은 대표 설정)
 // 도태 후보 기준 기본값(대표 설정에서 바꿈)
 const CULL1 = { low: 9, dys: 30, still: 4, anest: 21, open: 60, returns: 2, parity: 9 };
+const CULL_MIN = { still: 1, returns: 1, anest: 1, open: 1, dys: 5 }; // 0 이면 ‘모두’가 되는 기준의 최소값(총산·산차는 0 = 안 봄)
 function cullRule() {
   const r = { ...CULL1, ...(state.cullRule || {}) };
+  Object.keys(CULL_MIN).forEach(k => (r[k] = Math.max(CULL_MIN[k], +r[k] || 0))); // 예전에 0 으로 저장된 값도 막음(밤 점검 2026-12-06)
   return r;
 }
 function cullWhy(s) {
@@ -15984,7 +16207,9 @@ Object.assign(A, {
   cullR: (v, el) => {
     const r = (state.cullRule = state.cullRule || {});
     const step = v === "dys" ? 5 * Number(el.dataset.k) : Number(el.dataset.k);
-    r[v] = Math.max(0, cullRule()[v] + step);
+    // 0 이 되면 ‘모두’가 됨(사산 0두 = 모든 분만이 난산으로 저장, 재발 0회 = 모든 모돈이 도태 후보) → 최소값(밤 점검 2026-12-06)
+    // 총산·산차는 0 = 안 봄이라 0 까지
+    r[v] = Math.max(CULL_MIN[v] || 0, cullRule()[v] + step);
     save();
     render();
   }
@@ -16266,12 +16491,14 @@ function dashPack() {
     for (let k = 0; k < cols; k++) {
       const L = pg.it.filter(x => x.col === k);
       if (!L.length) continue;
-      const used = L.reduce((s, x) => s + x.h, 0) + gap * (L.length - 1),
-        add = Math.max(0, H - used) / L.length;
+      // ‘없음’ 한 줄 카드(d-min)는 CSS 가 높이를 고정(auto!important)해서 늘려도 안 늘어남 → 나머지 카드에만 나눔(밤 점검 2026-11-29: 줄 아래가 비던 것)
+      const G = L.filter(x => !x.c.classList.contains("d-min")),
+        used = L.reduce((s, x) => s + x.h, 0) + gap * (L.length - 1),
+        add = G.length ? Math.max(0, H - used) / G.length : 0;
       let y = 0;
       L.forEach(x => {
         x.top = y;
-        x.h += add;
+        if (G.includes(x)) x.h += add;
         y += x.h + gap;
       });
     }
@@ -16363,18 +16590,8 @@ function bLeft(x) {
 function bTot(x) {
   return new Set(x.items.map(it => bundleKey(x.k, it))).size;
 }
-navBadge = (nb =>
-  function (k) {
-    if (k === "todo") return buildTodos().reduce((s, x) => s + bLeft(x), 0) + (stalls().length ? 1 : 0);
-    return nb(k);
-  })(navBadge);
 
 // ---- TV 에서 카드를 눌러 다른 화면으로 가면: 구석에 ‘📺 TV로 돌아가기’ (누르면 그 TV 화면으로 바로) ----
-dashLeave = (f =>
-  function () {
-    if (document.body.classList.contains("tv")) ui.tvBack = tab;
-    return f();
-  })(dashLeave);
 AFTER_RENDER.push(() => {
   let b = $("#tvBackBtn");
   const show = ui.tvBack && !document.body.classList.contains("tv") && me();
@@ -17481,7 +17698,11 @@ Object.assign(A, {
     const [gid, n] = ui.rgm.id.split("|"),
       g = reguGroups().find(x => x.id === gid);
     const L2 = g.data.sows.filter(s => !ui.rgm.skip.includes(s));
-    L2.forEach(s => addRecord("교배", TODAY, { sow: s, round: n + "차", semen: SEMENS[0], rg: gid, session: +n }));
+    // 차수 = 이 그룹에서 이 모돈의 몇 번째 교배(1회를 건너뛰고 2회에 처음 교배해도 ‘1차’ → 분만율·NPD 에 들어감 · 밤 점검 2026-12-02)
+    L2.forEach(s => {
+      const k = recsOf("교배").filter(r => r.data.rg === gid && r.data.sow === s).length;
+      addRecord("교배", TODAY, { sow: s, round: k + 1 + "차", semen: SEMENS[0], rg: gid, session: +n });
+    });
     ui.rgm = null;
     closeSheet();
     save();
@@ -18057,6 +18278,11 @@ setInterval(() => {
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible" && syOn()) syPull();
 });
+// 앱을 열 때 한 번 바뀐 것 찾기: 저장하고 1.2초 안에 앱이 닫혔으면(새로 열기·끄기) 그 기록이 보낼 목록에 안 올라가
+// ‘못 보낸 기록 0’으로 보이고, ‘이 휴대폰만 다시 받기’ 때 지워지던 것(밤 점검 2026-12-04)
+setTimeout(() => {
+  if (syOn()) syDiff();
+}, 2000);
 addEventListener("online", () => {
   if (syOn()) syFlush().then(() => syPull());
 });
@@ -18744,6 +18970,7 @@ Object.assign(A, {
   // 못 보낸 기록이 있으면 먼저 보내고, 남아 있으면 멈춤(지우지 않음)
   syReDown: async () => {
     if (!confirm(t("이 휴대폰 기록을 비우고 서버에서 다시 받을까요?"))) return;
+    syDiff(); // 아직 보낼 목록에 안 오른 바뀐 기록부터 찾음(없으면 지워질 수 있음)
     await syFlush();
     if (syPending()) {
       toast(t("아직 못 보낸 기록이 있습니다. 인터넷 연결 뒤 다시 하세요"));
@@ -18848,6 +19075,51 @@ state.todoLog = state.todoLog || {};
 (IS_DEMO ? Promise.resolve(true) : gateOK()).then(ok => (ok ? render() : renderGate()));   // 시연용은 입장 키 없음
 window.addEventListener("hashchange", () => {
   if (/key=/.test(location.hash)) gateOK().then(ok => (ok ? render() : renderGate(true)));
+});
+// 날짜가 바뀌면 새로 열기: TODAY 는 앱을 열 때 한 번 정해짐 → 켜 둔 채 자정을 넘기면(휴대폰 백그라운드·TV)
+// 다음 날 아침 입력이 어제 날짜로 저장되고 할 일·아침 점검·마감도 어제로 남던 것(밤 점검 2026-12-03)
+function dayRoll() {
+  if (IS_SETUP || fmt(new Date()) === TODAY) return;
+  const a = document.activeElement,
+    busy =
+      (tab === "input" && ui.in) ||
+      ui.sa ||
+      ui.ba ||
+      document.querySelector("#sheetRoot .sheet") ||
+      (a && /INPUT|TEXTAREA|SELECT/.test(a.tagName));
+  if (busy && document.visibilityState === "visible") {
+    if (!dayRoll.told) toast(t("날짜가 바뀌었습니다. 이 입력을 마치면 오늘 날짜로 새로 열립니다."));
+    dayRoll.told = true;
+    return; // 입력 중이면 1분 뒤 다시 확인
+  }
+  try {
+    if (document.body.classList.contains("tv")) sessionStorage.setItem("farm-tv", tab); // TV 는 새로 열어도 TV 로
+  } catch (e) {}
+  location.reload();
+}
+// 자정에 새로 연 TV: TV 화면으로 돌아감(전체 화면은 누를 때만 되는 브라우저 규칙이라 빠짐 · 화면 꺼짐 막기는 다시 요청)
+try {
+  const tvk = sessionStorage.getItem("farm-tv");
+  if (tvk) {
+    sessionStorage.removeItem("farm-tv");
+    setTimeout(() => {
+      if (!me()) return;
+      tab = tvk;
+      document.body.classList.add("tv");
+      try {
+        if (navigator.wakeLock)
+          navigator.wakeLock
+            .request("screen")
+            .then(l => (ui.wl = l))
+            .catch(() => {});
+      } catch (e) {}
+      render();
+    }, 800);
+  }
+} catch (e) {}
+setInterval(dayRoll, 60e3);
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") dayRoll();
 });
 </script>
 </body>

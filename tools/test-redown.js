@@ -12,7 +12,7 @@ const PORT = 8798, URL = "http://localhost:" + PORT;
   const srv = http.createServer((q, s) => { let b = ""; q.on("data", c => (b += c)); q.on("end", () => { s.writeHead(200, { "Access-Control-Allow-Origin": "*" }); s.end(C.doPost({ postData: { contents: b } }).s) }) }).listen(PORT);
   const b = await chromium.launch();
   const p = await b.newPage(); p.on("pageerror", e => console.log("페이지 오류", e.message));
-  await p.addInitScript(g => { if (!sessionStorage.getItem("x")) { localStorage.clear(); localStorage.setItem("farm-gate", g); sessionStorage.setItem("x", 1) } window.confirm = () => true }, GATE);
+  await p.addInitScript(g => { if (!localStorage.getItem("__init")) { localStorage.clear(); localStorage.setItem("farm-gate", g); localStorage.setItem("__init", "1") } /* 새로 열어도 안 지움(sessionStorage 는 가끔 새로 열 때 사라져 시험이 흔들렸음) */ window.confirm = () => true }, GATE);
   await p.goto("file://" + PAGE); await p.waitForTimeout(1200);
   const h1 = await p.evaluate(() => pinHash("a1", "5678"));
   post({ a: "init", farm: "bidam", accounts: [{ id: "a1", name: "대표", role: "admin", ph: h1, pinLen: 4 }] });
