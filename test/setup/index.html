@@ -1214,7 +1214,7 @@ const ICON_POLY={"BCS": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0
 const BUILD_TAGS=true;
 const MODE="setup";
 const ENV="test";
-const BUILD_AT="12-05 14:42";
+const BUILD_AT="12-06 03:42";
 /* ================= 농장 설정 (비담농장) =================
    농장마다 다른 값은 모두 여기. 피드백으로 바뀌는 값은 이 파일만 고친다. */
 const APP_VER = "v0.6";
@@ -2270,17 +2270,15 @@ function stalls() {
     const i = statusOf(s),
       d = i.d;
     const push = (why, sev = "warn") => out.push({ kind: "stall", s, i, why, sev });
-    if (i.stage === "이유" && d >= T.weanNoMate) push(tf("이유 후 {d}일째 교배 기록 없음", { d }), "bad");
-    if (i.stage === "이유" && d >= 7 && s.loc === "분만사")
-      push(tf("이유 후 {d}일째 위치가 분만사 (이동 기록 없음)", { d }));
-    if (i.stage === "포유" && !weanSkip(s) && d >= T.farrowNoWean)
-      push(tf("분만 후 {d}일째 이유 기록 없음", { d }), "bad");
-    if (i.stage === "포유" && s.loc !== "분만사") push(tf("포유 중인데 위치가 {loc}", { loc: t(s.loc) }));
-    if (i.stage === "교배" && d >= T.mateNoCheck) push(tf("교배 후 {d}일째 임신 확인 없음", { d }), "bad");
-    if (i.stage === "임신" && d >= T.gestOver) push(tf("교배 후 {d}일째 분만 기록 없음", { d }), "bad");
+    if (i.stage === "이유" && d >= T.weanNoMate) push(`이유 후 ${d}일째 교배 기록 없음`, "bad");
+    if (i.stage === "이유" && d >= 7 && s.loc === "분만사") push(`이유 후 ${d}일째 위치가 분만사 (이동 기록 없음)`);
+    if (i.stage === "포유" && !weanSkip(s) && d >= T.farrowNoWean) push(`분만 후 ${d}일째 이유 기록 없음`, "bad");
+    if (i.stage === "포유" && s.loc !== "분만사") push(`포유 중인데 위치가 ${s.loc}`);
+    if (i.stage === "교배" && d >= T.mateNoCheck) push(`교배 후 ${d}일째 임신 확인 없음`, "bad");
+    if (i.stage === "임신" && d >= T.gestOver) push(`교배 후 ${d}일째 분만 기록 없음`, "bad");
     if (i.stage === "임신" && CFG.gest - d <= 3 && s.loc !== "분만사")
-      push(tf("분만 {d}일 전인데 위치가 {loc}", { d: Math.max(CFG.gest - d, 0), loc: t(s.loc) }));
-    if (i.stage === "후보" && s.intro && d >= T.giltNoMate) push(tf("후보돈 도입 후 {d}일째 교배 없음", { d }));
+      push(`분만 ${Math.max(CFG.gest - d, 0)}일 전인데 위치가 ${s.loc}`);
+    if (i.stage === "후보" && s.intro && d >= T.giltNoMate) push(`후보돈 도입 후 ${d}일째 교배 없음`);
   });
   return out;
 }
@@ -5149,14 +5147,20 @@ Object.assign(A, {
 });
 /* ================= v0.4 · 대리모 · 이유 보류 (팀장·대표) ================= */
 // 대리모이거나 이유 보류 중이면 이유 알림·장기 무변동에서 뺀다
-const weanSkip = s => !!s.nurse || !!(s.weanHold && s.weanHold.until >= REF);
+// 대리모 표시는 지금 포유(이번 분만 뒤 지정)일 때만 — 예전 산차에 지정하고 안 푼 표시가 다음 산차 이유 알림을 막던 것(밤 점검 2026-12-06)
+function nurseNow(s) {
+  if (!s.nurse) return false;
+  const st = sowState(s.id);
+  return st.stage === "포유" && !!st.farrow && (s.nurse.since || "") >= st.farrow;
+}
+const weanSkip = s => nurseNow(s) || !!(s.weanHold && s.weanHold.until >= REF);
 const HOLD_REASONS = ["자돈 체중 미달", "자돈 허약·질병", "모돈 치료 중", "분만사 자리 여유", "기타"];
 function vLacBox(s, i) {
   if (i.stage !== "포유" || !can("cull")) return "";
   const H = ui.hold && ui.hold.id === s.id ? ui.hold : null,
     wh = s.weanHold && s.weanHold.until >= REF ? s.weanHold : null;
   let h = `<div class="sec-t">${t("포유 관리")}</div><div class="panel">`;
-  h += `<div class="setrow"><span><b>${t("대리모")}</b><br><small class="sow-meta">${t("다른 복 자돈을 맡아 키우는 중 · 이유 알림에서 빠짐")}</small></span><button class="act ${s.nurse ? "warn" : ""}" type="button" data-a="nurseTog" data-v="${s.id}">${s.nurse ? t("대리모 해제") : t("대리모로 지정")}</button></div>`;
+  h += `<div class="setrow"><span><b>${t("대리모")}</b><br><small class="sow-meta">${t("다른 복 자돈을 맡아 키우는 중 · 이유 알림에서 빠짐")}</small></span><button class="act ${nurseNow(s) ? "warn" : ""}" type="button" data-a="nurseTog" data-v="${s.id}">${nurseNow(s) ? t("대리모 해제") : t("대리모로 지정")}</button></div>`;
   if (H)
     h += `<div class="f"><span class="lb">${t("보류 사유")}</span><div class="chipwrap">${HOLD_REASONS.map(r => `<button type="button" class="chip wrap ${H.reason === r ? "on" : ""}" data-a="holdReason" data-v="${r}">${t(r)}</button>`).join("")}</div></div>
     <div class="f"><span class="lb">${t("언제까지")}</span><div class="chipwrap">${[3, 7, 10, 14].map(n => `<button type="button" class="chip wrap ${H.days === n ? "on" : ""}" data-a="holdDays" data-v="${n}">${n}${t("일")} (${kDate(addDays(REF, n))})</button>`).join("")}</div></div>
@@ -5178,7 +5182,7 @@ function vLacBox(s, i) {
 Object.assign(A, {
   nurseTog: v => {
     const s = state.sows.find(x => x.id === v);
-    s.nurse = s.nurse ? null : { since: REF, user: state.user };
+    s.nurse = nurseNow(s) ? null : { since: REF, user: state.user };
     save();
     render();
   },
@@ -10154,8 +10158,6 @@ function t(s) {
   const e = TR[s];
   return (e && e[LI[LANG]]) || s;
 }
-// 숫자·이름이 들어가는 문장: 번역한 뒤 {d}·{loc} 자리를 채움 — tf("이유 후 {d}일째 …", { d: 5 }) (밤 점검 2026-12-05)
-const tf = (s, o) => t(s).replace(/\{(\w+)\}/g, (m, k) => (o && o[k] != null ? o[k] : m));
 /* ================= v0.4 · 추가 번역 (초안 · 현장 확인 전) ================= */
 // 새 문구는 여기에만 추가: "한국어":[베트남어, 네팔어, 캄보디아어, 태국어]
 Object.assign(TR, {
@@ -10836,55 +10838,6 @@ Object.assign(TR, {
     "प्रति टाउको दैनिक (kg)। योजना गणनामा प्रयोग। वास्तविक अनुसार मिलाउनुहोस्।",
     "បរិមាណ/ក្បាល/ថ្ងៃ (kg)។ ប្រើគណនាផែនការ។ សូមកែតាមជាក់ស្តែង។",
     "ปริมาณต่อตัวต่อวัน (kg) ใช้คำนวณแผน กรุณาแก้ตามจริง"
-  ],
-  // 정체 모돈 문장 (tf 로 {d}·{loc} 채움 · 밤 점검 2026-12-05)
-  "이유 후 {d}일째 교배 기록 없음": [
-    "Cai sữa {d} ngày, chưa ghi phối",
-    "छुटाएको {d} दिन, प्रजनन रेकर्ड छैन",
-    "ផ្តាច់ {d} ថ្ងៃ មិនទាន់កត់បង្កាត់",
-    "หย่านม {d} วัน ยังไม่บันทึกผสม"
-  ],
-  "이유 후 {d}일째 위치가 분만사 (이동 기록 없음)": [
-    "Cai sữa {d} ngày, vẫn ở chuồng đẻ (chưa ghi chuyển)",
-    "छुटाएको {d} दिन, अझै ब्याउने खोरमा (सार्ने रेकर्ड छैन)",
-    "ផ្តាច់ {d} ថ្ងៃ នៅទ្រុងកើតកូន (មិនទាន់កត់ផ្លាស់)",
-    "หย่านม {d} วัน ยังอยู่คอกคลอด (ไม่มีบันทึกย้าย)"
-  ],
-  "분만 후 {d}일째 이유 기록 없음": [
-    "Đẻ {d} ngày, chưa ghi cai sữa",
-    "ब्याएको {d} दिन, छुटाइ रेकर्ड छैन",
-    "កើត {d} ថ្ងៃ មិនទាន់កត់ផ្តាច់",
-    "คลอด {d} วัน ยังไม่บันทึกหย่านม"
-  ],
-  "포유 중인데 위치가 {loc}": [
-    "Đang nuôi con nhưng ở {loc}",
-    "दूध खुवाउँदै तर {loc} मा",
-    "កំពុងបំបៅ តែនៅ {loc}",
-    "กำลังเลี้ยงลูกแต่อยู่ {loc}"
-  ],
-  "교배 후 {d}일째 임신 확인 없음": [
-    "Phối {d} ngày, chưa khám thai",
-    "प्रजनन {d} दिन, गर्भ जाँच छैन",
-    "បង្កាត់ {d} ថ្ងៃ មិនទាន់ពិនិត្យពពោះ",
-    "ผสม {d} วัน ยังไม่ตรวจท้อง"
-  ],
-  "교배 후 {d}일째 분만 기록 없음": [
-    "Phối {d} ngày, chưa ghi đẻ",
-    "प्रजनन {d} दिन, ब्याँत रेकर्ड छैन",
-    "បង្កាត់ {d} ថ្ងៃ មិនទាន់កត់កើត",
-    "ผสม {d} วัน ยังไม่บันทึกคลอด"
-  ],
-  "분만 {d}일 전인데 위치가 {loc}": [
-    "Còn {d} ngày đẻ nhưng ở {loc}",
-    "ब्याउन {d} दिन बाँकी तर {loc} मा",
-    "នៅ {d} ថ្ងៃកើត តែនៅ {loc}",
-    "อีก {d} วันคลอดแต่อยู่ {loc}"
-  ],
-  "후보돈 도입 후 {d}일째 교배 없음": [
-    "Hậu bị nhập {d} ngày, chưa phối",
-    "बच्चा माउ ल्याएको {d} दिन, प्रजनन छैन",
-    "មេថ្មីចូល {d} ថ្ងៃ មិនទាន់បង្កាត់",
-    "สาวเข้ามา {d} วัน ยังไม่ผสม"
   ],
   "이유 후 공태": ["Trống sau cai sữa", "छुटाइपछि खाली", "ទំនេរក្រោយផ្តាច់", "ว่างหลังหย่านม"],
   "자돈·육성돈 (주령)": [
@@ -11844,8 +11797,9 @@ function statusOf0(s) {
   } else if (st.stage === "포유") {
     d = diff(st.farrow, REF);
     key = "포유";
-    label = t(s.nurse ? "대리모" : "포유");
-    sub = s.nurse
+    const nu = !!s.nurse && (s.nurse.since || "") >= st.farrow; // 이번 산차에 지정한 대리모만(43 nurseNow 와 같은 셈)
+    label = t(nu ? "대리모" : "포유");
+    sub = nu
       ? `${t("대리모")} ${diff(s.nurse.since, REF)}${t("일")}`
       : `${t("포유")} ${d}${t("일")} · ${t("실산")} ${st.live}${st.foster ? ` (${t("양자")} ${st.foster > 0 ? "+" : ""}${st.foster})` : ""}`;
     cls = "c-lac";
