@@ -54,6 +54,16 @@ function sowState0(id) {
   });
   return st;
 }
+// 이유두수 기본값 = 지금 포유 두수(실산 ± 양자 − 이번 산차에 이 복으로 적은 포유자돈 폐사)
+// 예전엔 늘 11두라, 9두 키우는 모돈을 그대로 저장하면 경고 없이 11두로 들어감(밤 점검 2026-12-09)
+function weanGuess(id) {
+  const st = sowState(id);
+  if (st.stage !== "포유" || !st.farrow) return null;
+  const dead = recsOf("폐사")
+    .filter(r => r.data.sow === id && r.workDate >= st.farrow)
+    .reduce((s, r) => s + (+r.data.n || 0), 0);
+  return Math.max(0, (+st.live || 0) + (+st.foster || 0) - dead);
+}
 const culledRec = id =>
   memo("cull", () => {
     const m = {};
