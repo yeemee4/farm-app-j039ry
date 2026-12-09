@@ -204,10 +204,12 @@ function vBatchInit() {
   return h;
 }
 function vBackup() {
-  let h = `<h2>백업·복원</h2><div class="note">시제품은 기록이 이 휴대폰 브라우저 안에만 저장됩니다. 아래 ‘백업 복사’를 눌러 카카오톡 나에게 보내기나 메모장에 붙여 두세요. 휴대폰을 바꾸거나 기록이 지워졌을 때 ‘붙여 넣어 복원’으로 되살립니다.</div>
-    <div class="acts"><button class="act pri" type="button" data-a="bkCopy">백업 복사</button><span class="sow-meta" id="bkMsg"></span></div>
+  // 백업 글자가 100만 자 가까이 되어(예시 기록 기준) 카카오톡·메모에 붙이면 잘릴 수 있음 → 파일로 저장·불러오기(밤 점검 2026-12-10)
+  const n = JSON.stringify(state).length;
+  let h = `<h2>백업·복원</h2><div class="note">시제품은 기록이 이 휴대폰 브라우저 안에만 저장됩니다. <b>‘파일로 저장’</b>을 눌러 백업 파일을 받아 두세요(휴대폰 ‘다운로드’ 폴더 · 구글 드라이브나 카카오톡 ‘나에게’로 파일 보내기). 휴대폰을 바꾸거나 기록이 지워졌을 때 ‘파일에서 불러오기’로 되살립니다.<br>지금 백업은 ${n.toLocaleString()}자입니다. 글자로 복사해 채팅·메모에 붙이면 길어서 잘릴 수 있어, 파일을 권합니다.</div>
+    <div class="acts"><button class="act pri" type="button" data-a="bkFile">파일로 저장</button><button class="act" type="button" data-a="bkCopy">글자로 복사</button><span class="sow-meta" id="bkMsg"></span></div>
     <textarea id="bkOut" readonly style="min-height:90px;font-family:var(--mono);font-size:11px" aria-label="백업 내용">${esc(JSON.stringify(state))}</textarea>
-    <div class="sec-t">붙여 넣어 복원</div><textarea id="bkIn" placeholder="백업 내용을 붙여 넣으세요" aria-label="복원할 내용"></textarea>`;
+    <div class="sec-t">복원</div><label class="act" style="justify-self:start">파일에서 불러오기 <input type="file" id="bkFileIn" accept=".json,application/json,text/plain" hidden></label><textarea id="bkIn" placeholder="또는 백업 글자를 붙여 넣으세요" aria-label="복원할 내용"></textarea>`;
   h += ui.restoreAsk
     ? `<div class="warnbox"><span><b>지금 기록을 모두 바꿉니다.</b> 복원하시겠습니까?</span><div class="acts"><button class="act bad" type="button" data-a="restoreOk">복원</button><button class="act" type="button" data-a="restoreNo">취소</button></div></div>`
     : `<button class="act" type="button" data-a="restoreAsk" style="justify-self:start">복원</button>`;
