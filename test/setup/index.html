@@ -1214,7 +1214,7 @@ const ICON_POLY={"BCS": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0
 const BUILD_TAGS=true;
 const MODE="setup";
 const ENV="test";
-const BUILD_AT="11-27 21:30";
+const BUILD_AT="12-11 03:43";
 /* ================= 농장 설정 (비담농장) =================
    농장마다 다른 값은 모두 여기. 피드백으로 바뀌는 값은 이 파일만 고친다. */
 const APP_VER = "v0.6";
@@ -17692,6 +17692,7 @@ function syBadge() {
 // ---- 바뀐 것 고르기 ----
 let syT = null;
 function syDiff() {
+  syT = null;
   if (!syOn() || !state) return;
   if (SY.join || SY.replace) {
     clearTimeout(syT);
@@ -17884,6 +17885,11 @@ async function syPull(full) {
 }
 async function syPull1(full) {
   if (!syOn()) return;
+  // 저장 뒤 1.2초 기다리는 중에 받기가 먼저 돌면 받은 것이 방금 내 수정을 덮음 → 보낼 목록에 먼저 올림(내 수정 우선)
+  if (syT) {
+    clearTimeout(syT);
+    syDiff();
+  }
   SYST.busy = true;
   let changed = false;
   try {
