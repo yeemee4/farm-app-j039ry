@@ -1214,7 +1214,7 @@ const ICON_POLY={"BCS": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0
 const BUILD_TAGS=true;
 const MODE="setup";
 const ENV="test";
-const BUILD_AT="11-27 21:30";
+const BUILD_AT="12-10 14:43";
 /* ================= 농장 설정 (비담농장) =================
    농장마다 다른 값은 모두 여기. 피드백으로 바뀌는 값은 이 파일만 고친다. */
 const APP_VER = "v0.6";
@@ -6200,10 +6200,13 @@ function invKg(d) {
 function stockAt(f, d) {
   const R = recsOf("사료")
     .filter(r => r.data.kind === f && r.workDate <= d && (r.data.mode === "빈 잔량" || r.data.mode === "잔량"))
-    .sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""))[0];
+    .sort((a, b) => b.workDate.localeCompare(a.workDate) || (b.createdAt || "").localeCompare(a.createdAt || ""))[0];
   if (!R) return null;
+  // 사료 재고(47 feedStock)와 같은 기준: 뒷날 입고 + 같은 날 잔량보다 나중에 적은 입고
+  const after = r =>
+    r.workDate > R.workDate || (r.workDate === R.workDate && (r.createdAt || "") > (R.createdAt || ""));
   const inn = recsOf("사료")
-    .filter(r => r.data.kind === f && r.data.mode === "입고" && r.createdAt > R.createdAt && r.workDate <= d)
+    .filter(r => r.data.kind === f && r.data.mode === "입고" && after(r) && r.workDate <= d)
     .reduce((a, r) => a + r.data.kg, 0);
   let use = 0;
   const M = rawPast();
@@ -6950,11 +6953,14 @@ function pigFeeds(day) {
 function feedStock(f, use) {
   const rs = recsOf("사료")
     .filter(r => r.data.kind === f)
-    .sort((a, b) => a.workDate.localeCompare(b.workDate));
+    .sort((a, b) => a.workDate.localeCompare(b.workDate) || (a.createdAt || "").localeCompare(b.createdAt || ""));
   const base = [...rs].reverse().find(r => r.data.mode === "빈 잔량" || r.data.mode === "잔량");
   if (!base) return { kg: null, use, days: null };
+  // 잔량 뒤 입고 = 뒷날 입고 + 같은 날 잔량보다 나중에 적은 입고(아침 점검 뒤 도착한 사료, 47e 학습과 같은 기준)
+  const after = r =>
+    r.workDate > base.workDate || (r.workDate === base.workDate && (r.createdAt || "") > (base.createdAt || ""));
   const inn = rs
-    .filter(r => r.data.mode === "입고" && r.workDate > base.workDate && r.workDate <= REF)
+    .filter(r => r.data.mode === "입고" && after(r) && r.workDate <= REF)
     .reduce((s, r) => s + r.data.kg, 0);
   const kg = Math.max(0, Math.round(base.data.kg + inn - use * diff(base.workDate, REF)));
   return { kg, use, days: use > 0 ? Math.floor(kg / use) : null, since: base.workDate };

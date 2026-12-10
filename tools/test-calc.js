@@ -131,6 +131,16 @@ t("도태: 이유 뒤 21일 넘게 교배 없음 → 무발정", () => {
   return /무발정 25/.test(cullWhy(state.sows[0]) || "") ? "OK" : cullWhy(state.sows[0]);
 }, "OK");
 
+// ---------- 7. 사료 재고: 같은 날 잔량·입고 순서 (아침 점검 뒤 도착한 사료) ----------
+// 오늘 09:00 잔량 800 → 11:00 입고 3,000 = 3,800 · 반대로 입고 뒤 잔량 3,800 을 쟀으면 잔량 3,800 (입고를 두 번 더하지 않음)
+t("사료 재고: 같은 날 점검 뒤 입고도 더함", () => {
+  const f = FARM.feed.bins[0].feed, R = (m, kg, at) => ({ id: "f" + at, type: "사료", workDate: TODAY, createdAt: TODAY + "T" + at + ":00.000Z", user: "a1", data: { kind: f, mode: m, kg } });
+  state.records = [R("빈 잔량", 800, "00:00"), R("입고", 3000, "02:00")]; MEMO = {};
+  const a = feedStock(f, 100).kg;
+  state.records = [R("입고", 3000, "00:00"), R("빈 잔량", 3800, "02:00")]; MEMO = {};
+  return [a, feedStock(f, 100).kg];
+}, [3800, 3800]);
+
 (async () => {
   const b = await chromium.launch(), ctx = await b.newContext({ timezoneId: "Asia/Seoul", locale: "ko-KR" }), p = await ctx.newPage();
   let fail = 0;
