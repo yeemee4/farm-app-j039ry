@@ -83,10 +83,11 @@ function batchFeed(b, end) {
   return kg;
 }
 function batchFCR() {
-  const M = shipMap().map;
+  const M = shipMap().map,
+    BB = batches(); // 돈군마다 batches() 를 다시 만들지 않게(화면 한 번에 약 50번 → 1번)
   return Object.entries(M)
     .map(([k, R]) => {
-      const b = batches().find(x => x.k === k);
+      const b = BB.find(x => x.k === k);
       if (!b) return null;
       const L = R.map(shipLive),
         n = L.reduce((a, x) => a + x.n, 0),

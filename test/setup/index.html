@@ -1214,7 +1214,7 @@ const ICON_POLY={"BCS": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0
 const BUILD_TAGS=true;
 const MODE="setup";
 const ENV="test";
-const BUILD_AT="11-27 21:30";
+const BUILD_AT="12-11 14:43";
 /* ================= 농장 설정 (비담농장) =================
    농장마다 다른 값은 모두 여기. 피드백으로 바뀌는 값은 이 파일만 고친다. */
 const APP_VER = "v0.6";
@@ -5264,7 +5264,7 @@ function shiftY(s, n) {
 }
 function metrics(from, to) {
   const inP = r => r.workDate >= from && r.workDate <= to,
-    R = t => state.records.filter(r => r.type === t && inP(r));
+    R = t => recsOf(t).filter(inP); // 종류별 묶음(10 recsOf, 순서 그대로) — 기록 전체를 종류마다 다시 훑지 않게
   const days = diff(from, to) + 1,
     mates = R("교배").filter(r => r.data.round === "1차"),
     far = R("분만"),
@@ -6156,10 +6156,11 @@ function batchFeed(b, end) {
   return kg;
 }
 function batchFCR() {
-  const M = shipMap().map;
+  const M = shipMap().map,
+    BB = batches(); // 돈군마다 batches() 를 다시 만들지 않게(화면 한 번에 약 50번 → 1번)
   return Object.entries(M)
     .map(([k, R]) => {
-      const b = batches().find(x => x.k === k);
+      const b = BB.find(x => x.k === k);
       if (!b) return null;
       const L = R.map(shipLive),
         n = L.reduce((a, x) => a + x.n, 0),
