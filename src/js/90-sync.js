@@ -144,6 +144,7 @@ function syBadge() {
 // ---- 바뀐 것 고르기 ----
 let syT = null;
 function syDiff() {
+  syT = null;
   if (!syOn() || !state) return;
   if (SY.join || SY.replace) {
     clearTimeout(syT);
@@ -336,6 +337,11 @@ async function syPull(full) {
 }
 async function syPull1(full) {
   if (!syOn()) return;
+  // 저장 뒤 1.2초 기다리는 중에 받기가 먼저 돌면 받은 것이 방금 내 수정을 덮음 → 보낼 목록에 먼저 올림(내 수정 우선)
+  if (syT) {
+    clearTimeout(syT);
+    syDiff();
+  }
   SYST.busy = true;
   let changed = false;
   try {
