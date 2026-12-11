@@ -13651,10 +13651,12 @@ function vBatchInit() {
   return h;
 }
 function vBackup() {
-  let h = `<h2>백업·복원</h2><div class="note">시제품은 기록이 이 휴대폰 브라우저 안에만 저장됩니다. 아래 ‘백업 복사’를 눌러 카카오톡 나에게 보내기나 메모장에 붙여 두세요. 휴대폰을 바꾸거나 기록이 지워졌을 때 ‘붙여 넣어 복원’으로 되살립니다.</div>
-    <div class="acts"><button class="act pri" type="button" data-a="bkCopy">백업 복사</button><span class="sow-meta" id="bkMsg"></span></div>
+  // 백업 글자가 100만 자 가까이 되어(예시 기록 기준) 카카오톡·메모에 붙이면 잘릴 수 있음 → 파일로 저장·불러오기(밤 점검 2026-12-10)
+  const n = JSON.stringify(state).length;
+  let h = `<h2>백업·복원</h2><div class="note">시제품은 기록이 이 휴대폰 브라우저 안에만 저장됩니다. <b>‘파일로 저장’</b>을 눌러 백업 파일을 받아 두세요(휴대폰 ‘다운로드’ 폴더 · 구글 드라이브나 카카오톡 ‘나에게’로 파일 보내기). 휴대폰을 바꾸거나 기록이 지워졌을 때 ‘파일에서 불러오기’로 되살립니다.<br>지금 백업은 ${n.toLocaleString()}자입니다. 글자로 복사해 채팅·메모에 붙이면 길어서 잘릴 수 있어, 파일을 권합니다.</div>
+    <div class="acts"><button class="act pri" type="button" data-a="bkFile">파일로 저장</button><button class="act" type="button" data-a="bkCopy">글자로 복사</button><span class="sow-meta" id="bkMsg"></span></div>
     <textarea id="bkOut" readonly style="min-height:90px;font-family:var(--mono);font-size:11px" aria-label="백업 내용">${esc(JSON.stringify(state))}</textarea>
-    <div class="sec-t">붙여 넣어 복원</div><textarea id="bkIn" placeholder="백업 내용을 붙여 넣으세요" aria-label="복원할 내용"></textarea>`;
+    <div class="sec-t">복원</div><label class="act" style="justify-self:start">파일에서 불러오기 <input type="file" id="bkFileIn" accept=".json,application/json,text/plain" hidden></label><textarea id="bkIn" placeholder="또는 백업 글자를 붙여 넣으세요" aria-label="복원할 내용"></textarea>`;
   h += ui.restoreAsk
     ? `<div class="warnbox"><span><b>지금 기록을 모두 바꿉니다.</b> 복원하시겠습니까?</span><div class="acts"><button class="act bad" type="button" data-a="restoreOk">복원</button><button class="act" type="button" data-a="restoreNo">취소</button></div></div>`
     : `<button class="act" type="button" data-a="restoreAsk" style="justify-self:start">복원</button>`;
@@ -15797,6 +15799,20 @@ Object.assign(A, {
     save();
     render();
   },
+  bkFile: () => {
+    const blob = new Blob([JSON.stringify(state)], { type: "application/json" }),
+      a = document.createElement("a"),
+      msg = $("#bkMsg");
+    a.href = URL.createObjectURL(blob);
+    a.download = `${FARM.id || "farm"}-backup-${TODAY}.json`; // 영문 이름(한글 파일 이름을 무시하는 브라우저가 있음)
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => {
+      URL.revokeObjectURL(a.href);
+      a.remove();
+    }, 1000);
+    if (msg) msg.textContent = "파일을 저장했습니다. 다운로드 폴더를 확인하세요.";
+  },
   bkCopy: () => {
     const txt = JSON.stringify(state),
       msg = $("#bkMsg");
@@ -16072,6 +16088,21 @@ function renameAcc(id) {
   render();
   toast(t("이름을 바꿨습니다"));
 }
+
+// 백업 파일 불러오기: 고른 파일 내용을 복원 칸에 넣음(복원은 ‘복원’ 버튼으로 한 번 더 확인)
+document.addEventListener("change", e => {
+  const x = e.target;
+  if (!x || x.id !== "bkFileIn" || !x.files || !x.files[0]) return;
+  const f = x.files[0],
+    rd = new FileReader();
+  rd.onload = () => {
+    const box = $("#bkIn"),
+      msg = $("#bkMsg");
+    if (box) box.value = String(rd.result || "");
+    if (msg) msg.textContent = `${f.name} 를 불러왔습니다. 아래 ‘복원’을 누르세요.`;
+  };
+  rd.readAsText(f);
+});
 /* ================= v0.5 · 현장 카드(모돈현황판 종이 양식) =================
    카드 한 장 = 8산(1~4산 파랑, 5~8산 보라 칸). 줄: 교배일자·웅돈번호·재발(점선으로 2칸) · 분만예정일 · 분만일 · 총산자수 · 포유개시두수 · 이유일자 · 이유두수 · 특이사항 */
 const md = d => {

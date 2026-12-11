@@ -354,6 +354,20 @@ Object.assign(A, {
     save();
     render();
   },
+  bkFile: () => {
+    const blob = new Blob([JSON.stringify(state)], { type: "application/json" }),
+      a = document.createElement("a"),
+      msg = $("#bkMsg");
+    a.href = URL.createObjectURL(blob);
+    a.download = `${FARM.id || "farm"}-backup-${TODAY}.json`; // 영문 이름(한글 파일 이름을 무시하는 브라우저가 있음)
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => {
+      URL.revokeObjectURL(a.href);
+      a.remove();
+    }, 1000);
+    if (msg) msg.textContent = "파일을 저장했습니다. 다운로드 폴더를 확인하세요.";
+  },
   bkCopy: () => {
     const txt = JSON.stringify(state),
       msg = $("#bkMsg");
@@ -629,3 +643,18 @@ function renameAcc(id) {
   render();
   toast(t("이름을 바꿨습니다"));
 }
+
+// 백업 파일 불러오기: 고른 파일 내용을 복원 칸에 넣음(복원은 ‘복원’ 버튼으로 한 번 더 확인)
+document.addEventListener("change", e => {
+  const x = e.target;
+  if (!x || x.id !== "bkFileIn" || !x.files || !x.files[0]) return;
+  const f = x.files[0],
+    rd = new FileReader();
+  rd.onload = () => {
+    const box = $("#bkIn"),
+      msg = $("#bkMsg");
+    if (box) box.value = String(rd.result || "");
+    if (msg) msg.textContent = `${f.name} 를 불러왔습니다. 아래 ‘복원’을 누르세요.`;
+  };
+  rd.readAsText(f);
+});
