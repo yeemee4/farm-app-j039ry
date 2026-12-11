@@ -48,7 +48,8 @@ Object.assign(A, {
     render();
   },
   fosN: v => {
-    ui.fos.n = Math.max(1, ui.fos.n + Number(v));
+    const mx = weanGuess(ui.fos.id); // 지금 포유 두수까지만(12-06 제안 · 실산 10두에서 15두를 보낼 수 있던 것)
+    ui.fos.n = Math.max(1, Math.min(mx == null ? 99 : Math.max(1, mx), ui.fos.n + Number(v)));
     render();
   },
   fosCancel: () => {
