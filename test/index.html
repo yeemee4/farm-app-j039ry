@@ -5358,7 +5358,7 @@ function shiftY(s, n) {
 }
 function metrics(from, to) {
   const inP = r => r.workDate >= from && r.workDate <= to,
-    R = t => state.records.filter(r => r.type === t && inP(r));
+    R = t => recsOf(t).filter(inP); // 종류별 묶음(10 recsOf, 순서 그대로) — 기록 전체를 종류마다 다시 훑지 않게
   const days = diff(from, to) + 1,
     mates = R("교배").filter(r => r.data.round === "1차"),
     far = R("분만"),
@@ -6250,10 +6250,11 @@ function batchFeed(b, end) {
   return kg;
 }
 function batchFCR() {
-  const M = shipMap().map;
+  const M = shipMap().map,
+    BB = batches(); // 돈군마다 batches() 를 다시 만들지 않게(화면 한 번에 약 50번 → 1번)
   return Object.entries(M)
     .map(([k, R]) => {
-      const b = batches().find(x => x.k === k);
+      const b = BB.find(x => x.k === k);
       if (!b) return null;
       const L = R.map(shipLive),
         n = L.reduce((a, x) => a + x.n, 0),
