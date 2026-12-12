@@ -263,6 +263,7 @@ function doSave(force) {
       if (f.t !== "calc" && dd[f.k] !== undefined && dd[f.k] !== "") data[f.k] = dd[f.k];
     });
     if (I.type === "이유") data.days = dd.days;
+    if (dd.dysAuto) data.dysAuto = true; // 분만: 사산 많아 자동으로 붙인 난산 표시(고쳐서 사산이 줄면 거두려고 남김)
     if (dd.prod) data.prod = dd.prod;
     if (s) data.sow = s;
     if (I.type === "도입") {

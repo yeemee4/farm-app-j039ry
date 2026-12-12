@@ -117,9 +117,14 @@ const FORMS = {
       return null;
     },
     pre: d => {
-      if ((+d.still || 0) >= stillDys() && (!d.ease || d.ease === "정상")) {
+      const many = (+d.still || 0) >= stillDys();
+      if (many && (!d.ease || d.ease === "정상")) {
         d.ease = "난산";
         d.dysAuto = true;
+      } else if (!many && d.dysAuto) {
+        // 고쳐서 사산이 기준 아래로 줄면 자동 난산도 거둠(직접 고른 난산·조력 분만은 그대로)
+        if (d.ease === "난산") delete d.ease;
+        delete d.dysAuto;
       }
     }
   }, // 사산 많으면 자동 난산(기준 82 stillDys)

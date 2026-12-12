@@ -131,6 +131,13 @@ t("도태: 이유 뒤 21일 넘게 교배 없음 → 무발정", () => {
   return /무발정 25/.test(cullWhy(state.sows[0]) || "") ? "OK" : cullWhy(state.sows[0]);
 }, "OK");
 
+// ---------- 7. 자동 난산: 사산 4두 이상이면 난산 · 고쳐서 사산이 줄면 자동 난산은 거둠(직접 고른 난산은 그대로) ----------
+t("자동 난산: 사산 4 → 난산, 고쳐서 1 → 거둠, 직접 고른 난산은 그대로", () => {
+  const P = d => (FORMS["분만"].pre(d), [d.ease || null, !!d.dysAuto]);
+  const a = { still: 4 }; P(a);
+  return [[a.ease, !!a.dysAuto], P({ ...a, still: 1 }), P({ still: 1, ease: "난산" }), P({ ...a, still: 5 })];
+}, [["난산", true], [null, false], ["난산", false], ["난산", true]]);
+
 (async () => {
   const b = await chromium.launch(), ctx = await b.newContext({ timezoneId: "Asia/Seoul", locale: "ko-KR" }), p = await ctx.newPage();
   let fail = 0;

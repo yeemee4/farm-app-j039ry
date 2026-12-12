@@ -1214,7 +1214,7 @@ const ICON_POLY={"BCS": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0
 const BUILD_TAGS=true;
 const MODE="setup";
 const ENV="test";
-const BUILD_AT="11-27 21:30";
+const BUILD_AT="12-13 03:42";
 /* ================= 농장 설정 (비담농장) =================
    농장마다 다른 값은 모두 여기. 피드백으로 바뀌는 값은 이 파일만 고친다. */
 const APP_VER = "v0.6";
@@ -2587,9 +2587,14 @@ const FORMS = {
       return null;
     },
     pre: d => {
-      if ((+d.still || 0) >= stillDys() && (!d.ease || d.ease === "정상")) {
+      const many = (+d.still || 0) >= stillDys();
+      if (many && (!d.ease || d.ease === "정상")) {
         d.ease = "난산";
         d.dysAuto = true;
+      } else if (!many && d.dysAuto) {
+        // 고쳐서 사산이 기준 아래로 줄면 자동 난산도 거둠(직접 고른 난산·조력 분만은 그대로)
+        if (d.ease === "난산") delete d.ease;
+        delete d.dysAuto;
       }
     }
   }, // 사산 많으면 자동 난산(기준 82 stillDys)
@@ -3055,6 +3060,7 @@ function doSave(force) {
       if (f.t !== "calc" && dd[f.k] !== undefined && dd[f.k] !== "") data[f.k] = dd[f.k];
     });
     if (I.type === "이유") data.days = dd.days;
+    if (dd.dysAuto) data.dysAuto = true; // 분만: 사산 많아 자동으로 붙인 난산 표시(고쳐서 사산이 줄면 거두려고 남김)
     if (dd.prod) data.prod = dd.prod;
     if (s) data.sow = s;
     if (I.type === "도입") {
