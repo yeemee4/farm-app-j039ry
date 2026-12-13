@@ -133,7 +133,6 @@ t("도태: 이유 뒤 21일 넘게 교배 없음 → 무발정", () => {
   return /무발정 25/.test(cullWhy(state.sows[0]) || "") ? "OK" : cullWhy(state.sows[0]);
 }, "OK");
 
-<<<<<<< HEAD
 // ---------- 7. 더 (밤 점검 2026-11-30): MSY · 후보돈 첫 교배부터 · 기간 안 도태 · 1차 두 번 · 난산 비율 ----------
 // A. MSY: 기간 1/1~6/30(181일) 출하 50두(+ 벌크 표시 10두는 뺌) · 모돈 2두 → 50 ÷ 2 × 365 ÷ 181 = 50.41
 t("MSY: 출하 50두 ÷ 2두 × 365/181 (벌크 출하는 뺌)", () => {
@@ -249,7 +248,6 @@ t("자동 난산: 사산 4 → 난산, 고쳐서 1 → 거둠, 직접 고른 난
   const a = { still: 4 }; P(a);
   return [[a.ease, !!a.dysAuto], P({ ...a, still: 1 }), P({ still: 1, ease: "난산" }), P({ ...a, still: 5 })];
 }, [["난산", true], [null, false], ["난산", false], ["난산", true]]);
-=======
 // ---------- 7. 임신돈 권장 급여량 (47g · 05 FARM.gfeed: 단계 kg + BCS + 1산 +0.2 + 18℃ 아래 1℃당 2.5% · 1.8~4.0) ----------
 // 임신사 1동 15℃(+7.5%) · 2동 10℃(+20%)
 // A 50일 BCS 2.5: (2.3+0.25)×1.075 = 2.74 → 2.7 · B 100일 BCS 4: (3.0−0.3)×1.075 = 2.90 → 2.9 · C 112일: 2.3×1.075 = 2.47 → 2.5
@@ -276,7 +274,6 @@ t("사료 빈 부피: 깔때기·가득·대칭·기울기·kg 왕복", () => {
   const g = binGeo(b), r = x => Math.round(x * 100) / 100;
   return [r(binVol(b, g.hc / g.H)), Math.abs(binVmax(b) - 7.692) / 7.692 < 0.01, r(binVol(b, 0.5, 0.7)) === r(binVol(b, 0.7, 0.5)), r(binVol(b, 0.5, 0.7)) === r(binVol(b, 0.6)), Math.round(binVol(b, binLevelOfKg(b, 2000)) * binDens(b) * 1000)];
 }, [1.82, true, true, true, 2000]);
->>>>>>> origin/night/2026-12-14-am
 
 (async () => {
   const b = await chromium.launch(), ctx = await b.newContext({ timezoneId: "Asia/Seoul", locale: "ko-KR" }), p = await ctx.newPage();
