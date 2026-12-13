@@ -20,6 +20,16 @@ let SY =
 SY.snap = SY.snap || { rec: {}, sow: {}, key: {} };
 SY.out = SY.out || {};
 SY.ph = SY.ph || {};
+// 시험용 앱은 실제 서버에 붙지 않음: 전에 붙어 있던 휴대폰은 끊고, 아직 못 보낸 예시 기록도 버림(실제 시트에 섞이지 않게)
+const SY_REAL =
+  "https://script.google.com/macros/s/AKfycbwUKfh-wktSt7jGSdZzTUsVqWKtyotbpZetw3THeBdFOTtzc2OuKCe6eCPugxNUSRL-og/exec";
+if (ENV !== "prod" && SY.url === SY_REAL) {
+  SY = { snap: { rec: {}, sow: {}, key: {} }, out: {}, ph: {} };
+  try {
+    localStorage.setItem(SYNC_KEY, JSON.stringify(SY));
+    localStorage.setItem(SYNC_KEY + "-noauto", "1");
+  } catch (e) {}
+}
 const syOn = () => !!(SY.url && SY.token);
 function sySave() {
   try {
@@ -601,6 +611,11 @@ Object.assign(A, {
       render();
       return;
     }
+    if (ENV !== "prod" && u === SY_REAL) {
+      ui.syMsg = { t: t("이 주소는 실제 농장 서버입니다. 시험용 앱은 연결하지 않습니다."), bad: 1 };
+      render();
+      return;
+    }
     SY.url = u;
     sySave();
     try {
@@ -792,7 +807,13 @@ function syInviteRun() {
     u = sessionStorage.getItem("farm-join");
     sessionStorage.removeItem("farm-join");
   } catch (e) {}
-  if (!u || !/^(https:\/\/script\.google\.com\/|http:\/\/localhost:)/.test(u) || (SY.url === u && SY.token)) return;
+  if (
+    !u ||
+    !/^(https:\/\/script\.google\.com\/|http:\/\/localhost:)/.test(u) ||
+    (SY.url === u && SY.token) ||
+    (ENV !== "prod" && u === SY_REAL)
+  )
+    return;
   SY.url = u;
   sySave();
   A.syJoin(null, true);
@@ -843,10 +864,8 @@ A.syInvCopy = () => {
 };
 
 // ---- 기본 서버 주소: 처음 여는 휴대폰은 이 서버에 자동 연결(초대 링크와 같은 흐름) · 서버는 PIN 5번 틀리면 15분 잠금 · '연결 끊기' 한 휴대폰은 다시 자동 연결 안 함 ----
-const SY_DEFAULT =
-  ENV === "test"
-    ? "https://script.google.com/macros/s/AKfycbwUKfh-wktSt7jGSdZzTUsVqWKtyotbpZetw3THeBdFOTtzc2OuKCe6eCPugxNUSRL-og/exec"
-    : "";
+// 대표 결정 2026-12-13: 시험용으로 쓰던 시트 서버를 그대로 실제 서버로(본서버 앱만 자동 연결, 시험용 앱은 연결 안 함)
+const SY_DEFAULT = ENV === "prod" ? SY_REAL : "";
 (() => {
   let no = null;
   try {

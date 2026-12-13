@@ -56,7 +56,7 @@
 3. 사용자가 "본서버에 올려" → `python3 tools/build.py --prod` (= 루트 **index.html** + **setup/index.html** 초기 등록 앱) → 커밋·푸시 → 실제 주소 https://yeemee4.github.io/farm-app-j039ry/
    - 본서버 index.html 은 "본서버에 올려" 때만 바꾼다(그 전 작업 커밋에서는 건드리지 않음).
 4. Pages 배포 확인: `gh api repos/yeemee4/farm-app-j039ry/actions/runs --jq '.workflow_runs[0]|.status+" "+(.conclusion//"-")'`
-5. 서버(Apps Script)도 둘: ‘비담농장 서버 (테스트)’ 시트 ↔ 시험용 앱, ‘비담농장 서버’ 시트 ↔ 본서버 앱. Code.gs 배포는 자동(`.github/workflows/server-deploy.yml`, clasp · 설정 `server/자동배포안내.md`): main 에 Code.gs 가 바뀌어 올라가면 테스트 시트 서버에 새 버전 배포 · "본서버에 올려" 때 `gh workflow run server-deploy.yml -f target=prod`(안 되면 대표에게 Actions › Run workflow › prod 안내). 비밀값 CLASPRC·GAS_SCRIPT_/GAS_DEPLOY_(TEST·PROD) 는 대표만 넣음. 밤 점검 세션은 배포 금지.
+5. 서버(Apps Script)는 하나(대표 결정 2026-12-13): 시험용으로 쓰던 ‘비담농장 서버 (테스트)’ 시트를 **그대로 실제 서버**로 씀 ↔ 본서버 앱만 연결(SY_REAL·SY_DEFAULT, 90-sync). 시험용 앱은 이 서버에 못 붙음(전에 붙은 휴대폰은 열 때 끊고 못 보낸 예시 기록 버림 · 주소 직접 넣어도 거절) = 혼자 연습용. Code.gs 배포는 자동(`.github/workflows/server-deploy.yml`, clasp · 설정 `server/자동배포안내.md`): main 에 Code.gs 가 바뀌어 올라가면 이 서버(target test = 이제 실제 서버)에 새 버전 배포 → **Code.gs 수정은 실제 서버에 바로 들어가니 시험 통과 뒤에만 올림**. PROD 비밀값은 안 씀. 비밀값 CLASPRC·GAS_SCRIPT_TEST·GAS_DEPLOY_TEST 는 대표만 넣음. 밤 점검 세션은 배포 금지.
 6. **시험(tools/test-*.js)은 작동이 의심스러운 큰 코드 수정이 있을 때 대표에게 물어보고 돌린다**(대표 요청 2026-10-31). 질문은 객관식(AskUserQuestion)으로, 한꺼번에 물을 수 있으면 동시에.
 7. **보고할 때마다 올리지 않은 커밋을 "1. ~ 2. ~" 번호 목록으로 한 줄씩 요약해 붙인다**(대표 요청 2026-10-31). 바로 뒤 stop hook 알림에는 목록을 되풀이하지 말고 한 줄로만 답한다. 목록 바로 아래에 링크 3줄을 늘 붙인다(대표 요청 2026-10-31): 시험용 앱 https://yeemee4.github.io/farm-app-j039ry/test/ · 본서버 앱 https://yeemee4.github.io/farm-app-j039ry/ · 서버 코드 https://github.com/yeemee4/farm-app-j039ry/blob/main/server/Code.gs
 8. 화면 캡처는 배치가 크게 바뀔 때만. tools/probe.js·smoke.js 는 기본 test/index.html (본서버는 PAGE=index.html).
@@ -75,7 +75,7 @@
 ## 보안 원칙
 - 저장소는 공개. 계좌번호·비밀번호·입장 키 원문은 커밋 금지. PIN·입장 키 원문을 문서에 적지 말 것(입장 키 해시는 build.py가 index.html에서 이어받음).
 - 경영(재무) 데이터는 서버 인증(구글 시트 단계) 후에만. 은행 직접 접속 안 함.
-- 시험용 서버 주소는 대표 결정(2026-10-31)으로 앱 코드에 넣음(SY_DEFAULT, 90-sync 끝 · 처음 여는 휴대폰 자동 연결). 조건: 서버 PIN 5번 틀리면 15분 잠금+디스코드 경고. 본서버 주소도 같은 방식으로 넣을지는 본서버 설치 때 대표에게 물어볼 것.
+- 실제 서버 주소는 대표 결정(2026-10-31 시험용 · 2026-12-13 실제로 전환)으로 앱 코드에 넣음(SY_REAL, 90-sync · 본서버 앱을 처음 여는 휴대폰 자동 연결). 조건: 서버 PIN 5번 틀리면 15분 잠금+디스코드 경고.
 
 ## 농장·결정 사항 (요약)
 - 농장: 비담농장(천안, 36.81/127.11) · 대성농장 본장(공주) · 대성 비육장(부여, 부친 소유). 대표는 전 농장 비교·지시, 작업자는 자기 농장만.
