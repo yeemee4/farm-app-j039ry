@@ -26,7 +26,7 @@ function shiftY(s, n) {
 }
 function metrics(from, to) {
   const inP = r => r.workDate >= from && r.workDate <= to,
-    R = t => state.records.filter(r => r.type === t && inP(r));
+    R = t => recsOf(t).filter(inP); // 종류별 묶음(10 recsOf, 순서 그대로) — 기록 전체를 종류마다 다시 훑지 않게
   const days = diff(from, to) + 1,
     mates = R("교배").filter(r => r.data.round === "1차"),
     far = R("분만"),

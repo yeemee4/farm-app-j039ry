@@ -52,9 +52,27 @@ let tab = "home",
     dec: null,
     cull: null
   };
+// 아래 탭 ‘할 일’ 숫자: 할 일 전체 계산이 화면 그리기의 대부분(느린 휴대폰 약 0.1초)이라
+// 저장·날짜·분·사람이 바뀔 때만 다시 셈 — 입력 화면 + − 한 번 누를 때마다 다시 세던 것(밤 점검 2026-12-01)
+let NAVB = null;
 function navBadge(k) {
   if (k === "todo") {
-    return buildTodos().reduce((s, x) => s + leftOf(x), 0) + stalls().length;
+    const key = [
+      SAVE_N,
+      state.records.length,
+      state.sows.length,
+      Object.keys(state.todoLog || {}).length,
+      (state.tasks || []).length,
+      TODAY,
+      REF,
+      ME,
+      EXCL,
+      nowHM()
+    ].join("|");
+    if (NAVB && NAVB.key === key) return NAVB.v;
+    // 묶음 단위(bLeft·82)로 셈, 정체 모돈은 1칸 — 예전엔 82 가 이 함수를 덮어써서 바꿨음(2026-12-01 이리로 옮김)
+    NAVB = { key, v: buildTodos().reduce((s, x) => s + bLeft(x), 0) + (stalls().length ? 1 : 0) };
+    return NAVB.v;
   }
   if (k === "close" || k === "more") return missCount(TODAY) + missCount(addDays(TODAY, -1));
   return 0;
@@ -298,6 +316,7 @@ function doSave(force) {
         });
     }
   });
+  const nMain = ids.length; // 알림 ‘○두’ = 이 입력의 기록 수(이유 때 함께 만드는 이동 기록은 빼고 · 밤 점검 2026-11-29: ‘이유 3두’로 보이던 것)
   if (I.type === "이유" && !I.editId) {
     let tot = 0;
     sows.forEach(s => {
@@ -306,7 +325,7 @@ function doSave(force) {
     if (d._to && d._to !== "그대로" && tot) {
       const r = addRecord("이동", I.date, { from: "분만사", to: d._to, n: tot });
       ids.push(r.id);
-      msg += ` · 자돈 ${tot}두 → ${d._to}`;
+      msg += ` · ${t("자돈")} ${tot}${t("두")} → ${t(d._to)}`;
     }
     if (d._loc && d._loc !== "그대로")
       sows.forEach(s => {
@@ -319,15 +338,15 @@ function doSave(force) {
           sw.loc = d._loc;
         }
       });
-    if (d._loc && d._loc !== "그대로") msg += ` · 모돈 → ${d._loc}`;
+    if (d._loc && d._loc !== "그대로") msg += ` · ${t("모돈")} → ${t(d._loc)}`;
   }
   EXCL = null;
   save();
-  const n = ids.length;
-  let m = I.editId ? "수정했습니다" : `${L(I.type)} ${n > 1 ? n + "두 " : ""}저장했습니다`;
+  const n = nMain;
+  let m = I.editId ? t("수정했습니다") : `${L(I.type)} ${n > 1 ? n + t("두") + " " : ""}${t("저장했습니다")}`;
   if (!I.editId && I.type === "교배")
-    m += ` · 재발 확인 ${kDate(addDays(I.date, 21))}, 분만 예정 ${kDate(addDays(I.date, CFG.gest))}`;
-  if (I.date < TODAY) m += " (지연 입력)";
+    m += ` · ${t("재발 확인")} ${kDate(addDays(I.date, 21))}, ${t("분만 예정")} ${kDate(addDays(I.date, CFG.gest))}`;
+  if (I.date < TODAY) m += ` (${t("지연 입력")})`;
   m += msg;
   I.flash = ids;
   I.warn = null;
@@ -373,7 +392,7 @@ function vMore() {
     ["settings", "설정", "언어, 가이드, 계정·목록·기준(대표)", ""]
   ];
   const breed = `<button class="mitem" type="button" data-a="tab" data-v="breed"><span class="ic" style="background:var(--accent-soft);color:var(--accent)"></span><span><b>${t("번식")}</b><small>${t("교배 → 임신 → 분만 → 이유 사이클 한 화면")}</small></span><span>›</span></button>`;
-  return `<div class="pagehd"><h2>더보기</h2></div><div class="more">${items.map(([k, t, d, s]) => `${k === "stats" ? breed : ""}<button class="mitem" type="button" data-a="tab" data-v="${k}"><span class="ic" style="background:var(--accent-soft);color:var(--accent)"><svg viewBox="0 0 24 24" style="width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round">${ICONS[k]}</svg></span><span><b>${esc(navLabel(k))}</b><small>${d}</small></span>${s ? `<span class="soon">${s}</span>` : k === "close" && navBadge("close") ? `<span class="badge" style="position:static;background:var(--red);color:var(--surface);border-radius:999px;padding:1px 8px;font-size:12px;font-weight:700">${navBadge("close")}</span>` : "<span>›</span>"}</button>`).join("")}</div>`;
+  return `<div class="pagehd"><h2>${t("더보기")}</h2></div><div class="more">${items.map(([k, ti, d, s]) => `${k === "stats" ? breed : ""}<button class="mitem" type="button" data-a="tab" data-v="${k}"><span class="ic" style="background:var(--accent-soft);color:var(--accent)"><svg viewBox="0 0 24 24" style="width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round">${ICONS[k]}</svg></span><span><b>${esc(navLabel(k))}</b><small>${t(d)}</small></span>${s ? `<span class="soon">${s}</span>` : k === "close" && navBadge("close") ? `<span class="badge" style="position:static;background:var(--red);color:var(--surface);border-radius:999px;padding:1px 8px;font-size:12px;font-weight:700">${navBadge("close")}</span>` : "<span>›</span>"}</button>`).join("")}</div>`;
 }
 
 /* ================= 설정 ================= */

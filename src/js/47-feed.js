@@ -11,11 +11,14 @@ function pigFeeds(day) {
 function feedStock(f, use) {
   const rs = recsOf("사료")
     .filter(r => r.data.kind === f)
-    .sort((a, b) => a.workDate.localeCompare(b.workDate));
+    .sort((a, b) => a.workDate.localeCompare(b.workDate) || (a.createdAt || "").localeCompare(b.createdAt || ""));
   const base = [...rs].reverse().find(r => r.data.mode === "빈 잔량" || r.data.mode === "잔량");
   if (!base) return { kg: null, use, days: null };
+  // 잔량 뒤 입고 = 뒷날 입고 + 같은 날 잔량보다 나중에 적은 입고(아침 점검 뒤 도착한 사료, 47e 학습과 같은 기준)
+  const after = r =>
+    r.workDate > base.workDate || (r.workDate === base.workDate && (r.createdAt || "") > (base.createdAt || ""));
   const inn = rs
-    .filter(r => r.data.mode === "입고" && r.workDate > base.workDate && r.workDate <= REF)
+    .filter(r => r.data.mode === "입고" && after(r) && r.workDate <= REF)
     .reduce((s, r) => s + r.data.kg, 0);
   const kg = Math.max(0, Math.round(base.data.kg + inn - use * diff(base.workDate, REF)));
   return { kg, use, days: use > 0 ? Math.floor(kg / use) : null, since: base.workDate };

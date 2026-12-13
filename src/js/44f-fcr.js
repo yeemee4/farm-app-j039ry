@@ -83,10 +83,11 @@ function batchFeed(b, end) {
   return kg;
 }
 function batchFCR() {
-  const M = shipMap().map;
+  const M = shipMap().map,
+    BB = batches(); // 돈군마다 batches() 를 다시 만들지 않게(화면 한 번에 약 50번 → 1번)
   return Object.entries(M)
     .map(([k, R]) => {
-      const b = batches().find(x => x.k === k);
+      const b = BB.find(x => x.k === k);
       if (!b) return null;
       const L = R.map(shipLive),
         n = L.reduce((a, x) => a + x.n, 0),
@@ -127,10 +128,13 @@ function invKg(d) {
 function stockAt(f, d) {
   const R = recsOf("사료")
     .filter(r => r.data.kind === f && r.workDate <= d && (r.data.mode === "빈 잔량" || r.data.mode === "잔량"))
-    .sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""))[0];
+    .sort((a, b) => b.workDate.localeCompare(a.workDate) || (b.createdAt || "").localeCompare(a.createdAt || ""))[0];
   if (!R) return null;
+  // 사료 재고(47 feedStock)와 같은 기준: 뒷날 입고 + 같은 날 잔량보다 나중에 적은 입고
+  const after = r =>
+    r.workDate > R.workDate || (r.workDate === R.workDate && (r.createdAt || "") > (R.createdAt || ""));
   const inn = recsOf("사료")
-    .filter(r => r.data.kind === f && r.data.mode === "입고" && r.createdAt > R.createdAt && r.workDate <= d)
+    .filter(r => r.data.kind === f && r.data.mode === "입고" && after(r) && r.workDate <= d)
     .reduce((a, r) => a + r.data.kg, 0);
   let use = 0;
   const M = rawPast();

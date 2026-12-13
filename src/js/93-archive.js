@@ -140,6 +140,7 @@ Object.assign(A, {
   // 못 보낸 기록이 있으면 먼저 보내고, 남아 있으면 멈춤(지우지 않음)
   syReDown: async () => {
     if (!confirm(t("이 휴대폰 기록을 비우고 서버에서 다시 받을까요?"))) return;
+    syDiff(); // 아직 보낼 목록에 안 오른 바뀐 기록부터 찾음(없으면 지워질 수 있음)
     await syFlush();
     if (syPending()) {
       toast(t("아직 못 보낸 기록이 있습니다. 인터넷 연결 뒤 다시 하세요"));

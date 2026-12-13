@@ -53,7 +53,10 @@ const FORMS = {
           Date.now() - new Date(r.createdAt) < 10 * 60e3
       );
       return dup
-        ? `10분 안에 같은 돈사·단계·원인으로 입력한 기록이 있습니다 (${kTime(dup.createdAt)}, ${dup.data.n}두). 중복 입력이 아닌지 확인해 주세요.`
+        ? tf(
+            "10분 안에 같은 돈사·단계·원인으로 입력한 기록이 있습니다 ({time}, {n}두). 중복 입력이 아닌지 확인해 주세요.",
+            { time: kTime(dup.createdAt), n: dup.data.n }
+          )
         : null;
     }
   },
@@ -75,7 +78,10 @@ const FORMS = {
     warn: (d, wd, s) => {
       const i = sowState(s);
       if (d.round === "1차" && i.stage === "교배" && diff(i.mate, wd) <= 3)
-        return `${s}번은 ${kDate(i.mate)}에 이미 1차 교배 기록이 있습니다. 2차·3차라면 회차를 바꿔 주세요.`;
+        return tf("{s}번은 {date}에 이미 1차 교배 기록이 있습니다. 2차·3차라면 회차를 바꿔 주세요.", {
+          s,
+          date: kDate(i.mate)
+        });
       return null;
     }
   },
@@ -111,9 +117,10 @@ const FORMS = {
       const i = sowState(s);
       if (i.mate) {
         const g = diff(i.mate, wd);
-        if (g < 108 || g > 120) return `${s}번은 교배 후 ${g}일째입니다. 보통 ${CFG.gest}일 전후에 분만합니다.`;
+        if (g < 108 || g > 120)
+          return tf("{s}번은 교배 후 {g}일째입니다. 보통 {gest}일 전후에 분만합니다.", { s, g, gest: CFG.gest });
       }
-      if (d.live + d.still + d.mum > 22) return "총산이 22두를 넘습니다. 숫자를 확인해 주세요.";
+      if (d.live + d.still + d.mum > 22) return t("총산이 22두를 넘습니다. 숫자를 확인해 주세요.");
       return null;
     },
     pre: d => {
@@ -158,9 +165,16 @@ const FORMS = {
     warn: (d, wd, s) => {
       const i = sowState(s);
       if (i.stage !== "포유")
-        return `${s}번은 지금 포유 중이 아닙니다(${t(statusOf(state.sows.find(x => x.id === s)).label)}). 그래도 이유로 기록할까요?`;
+        return tf("{s}번은 지금 포유 중이 아닙니다({st}). 그래도 이유로 기록할까요?", {
+          s,
+          st: t(statusOf(state.sows.find(x => x.id === s)).label)
+        });
       if (i.live && d.n > i.live + (i.foster || 0) + 2)
-        return `${s}번은 실산 ${i.live}두인데 이유두수가 ${d.n}두입니다. 양자를 받았다면 그대로 저장하세요.`;
+        return tf("{s}번은 실산 {live}두인데 이유두수가 {n}두입니다. 양자를 받았다면 그대로 저장하세요.", {
+          s,
+          live: i.live,
+          n: d.n
+        });
       return null;
     },
     pre: (d, wd, s) => {
@@ -193,7 +207,7 @@ const FORMS = {
       { k: "to", l: "도착 돈사", t: "chips", o: BARNS, def: "인큐베이터" },
       { k: "n", l: "두수", t: "step", def: 100, min: 1, big: 10 }
     ],
-    warn: d => (d.from === d.to ? "출발과 도착 돈사가 같습니다." : null)
+    warn: d => (d.from === d.to ? t("출발과 도착 돈사가 같습니다.") : null)
   },
   출하: {
     f: [
@@ -214,7 +228,12 @@ const FORMS = {
     ],
     warn: (d, wd) => {
       const w = recsOf("약품").find(r => r.data.barn === d.barn && r.data.withdraw && r.data.withdraw > wd);
-      return w ? `${d.barn}은 휴약 중입니다 (종료 ${kDate(w.data.withdraw)}). 출하해도 되는지 확인해 주세요.` : null;
+      return w
+        ? tf("{barn}은 휴약 중입니다 (종료 {date}). 출하해도 되는지 확인해 주세요.", {
+            barn: t(d.barn),
+            date: kDate(w.data.withdraw)
+          })
+        : null;
     }
   },
   사료: {
@@ -290,8 +309,8 @@ const FORMS = {
       if (b && p) {
         const v = bVax(b, p),
           left = Math.max(v.need - v.done, 0);
-        if (d.n > left + 10) return `추정 남은 두수(${left}두)보다 많습니다. 숫자를 확인해 주세요.`;
-        if (d.n <= 0) return "접종 두수가 0입니다.";
+        if (d.n > left + 10) return tf("추정 남은 두수({left}두)보다 많습니다. 숫자를 확인해 주세요.", { left });
+        if (d.n <= 0) return t("접종 두수가 0입니다.");
       }
       return null;
     }

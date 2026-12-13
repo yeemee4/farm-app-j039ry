@@ -95,7 +95,7 @@ function vInput() {
     Object.entries(g).forEach(([barn, rs]) => {
       const day = dayGroup(I.date + "|" + barn, rs);
       if (day.pending)
-        right += `<div class="srow" style="border-color:var(--amber)"><div class="txt"><b>${esc(barn)} · ${t("하루 합계")} ${day.total}${t("두")} (${rs.length}${t("건")})</b></div>${decBox("day|" + day.k, [...new Set(rs.map(r => r.data.cause))])}</div>`;
+        right += `<div class="srow" style="border-color:var(--amber)"><div class="txt"><b>${esc(t(barn))} · ${t("하루 합계")} ${day.total}${t("두")} (${rs.length}${t("건")})</b></div>${decBox("day|" + day.k, [...new Set(rs.map(r => r.data.cause))])}</div>`;
     });
   }
   right += recs.length

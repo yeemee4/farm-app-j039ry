@@ -20,6 +20,8 @@ t("배송: 수요일 공휴일이면 화 주문 → 목, 수는 주문 불가", 
   state.feedHoli = [];
   return r;
 }, ["2026-11-05", false]);
+// 주말 전 주문 표시: 월 오후(마감 12:00 지남)에 주문 = 화 주문 → 수 도착 → 주말 아님 · 월 오전 → 화 도착 아님 · 토 주문 → 주말(월 도착)
+t("배송: 평일 오후 주문은 '주말 전 주문'이 아님", () => [feedWk("2026-11-02", "2026-11-04", true), feedWk("2026-11-02", "2026-11-03", false), feedWk("2026-11-07", "2026-11-09", false)], [false, false, true]);
 
 // ---------- 2. 벌크 이송차 (도착 아침에 0.5일치 남아야 · 가장 급한 빈 마감일에 한 차 · 빈마다 min(빈 용량, 14일분) · 500kg 단위 · 최소 6t) ----------
 // 빈 A: 용량 4,200 · 하루 300 · 지금 900 → j일 아침 900−300j ≥ 150 → j ≤ 2 → 화(11/3) 주문·수 도착이 마감
@@ -130,6 +132,116 @@ t("도태: 이유 뒤 21일 넘게 교배 없음 → 무발정", () => {
   MEMO = {};
   return /무발정 25/.test(cullWhy(state.sows[0]) || "") ? "OK" : cullWhy(state.sows[0]);
 }, "OK");
+
+// ---------- 7. 더 (밤 점검 2026-11-30): MSY · 후보돈 첫 교배부터 · 기간 안 도태 · 1차 두 번 · 난산 비율 ----------
+// A. MSY: 기간 1/1~6/30(181일) 출하 50두(+ 벌크 표시 10두는 뺌) · 모돈 2두 → 50 ÷ 2 × 365 ÷ 181 = 50.41
+t("MSY: 출하 50두 ÷ 2두 × 365/181 (벌크 출하는 뺌)", () => {
+  setHerd();
+  addRecord("출하", "2026-03-10", { n: 30, kg: 115 });
+  addRecord("출하", "2026-06-20", { n: 20, kg: 118 });
+  addRecord("출하", "2026-05-01", { n: 10, kg: 116, bulk: true });
+  MEMO = {};
+  const m = metrics("2026-01-01", "2026-06-30");
+  return [Math.round(m.msy * 100) / 100, m.ship];
+}, [50.41, 50]);
+// B. 후보돈이 기간 중간에 첫 교배(4/1): 모돈 일수 = 181×2 + 91(4/1~6/30) = 453 → 평균 2.5028두
+//    PSY = 31 ÷ 2.5028 × 365 ÷ 181 = 31 × 365 ÷ 453 = 24.98
+t("PSY: 후보돈은 첫 교배일부터 모돈 수에 들어감", () => {
+  setHerd();
+  state.sows.push({ id: "G-1", baseParity: 0, loc: "교배사", breed: "LY", gilt: true, intro: "2026-03-01" });
+  addRecord("교배", "2026-04-01", { sow: "G-1", round: "1차" });
+  MEMO = {}; NPDX = null;
+  return [Math.round(avgSows("2026-01-01", "2026-06-30") * 10000) / 10000, Math.round(metrics("2026-01-01", "2026-06-30").psy * 100) / 100];
+}, [2.5028, 24.98]);
+// C. 기간 안에 도태(T-2, 4/30): T-2 모돈 일수 = 1/1~4/30 = 120일 → 평균 (181+120)/181 = 1.663
+//    PSY = 31 × 365 ÷ 301 = 37.59
+t("PSY: 기간 안에 도태한 모돈은 도태일까지만", () => {
+  setHerd();
+  addRecord("도태", "2026-04-30", { sow: "T-2", reason: "시험" });
+  MEMO = {}; NPDX = null;
+  return [Math.round(avgSows("2026-01-01", "2026-06-30") * 1000) / 1000, Math.round(metrics("2026-01-01", "2026-06-30").psy * 100) / 100];
+}, [1.663, 37.59]);
+// D. 분만율: 같은 발정에 1차를 두 번 누름(1/6·1/7, 둘 다 1차) → 분만 1 · 교배 2건으로 셈? 손계산(교배 단위) = 2건 모두 분만(105~125일 안) → T-1 몫 100%
+t("분만율: 하루 차이로 1차가 두 번 들어가도 둘 다 분만으로 셈(떨어지지 않음)", () => {
+  setHerd();
+  addRecord("교배", "2026-01-07", { sow: "T-1", round: "1차" });
+  MEMO = {};
+  const m = metrics("2026-01-01", "2026-06-30");
+  return Math.round(m.frate * 100) / 100;
+}, 75); // 기간−114일 안 1차 4건(T-1 1/6·1/7, T-2 2025-10-10·3/6 재발) 중 분만 3 = 75%
+// E. 난산 비율: 3산 중 1산 사산 4두(자동 난산) = 33% ≥ 30 → 후보 · 4산 중 1산 = 25% → 아님
+t("도태: 난산 1/3산 → 후보, 1/4산 → 아님", () => {
+  state.sows = [{ id: "D-1", baseParity: 0, loc: "임신사 1동" }, { id: "D-2", baseParity: 0, loc: "임신사 1동" }];
+  state.records = [];
+  const cyc = (s, d, still) => {
+    addRecord("교배", addDays(d, -114), { sow: s, round: "1차" });
+    addRecord("분만", d, { sow: s, live: 12, still, mum: 0 });
+    addRecord("이유", addDays(d, 28), { sow: s, n: 11 });
+  };
+  ["2025-03-01", "2025-08-01", "2026-01-01"].forEach((d, i) => cyc("D-1", d, i === 1 ? 4 : 0));
+  ["2024-10-01", "2025-03-01", "2025-08-01", "2026-01-01"].forEach((d, i) => cyc("D-2", d, i === 1 ? 4 : 0));
+  addRecord("교배", "2026-02-03", { sow: "D-1", round: "1차" });
+  addRecord("교배", "2026-02-03", { sow: "D-2", round: "1차" });
+  MEMO = {};
+  return [/난산 1\/3/.test(cullWhy(state.sows[0]) || ""), /난산/.test(cullWhy(state.sows[1]) || "")];
+}, [true, false]);
+// ---------- 8. 공휴일 배송 · 후보돈·도태 NPD (밤 점검 2026-12-07) ----------
+// ---- 공휴일 (사료회사 휴무 = 주문·배송 없음) · 11/2 월 ~ 11/9 월
+// A1 목 11/5 휴무: 수 11/4 오전 주문 → 목 배송 없음 → 금 11/6 도착
+t("공휴일: 목 휴무면 수 주문 → 금 도착", () => { state.feedHoli = ["2026-11-05"]; const r = arriveOf("2026-11-04", false); state.feedHoli = []; return r; }, "2026-11-06");
+// A2 화 11/3 휴무: 월 오후(마감 뒤) 주문 = 다음 주문 가능일 수 → 목 11/5 도착
+t("공휴일: 화 휴무 + 월 오후 주문 → 수 주문 → 목 도착", () => { state.feedHoli = ["2026-11-03"]; const r = arriveOf("2026-11-02", true); state.feedHoli = []; return r; }, "2026-11-05");
+// A3 월 11/9 휴무: 토 11/7 주문 → 일 없음 → 월 휴무 → 화 11/10
+t("공휴일: 월 휴무 + 토 주문 → 화 도착", () => { state.feedHoli = ["2026-11-09"]; const r = arriveOf("2026-11-07", false); state.feedHoli = []; return r; }, "2026-11-10");
+// A4 토 11/7 휴무: 금 11/6 오전 주문 → 토 휴무 → 일 → 월 11/9
+t("공휴일: 토 휴무 + 금 오전 주문 → 월 도착", () => { state.feedHoli = ["2026-11-07"]; const r = arriveOf("2026-11-06", false); state.feedHoli = []; return r; }, "2026-11-09");
+// A5 휴무일에는 주문 못 함, 휴무 전날 주문은 ‘주말·휴일 전’ (도착까지 이틀 넘음)
+t("공휴일: 휴무일 주문 불가 · 전날 주문은 주말·휴일 전 표시", () => { state.feedHoli = ["2026-11-05"]; const r = [canOrder("2026-11-05"), arriveOf("2026-11-04", false), typeof feedWk === "function" ? feedWk("2026-11-04", arriveOf("2026-11-04", false), false) : [5, 6].includes(dow("2026-11-04")) || diff("2026-11-04", arriveOf("2026-11-04", false)) > 1]; state.feedHoli = []; return r; }, [false, "2026-11-06", true]);
+
+// ---- NPD
+// B1 후보돈 G-1: 도입 1/1(도입 기록), BCS 2/1, 첫 교배 3/1, 분만 6/23 (이유 없음). 기간 1/1~6/30
+//    모돈 일수 = 첫 교배 3/1 ~ 6/30 = 122일 · 생산 = 3/1~6/23(교배→분만) + 6/23~ (포유) → 비생산 0 → NPD 0
+t("NPD: 후보돈은 첫 교배부터, 도입·BCS 기간은 안 셈", () => {
+  state.sows = [{ id: "G-1", baseParity: 0, loc: "교배사", gilt: true, intro: "2026-01-01" }];
+  state.records = [];
+  addRecord("도입", "2026-01-01", { sow: "G-1" });
+  addRecord("BCS", "2026-02-01", { sow: "G-1", bcs: 3 });
+  addRecord("교배", "2026-03-01", { sow: "G-1", round: "1차" });
+  addRecord("임신확인", "2026-03-25", { sow: "G-1", result: "임신" });
+  addRecord("분만", "2026-06-23", { sow: "G-1", live: 11, still: 0, mum: 0 });
+  MEMO = {}; NPDX = null;
+  const n = npdStat0("2026-01-01", "2026-06-30");
+  return [n.sd, n.days, Math.round(avgSows("2026-01-01", "2026-06-30") * 1000) / 1000];
+}, [122, 0, 0.674]);
+// B2 교배 안 한 후보돈은 모돈 수·NPD 에 안 들어감
+t("NPD: 아직 교배 안 한 후보돈은 0일", () => {
+  state.sows = [{ id: "G-2", baseParity: 0, loc: "후보·격리칸", gilt: true, intro: "2026-01-01" }];
+  state.records = [];
+  addRecord("도입", "2026-01-01", { sow: "G-2" });
+  MEMO = {}; NPDX = null;
+  return npdStat0("2026-01-01", "2026-06-30"); // 모돈 일수가 없으면 null (화면은 ‘기록 없음’)
+}, null);
+// B3 경산돈 D-1: 이유 4/1 뒤 교배 없이 4/20 도태. 기간 4/1~6/30
+//    모돈 일수 = 4/1~4/20 = 20일 · 비생산 = 4/1~4/20 = 20일(이유 후) → NPD = 20 ÷ 20 × 365 = 365
+t("NPD: 이유 뒤 도태 — 도태일까지만, 그 기간 전부 비생산", () => {
+  state.sows = [{ id: "D-1", baseParity: 3, loc: "교배사" }];
+  state.records = [];
+  addRecord("분만", "2026-03-04", { sow: "D-1", live: 11, still: 0, mum: 0 });
+  addRecord("이유", "2026-04-01", { sow: "D-1", n: 10 });
+  addRecord("도태", "2026-04-20", { sow: "D-1", reason: "시험" });
+  MEMO = {}; NPDX = null;
+  const n = npdStat0("2026-04-01", "2026-06-30");
+  return [n.sd, n.days, Math.round(n.npd)];
+}, [20, 20, 365]);
+// ---------- 9. 사료 재고: 같은 날 잔량·입고 순서 (아침 점검 뒤 도착한 사료) ----------
+// 오늘 09:00 잔량 800 → 11:00 입고 3,000 = 3,800 · 반대로 입고 뒤 잔량 3,800 을 쟀으면 잔량 3,800 (입고를 두 번 더하지 않음)
+t("사료 재고: 같은 날 점검 뒤 입고도 더함", () => {
+  const f = FARM.feed.bins[0].feed, R = (m, kg, at) => ({ id: "f" + at, type: "사료", workDate: TODAY, createdAt: TODAY + "T" + at + ":00.000Z", user: "a1", data: { kind: f, mode: m, kg } });
+  state.records = [R("빈 잔량", 800, "00:00"), R("입고", 3000, "02:00")]; MEMO = {};
+  const a = feedStock(f, 100).kg;
+  state.records = [R("입고", 3000, "00:00"), R("빈 잔량", 3800, "02:00")]; MEMO = {};
+  return [a, feedStock(f, 100).kg];
+}, [3800, 3800]);
 
 (async () => {
   const b = await chromium.launch(), ctx = await b.newContext({ timezoneId: "Asia/Seoul", locale: "ko-KR" }), p = await ctx.newPage();

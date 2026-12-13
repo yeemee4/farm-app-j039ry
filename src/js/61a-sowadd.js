@@ -54,7 +54,10 @@ function saAt(b, st) {
   const c = Object.values(suS().cards).find(x => x.barn === b && x.stall === st);
   if (c) return c.id;
   const s = activeSows().find(x => x.loc === b && x.stall === st);
-  return s ? s.id : "";
+  if (s) return s.id;
+  // 칸이 안 정해진 모돈은 배치도가 빈 칸에 자동으로 놓아 보여 줌(barnOcc) — 보이는 번호와 같은 모돈을 열게(밤 점검 2026-11-28)
+  const o = BM_BARNS().includes(b) ? barnOcc(b).occ[st] : null;
+  return o ? o.s.id : "";
 }
 // 카드 표: 열 = 산차, 줄 = SA_ROWS. 날짜는 카드처럼 ‘1023’ 네 자리(연도는 산차 순서로 자동, suDates)
 function saGrid() {

@@ -155,6 +155,10 @@ const A = {
     I.warn = null;
     if (F.sow.multi) I.sel = I.sel.includes(v) ? I.sel.filter(x => x !== v) : [...I.sel, v];
     else I.sel = I.sel[0] === v ? [] : [v];
+    if (I.type === "이유" && !I.editId && I.sel.length === 1) {
+      const g = weanGuess(I.sel[0]);
+      if (g != null) I.fv.n = g;
+    }
     const done = state.records.some(r => r.type === I.type && r.workDate === I.date && r.data.sow === v);
     if (done && I.sel.includes(v)) toast(`${v}번은 이미 ${kDate(I.date)} ${L(I.type)} 기록이 있습니다`);
     render();

@@ -54,6 +54,16 @@ function sowState0(id) {
   });
   return st;
 }
+// 이유두수 기본값 = 지금 포유 두수(실산 ± 양자 − 이번 산차에 이 복으로 적은 포유자돈 폐사)
+// 예전엔 늘 11두라, 9두 키우는 모돈을 그대로 저장하면 경고 없이 11두로 들어감(밤 점검 2026-12-09)
+function weanGuess(id) {
+  const st = sowState(id);
+  if (st.stage !== "포유" || !st.farrow) return null;
+  const dead = recsOf("폐사")
+    .filter(r => r.data.sow === id && r.workDate >= st.farrow)
+    .reduce((s, r) => s + (+r.data.n || 0), 0);
+  return Math.max(0, (+st.live || 0) + (+st.foster || 0) - dead);
+}
 const culledRec = id =>
   memo("cull", () => {
     const m = {};
@@ -89,15 +99,17 @@ function stalls() {
     const i = statusOf(s),
       d = i.d;
     const push = (why, sev = "warn") => out.push({ kind: "stall", s, i, why, sev });
-    if (i.stage === "이유" && d >= T.weanNoMate) push(`이유 후 ${d}일째 교배 기록 없음`, "bad");
-    if (i.stage === "이유" && d >= 7 && s.loc === "분만사") push(`이유 후 ${d}일째 위치가 분만사 (이동 기록 없음)`);
-    if (i.stage === "포유" && !weanSkip(s) && d >= T.farrowNoWean) push(`분만 후 ${d}일째 이유 기록 없음`, "bad");
-    if (i.stage === "포유" && s.loc !== "분만사") push(`포유 중인데 위치가 ${s.loc}`);
-    if (i.stage === "교배" && d >= T.mateNoCheck) push(`교배 후 ${d}일째 임신 확인 없음`, "bad");
-    if (i.stage === "임신" && d >= T.gestOver) push(`교배 후 ${d}일째 분만 기록 없음`, "bad");
+    if (i.stage === "이유" && d >= T.weanNoMate) push(tf("이유 후 {d}일째 교배 기록 없음", { d }), "bad");
+    if (i.stage === "이유" && d >= 7 && s.loc === "분만사")
+      push(tf("이유 후 {d}일째 위치가 분만사 (이동 기록 없음)", { d }));
+    if (i.stage === "포유" && !weanSkip(s) && d >= T.farrowNoWean)
+      push(tf("분만 후 {d}일째 이유 기록 없음", { d }), "bad");
+    if (i.stage === "포유" && s.loc !== "분만사") push(tf("포유 중인데 위치가 {loc}", { loc: t(s.loc) }));
+    if (i.stage === "교배" && d >= T.mateNoCheck) push(tf("교배 후 {d}일째 임신 확인 없음", { d }), "bad");
+    if (i.stage === "임신" && d >= T.gestOver) push(tf("교배 후 {d}일째 분만 기록 없음", { d }), "bad");
     if (i.stage === "임신" && CFG.gest - d <= 3 && s.loc !== "분만사")
-      push(`분만 ${Math.max(CFG.gest - d, 0)}일 전인데 위치가 ${s.loc}`);
-    if (i.stage === "후보" && s.intro && d >= T.giltNoMate) push(`후보돈 도입 후 ${d}일째 교배 없음`);
+      push(tf("분만 {d}일 전인데 위치가 {loc}", { d: Math.max(CFG.gest - d, 0), loc: t(s.loc) }));
+    if (i.stage === "후보" && s.intro && d >= T.giltNoMate) push(tf("후보돈 도입 후 {d}일째 교배 없음", { d }));
   });
   return out;
 }
@@ -198,44 +210,44 @@ function buildTodos0() {
   activeSows().forEach(s => {
     const i = statusOf(s);
     if (i.stage === "이유" && i.d >= CFG.weanMateLimit - 1 && i.d < state.cfgSt.weanNoMate)
-      g.mate.push({ s, i, label: `이유 D+${i.d}`, sev: i.d > CFG.weanMateLimit ? "bad" : "warn" });
+      g.mate.push({ s, i, label: `${t("이유")} D+${i.d}`, sev: i.d > CFG.weanMateLimit ? "bad" : "warn" });
     if (i.key === "후보" && i.d >= 7 && i.d < state.cfgSt.giltNoMate)
-      g.mate.push({ s, i, label: `후보돈 · 도입 ${i.d}일째`, sev: "ok" });
-    if (i.stage === "재교배") g.remate.push({ s, i, label: `${i.lastResult} ${kDate(i.since)}`, sev: "warn" });
+      g.mate.push({ s, i, label: `${t("후보돈")} · ${t("도입")} ${i.d}${t("일째")}`, sev: "ok" });
+    if (i.stage === "재교배") g.remate.push({ s, i, label: `${t(i.lastResult)} ${kDate(i.since)}`, sev: "warn" });
     if (i.stage === "교배" && i.d >= CFG.returnCheck[0] && i.d < state.cfgSt.mateNoCheck) {
       const pd = FARM.pregDays,
         inP = i.d >= pd[0] && i.d <= pd[1];
       g.ret.push({
         s,
         i,
-        label: `교배 D+${i.d}${inP ? " · 진단 적기" : i.d > pd[1] ? " · 진단 늦음" : ""}`,
+        label: `${t("교배")} D+${i.d}${inP ? " · " + t("진단 적기") : i.d > pd[1] ? " · " + t("진단 늦음") : ""}`,
         sev: i.d > pd[1] ? "bad" : inP ? "warn" : "ok"
       });
     }
     if (i.stage === "임신") {
       const due = addDays(i.mate, CFG.gest);
       if (i.d >= CFG.gest - CFG.farrowIn && s.loc !== "분만사")
-        g.movein.push({ s, i, label: `분만 예정 ${kDate(due)}`, sev: i.d >= CFG.gest - 3 ? "bad" : "warn" });
+        g.movein.push({ s, i, label: `${t("분만 예정")} ${kDate(due)}`, sev: i.d >= CFG.gest - 3 ? "bad" : "warn" });
       if (i.d >= CFG.gest - 2 && i.d < state.cfgSt.gestOver)
         g.farrow.push({
           s,
           i,
           label:
             i.d > CFG.gest
-              ? `예정일 ${i.d - CFG.gest}일 지남`
+              ? `${t("예정일")} ${i.d - CFG.gest}${t("일 지남")}`
               : i.d === CFG.gest
-                ? "오늘 예정"
-                : `${CFG.gest - i.d}일 후 예정`,
+                ? t("오늘 예정")
+                : `${CFG.gest - i.d}${t("일 후 예정")}`,
           sev: i.d > CFG.gest + 1 ? "bad" : "warn"
         });
     }
     if (i.stage === "포유" && !weanSkip(s) && i.d >= CFG.weanDay && i.d < state.cfgSt.farrowNoWean)
-      g.wean.push({ s, i, label: `포유 ${i.d}일`, sev: i.d > CFG.weanDay + 3 ? "bad" : "ok" });
+      g.wean.push({ s, i, label: `${t("포유")} ${i.d}${t("일")}`, sev: i.d > CFG.weanDay + 3 ? "bad" : "ok" });
     if (s.cullPlan && s.cullPlan.date <= addDays(REF, 7))
       g.cull.push({
         s,
         i,
-        label: `도태 예정 ${kDate(s.cullPlan.date)} · ${s.cullPlan.reason}`,
+        label: `${t("도태 예정")} ${kDate(s.cullPlan.date)} · ${s.cullPlan.reason}`,
         sev: s.cullPlan.date <= REF ? "bad" : "warn"
       });
   });
@@ -244,7 +256,7 @@ function buildTodos0() {
     .forEach(r => {
       const d = diff(REF, r.data.withdraw);
       if (d >= 0 && d <= 7)
-        g.withdraw.push({ r, label: `${r.data.barn} · 휴약 종료 ${kDate(r.data.withdraw)}`, d, sev: "ok" });
+        g.withdraw.push({ r, label: `${t(r.data.barn)} · ${t("휴약 종료")} ${kDate(r.data.withdraw)}`, d, sev: "ok" });
     });
   const pending = deadPending();
   const tasks = (state.tasks || [])
@@ -253,10 +265,10 @@ function buildTodos0() {
       return !l || localDateOf(l.at) === TODAY;
     })
     .sort((a, b) => a.due.localeCompare(b.due))
-    .map(t => ({
-      t,
-      label: `${t.due < REF ? `${diff(t.due, REF)}일 지남` : t.due === REF ? "오늘" : kDate(t.due)} · 담당 ${t.who}`,
-      sev: t.due < REF ? "bad" : t.due === REF ? "warn" : "ok"
+    .map(tk => ({
+      t: tk,
+      label: `${tk.due < REF ? `${diff(tk.due, REF)}${t("일 지남")}` : tk.due === REF ? t("오늘") : kDate(tk.due)} · ${t("담당")} ${tk.who}`,
+      sev: tk.due < REF ? "bad" : tk.due === REF ? "warn" : "ok"
     }));
   const sevOf = a => (a.some(x => x.sev === "bad") ? "bad" : a.some(x => x.sev === "warn") ? "warn" : "ok");
   return [

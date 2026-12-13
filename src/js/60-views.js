@@ -154,18 +154,18 @@ function vHome() {
       .join(
         ", "
       )}${st.length > 5 ? " …" : ""}</small></span><span class="n" style="color:var(--red)">${st.length}</span></button>`;
-  h += `</div></div><div class="proto">시제품 ${APP_VER} · 기록은 이 기기에만 저장됩니다</div>`;
+  h += `</div></div><div class="proto">${t("시제품")} ${APP_VER} · ${t("기록은 이 기기에만 저장됩니다")}</div>`;
   return h;
 }
 function itemShort(it) {
   if (it.rgm || it.rg) return it.label.split(" · ")[0];
   const x = it.emp
-    ? it.emp.name.replace(" 빈", "")
+    ? t(it.emp.name.replace(" 빈", ""))
     : it.fdv
       ? it.fdv.f
       : it.fc2
         ? it.fc2.bin
-          ? it.fc2.bin.name.replace(" 빈", "")
+          ? t(it.fc2.bin.name.replace(" 빈", ""))
           : it.fc2.k
         : it.cm
           ? kDate(it.cm.day).replace(/\s*\(.*\)/, "") + " " + L(it.cm.type)
@@ -225,7 +225,7 @@ function vTodo() {
     ? st
         .map(
           x =>
-            `<div class="stall-it"><div style="min-width:0"><div class="sow-top" style="justify-content:flex-start;gap:8px"><button type="button" class="sow-no" data-a="sowd" data-v="${x.s.id}">${x.s.id}<span class="chev">›</span></button><span class="stage ${x.i.cls}">${x.i.label}</span></div><div class="why" style="color:${x.sev === "bad" ? "var(--red)" : "var(--amber)"}">${x.why}</div><div class="sow-loc">${t("현재")} ${x.s.loc} · ${x.i.sub}</div></div></div>`
+            `<div class="stall-it"><div style="min-width:0"><div class="sow-top" style="justify-content:flex-start;gap:8px"><button type="button" class="sow-no" data-a="sowd" data-v="${x.s.id}">${x.s.id}<span class="chev">›</span></button><span class="stage ${x.i.cls}">${x.i.label}</span></div><div class="why" style="color:${x.sev === "bad" ? "var(--red)" : "var(--amber)"}">${x.why}</div><div class="sow-loc">${t("현재")} ${t(x.s.loc)} · ${x.i.sub}</div></div></div>`
         )
         .join("")
     : `<div class="empty">${t("기록이 멈춘 개체가 없습니다.")}</div>`;
@@ -305,7 +305,7 @@ function openTodo(k) {
         noLoc: true,
         cls: log ? "done" : "",
         acts:
-          `<div class="sow-meta" style="color:${it.sev === "bad" ? "var(--red)" : it.sev === "warn" ? "var(--amber)" : "var(--muted)"};font-weight:700">${it.label} · ${t("현재")} ${it.s.loc}</div>` +
+          `<div class="sow-meta" style="color:${it.sev === "bad" ? "var(--red)" : it.sev === "warn" ? "var(--amber)" : "var(--muted)"};font-weight:700">${it.label} · ${t("현재")} ${t(it.s.loc)}</div>` +
           acts +
           ck
       });

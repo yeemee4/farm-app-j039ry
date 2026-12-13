@@ -431,7 +431,11 @@ Object.assign(A, {
     const [gid, n] = ui.rgm.id.split("|"),
       g = reguGroups().find(x => x.id === gid);
     const L2 = g.data.sows.filter(s => !ui.rgm.skip.includes(s));
-    L2.forEach(s => addRecord("교배", TODAY, { sow: s, round: n + "차", semen: SEMENS[0], rg: gid, session: +n }));
+    // 차수 = 이 그룹에서 이 모돈의 몇 번째 교배(1회를 건너뛰고 2회에 처음 교배해도 ‘1차’ → 분만율·NPD 에 들어감 · 밤 점검 2026-12-02)
+    L2.forEach(s => {
+      const k = recsOf("교배").filter(r => r.data.rg === gid && r.data.sow === s).length;
+      addRecord("교배", TODAY, { sow: s, round: k + 1 + "차", semen: SEMENS[0], rg: gid, session: +n });
+    });
     ui.rgm = null;
     closeSheet();
     save();

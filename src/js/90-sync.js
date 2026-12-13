@@ -144,6 +144,7 @@ function syBadge() {
 // ---- 바뀐 것 고르기 ----
 let syT = null;
 function syDiff() {
+  syT = null;
   if (!syOn() || !state) return;
   if (SY.join || SY.replace) {
     clearTimeout(syT);
@@ -336,6 +337,11 @@ async function syPull(full) {
 }
 async function syPull1(full) {
   if (!syOn()) return;
+  // 저장 뒤 1.2초 기다리는 중에 받기가 먼저 돌면 받은 것이 방금 내 수정을 덮음 → 보낼 목록에 먼저 올림(내 수정 우선)
+  if (syT) {
+    clearTimeout(syT);
+    syDiff();
+  }
   SYST.busy = true;
   let changed = false;
   try {
@@ -352,6 +358,22 @@ async function syPull1(full) {
     }
     // 대표가 서버를 새로 시작·되돌리기 했으면(gen 바뀜) 이 휴대폰도 통째로 다시 받음. 못 보낸 예전 기록 수정은 버림(예전 기록은 서버 보관 시트에 있음)
     if (SY.genSeen && (r.gen || "") !== (SY.gen || "")) {
+      // 못 보낸 것은 버리기 전에 이 휴대폰에 따로 보관(새로 쓴 기록도 같이 사라지던 것 · 밤 점검 2026-12-07)
+      const lost = Object.values(SY.out).filter(x => x.k === "rec" || x.k === "sow");
+      if (lost.length)
+        try {
+          const K = SYNC_KEY + "-lost",
+            L = JSON.parse(localStorage.getItem(K) || "[]");
+          L.push({ at: new Date().toISOString(), gen: [SY.gen || "", r.gen || ""], rows: lost });
+          localStorage.setItem(K, JSON.stringify(L.slice(-10)));
+          setTimeout(
+            () =>
+              toast(
+                `${t("서버가 새로 시작되어 못 보낸 기록")} ${lost.length}${t("건을 이 휴대폰에 따로 보관했습니다. 대표에게 알리세요.")}`
+              ),
+            500
+          );
+        } catch (e) {}
       SY.out = {};
       SY.replace = true;
       r = await syCall({ a: "pull", token: SY.token, farm: syFarm(), since: 0, from: arcCut() });
@@ -480,6 +502,11 @@ setInterval(() => {
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible" && syOn()) syPull();
 });
+// 앱을 열 때 한 번 바뀐 것 찾기: 저장하고 1.2초 안에 앱이 닫혔으면(새로 열기·끄기) 그 기록이 보낼 목록에 안 올라가
+// ‘못 보낸 기록 0’으로 보이고, ‘이 휴대폰만 다시 받기’ 때 지워지던 것(밤 점검 2026-12-04)
+setTimeout(() => {
+  if (syOn()) syDiff();
+}, 2000);
 addEventListener("online", () => {
   if (syOn()) syFlush().then(() => syPull());
 });

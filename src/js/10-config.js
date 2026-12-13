@@ -124,9 +124,22 @@ const addDays = (s, n) => {
 };
 const diff = (a, b) => Math.round((toUTC(b) - toUTC(a)) / 864e5);
 const WD = "일월화수목금토";
+// 요일 글자: 작업자 언어로(밤 점검 2026-11-28 · 베트남어 화면에 ‘(토)’가 그대로 보이던 것)
+const WD_L = {
+  vi: ["CN", "T2", "T3", "T4", "T5", "T6", "T7"],
+  ne: ["आइत", "सोम", "मंगल", "बुध", "बिहि", "शुक्र", "शनि"],
+  km: ["អា", "ច", "អ", "ព", "ព្រ", "សុ", "ស"],
+  th: ["อา", "จ", "อ", "พ", "พฤ", "ศ", "ส"]
+};
+const wdOf = i => {
+  try {
+    if (WD_L[LANG]) return WD_L[LANG][i]; // LANG 은 50-i18n 에서 정함(그 전에 부르면 한국어)
+  } catch (e) {}
+  return WD[i];
+};
 const kDate = s => {
   const t = new Date(toUTC(s));
-  return `${t.getUTCMonth() + 1}/${t.getUTCDate()} (${WD[t.getUTCDay()]})`;
+  return `${t.getUTCMonth() + 1}/${t.getUTCDate()} (${wdOf(t.getUTCDay())})`;
 };
 const kTime = iso => {
   const t = new Date(iso);
@@ -161,7 +174,9 @@ const recsOf = ty =>
     return m;
   })[ty] || [];
 const AFTER_SAVE = []; // 저장 뒤 할 일(90 동기화 등) — save 를 감싸지 말고 여기에 등록
+let SAVE_N = 0; // 저장 횟수(아래 탭 숫자 기억 navBadge 가 씀)
 function save() {
+  SAVE_N++;
   SIDX = null;
   MEMO = {};
   try {

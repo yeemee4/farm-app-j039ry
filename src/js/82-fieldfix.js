@@ -31,7 +31,9 @@ Object.assign(A, {
   cullR: (v, el) => {
     const r = (state.cullRule = state.cullRule || {});
     const step = v === "dys" ? 5 * Number(el.dataset.k) : Number(el.dataset.k);
-    r[v] = Math.max(0, cullRule()[v] + step);
+    // 0 이 되면 ‘모두’가 됨(사산 0두 = 모든 분만이 난산으로 저장, 재발 0회 = 모든 모돈이 도태 후보) → 최소값(밤 점검 2026-12-06)
+    // 총산·산차는 0 = 안 봄이라 0 까지
+    r[v] = Math.max(CULL_MIN[v] || 0, cullRule()[v] + step);
     save();
     render();
   }
@@ -313,12 +315,14 @@ function dashPack() {
     for (let k = 0; k < cols; k++) {
       const L = pg.it.filter(x => x.col === k);
       if (!L.length) continue;
-      const used = L.reduce((s, x) => s + x.h, 0) + gap * (L.length - 1),
-        add = Math.max(0, H - used) / L.length;
+      // ‘없음’ 한 줄 카드(d-min)는 CSS 가 높이를 고정(auto!important)해서 늘려도 안 늘어남 → 나머지 카드에만 나눔(밤 점검 2026-11-29: 줄 아래가 비던 것)
+      const G = L.filter(x => !x.c.classList.contains("d-min")),
+        used = L.reduce((s, x) => s + x.h, 0) + gap * (L.length - 1),
+        add = G.length ? Math.max(0, H - used) / G.length : 0;
       let y = 0;
       L.forEach(x => {
         x.top = y;
-        x.h += add;
+        if (G.includes(x)) x.h += add;
         y += x.h + gap;
       });
     }
@@ -410,18 +414,8 @@ function bLeft(x) {
 function bTot(x) {
   return new Set(x.items.map(it => bundleKey(x.k, it))).size;
 }
-navBadge = (nb =>
-  function (k) {
-    if (k === "todo") return buildTodos().reduce((s, x) => s + bLeft(x), 0) + (stalls().length ? 1 : 0);
-    return nb(k);
-  })(navBadge);
 
 // ---- TV 에서 카드를 눌러 다른 화면으로 가면: 구석에 ‘📺 TV로 돌아가기’ (누르면 그 TV 화면으로 바로) ----
-dashLeave = (f =>
-  function () {
-    if (document.body.classList.contains("tv")) ui.tvBack = tab;
-    return f();
-  })(dashLeave);
 AFTER_RENDER.push(() => {
   let b = $("#tvBackBtn");
   const show = ui.tvBack && !document.body.classList.contains("tv") && me();

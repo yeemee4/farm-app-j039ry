@@ -114,8 +114,9 @@ function statusOf0(s) {
   } else if (st.stage === "포유") {
     d = diff(st.farrow, REF);
     key = "포유";
-    label = t(s.nurse ? "대리모" : "포유");
-    sub = s.nurse
+    const nu = !!s.nurse && (s.nurse.since || "") >= st.farrow; // 이번 산차에 지정한 대리모만(43 nurseNow 와 같은 셈)
+    label = t(nu ? "대리모" : "포유");
+    sub = nu
       ? `${t("대리모")} ${diff(s.nurse.since, REF)}${t("일")}`
       : `${t("포유")} ${d}${t("일")} · ${t("실산")} ${st.live}${st.foster ? ` (${t("양자")} ${st.foster > 0 ? "+" : ""}${st.foster})` : ""}`;
     cls = "c-lac";
@@ -138,7 +139,7 @@ function summary(r) {
     case "레규급여":
       return `${t("레규메이트 급여")} ${d.day}${t("일째")} · ${d.n}${t("두")} · ${d.ml}mL · ${d.time}${d.off ? " ⚠" : ""}`;
     case "폐사":
-      return `${d.barn} ${t(d.stage)} ${t("폐사")} ${d.n}${t("두")} · ${t(d.cause)}${d.sow ? ` · ${d.sow}${t("의 복")}` : ""}`;
+      return `${t(d.barn)} ${t(d.stage)} ${t("폐사")} ${d.n}${t("두")} · ${t(d.cause)}${d.sow ? ` · ${d.sow}${t("의 복")}` : ""}`;
     case "교배":
       return `${d.sow} ${t("교배")} (${t(d.round)}) · ${d.semen}`;
     case "임신확인":
@@ -152,17 +153,17 @@ function summary(r) {
     case "양자":
       return `${t("양자")} ${d.sow} → ${d.to} ${d.n}${t("두")}`;
     case "실사":
-      return `${t("재고두수 실사")} · ${d.barn} ${d.n}${t("두")} (${t("장부")} ${d.est})`;
+      return `${t("재고두수 실사")} · ${t(d.barn)} ${d.n}${t("두")} (${t("장부")} ${d.est})`;
     case "이동":
-      return d.sow ? `${d.sow} ${d.from} → ${d.to}` : `${d.from} → ${d.to} ${d.n}${t("두")}`;
+      return d.sow ? `${d.sow} ${t(d.from)} → ${t(d.to)}` : `${t(d.from)} → ${t(d.to)} ${d.n}${t("두")}`;
     case "출하":
-      return `${d.barn} ${t("출하")} ${d.n}${t("두")} · ${d.kg}kg · ${d.dest}`;
+      return `${t(d.barn)} ${t("출하")} ${d.n}${t("두")} · ${d.kg}kg · ${d.dest}`;
     case "사료":
       return `${d.kind} ${t(d.mode)} ${Number(d.kg).toLocaleString()}kg`;
     case "약품":
-      return `${t(d.kind)} · ${d.barn} · ${d.name}${d.qty ? ` ${d.qty}${(state.items.find(i => i.name === d.name) || {}).unit || ""}` : ""}${d.withdraw ? ` · ~${kDate(d.withdraw)}` : ""}`;
+      return `${t(d.kind)} · ${t(d.barn)} · ${d.name}${d.qty ? ` ${d.qty}${(state.items.find(i => i.name === d.name) || {}).unit || ""}` : ""}${d.withdraw ? ` · ~${kDate(d.withdraw)}` : ""}`;
     case "특이사항":
-      return `${d.barn} · ${d.text}`;
+      return `${t(d.barn)} · ${d.text}`;
     case "출입":
       return `${t("출입")} · ${t(d.who)}${d.car ? ` · ${d.car}` : ""} · ${t(d.dis)}${d.memo ? ` · ${d.memo}` : ""}`;
     case "소독":
@@ -207,7 +208,7 @@ function deadPending() {
       out.push({
         day,
         pending: true,
-        label: `${kDate(day.date)} · ${day.barn} ${t("하루 합계")} ${day.total}${t("두")} (${rs.length}${t("건")})`,
+        label: `${kDate(day.date)} · ${t(day.barn)} ${t("하루 합계")} ${day.total}${t("두")} (${rs.length}${t("건")})`,
         sev: "bad"
       });
   });
