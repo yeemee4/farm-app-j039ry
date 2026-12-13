@@ -131,6 +131,33 @@ t("도태: 이유 뒤 21일 넘게 교배 없음 → 무발정", () => {
   return /무발정 25/.test(cullWhy(state.sows[0]) || "") ? "OK" : cullWhy(state.sows[0]);
 }, "OK");
 
+// ---------- 7. 임신돈 권장 급여량 (47g · 05 FARM.gfeed: 단계 kg + BCS + 1산 +0.2 + 18℃ 아래 1℃당 2.5% · 1.8~4.0) ----------
+// 임신사 1동 15℃(+7.5%) · 2동 10℃(+20%)
+// A 50일 BCS 2.5: (2.3+0.25)×1.075 = 2.74 → 2.7 · B 100일 BCS 4: (3.0−0.3)×1.075 = 2.90 → 2.9 · C 112일: 2.3×1.075 = 2.47 → 2.5
+// F 2동 100일 BCS 1: (3.0+0.8)×1.2 = 4.56 → 최대 4.0 · E 1산 뒤 30일: (2.3+0.2)×1.075 = 2.69 → 2.7
+t("임신돈 급여: 단계·BCS·1산·온도·최대", () => {
+  state.sows = []; state.records = []; state.am = {}; state.gfOv = {};
+  const mk = (id, bp, loc, ago, bcs) => {
+    state.sows.push({ id, baseParity: bp, loc, breed: "LY" });
+    if (ago != null) addRecord("교배", addDays(TODAY, -ago), { sow: id, round: "1차" });
+    if (bcs != null) addRecord("BCS", addDays(TODAY, -1), { sow: id, score: bcs });
+  };
+  mk("A", 2, "임신사 1동", 50, 2.5); mk("B", 2, "임신사 1동", 100, 4); mk("C", 2, "임신사 1동", 112); mk("F", 2, "임신사 2동", 100, 1); mk("E", 0, "임신사 1동");
+  addRecord("분만", addDays(TODAY, -200), { sow: "E", live: 12, still: 0, mum: 0 });
+  addRecord("이유", addDays(TODAY, -172), { sow: "E", n: 11 });
+  addRecord("교배", addDays(TODAY, -30), { sow: "E", round: "1차" });
+  state.am[TODAY] = { "임신사 1동": { temp: "15" }, "임신사 2동": { temp: "10" } };
+  MEMO = {}; NPDX = null;
+  return state.sows.map(s => gestFeed(s).kg);
+}, [2.7, 2.9, 2.5, 4, 2.7]);
+// ---------- 8. 사료 빈 부피 (47c · 5t 규격 = 지름 1.8m · 깔때기 높이 1.8m · 반구 지붕) ----------
+// 깔때기 = π×1.8/3×(0.81+0.135+0.0225) = 1.824㎥ · 가득 = 5t ÷ 0.65 = 7.692㎥(격자 근사 ±1%) · 왼쪽·오른쪽 바꿔도 같음 · 원통 안 기울기 = 평균 높이
+t("사료 빈 부피: 깔때기·가득·대칭·기울기·kg 왕복", () => {
+  const b = { ...FARM.feed.bins[0] }; state.binCfg = { [b.name]: { spec: 5 } };
+  const g = binGeo(b), r = x => Math.round(x * 100) / 100;
+  return [r(binVol(b, g.hc / g.H)), Math.abs(binVmax(b) - 7.692) / 7.692 < 0.01, r(binVol(b, 0.5, 0.7)) === r(binVol(b, 0.7, 0.5)), r(binVol(b, 0.5, 0.7)) === r(binVol(b, 0.6)), Math.round(binVol(b, binLevelOfKg(b, 2000)) * binDens(b) * 1000)];
+}, [1.82, true, true, true, 2000]);
+
 (async () => {
   const b = await chromium.launch(), ctx = await b.newContext({ timezoneId: "Asia/Seoul", locale: "ko-KR" }), p = await ctx.newPage();
   let fail = 0;
