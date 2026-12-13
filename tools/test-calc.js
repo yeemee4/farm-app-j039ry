@@ -242,6 +242,12 @@ t("사료 재고: 같은 날 점검 뒤 입고도 더함", () => {
   state.records = [R("입고", 3000, "00:00"), R("빈 잔량", 3800, "02:00")]; MEMO = {};
   return [a, feedStock(f, 100).kg];
 }, [3800, 3800]);
+// ---------- 7. 자동 난산: 사산 4두 이상이면 난산 · 고쳐서 사산이 줄면 자동 난산은 거둠(직접 고른 난산은 그대로) ----------
+t("자동 난산: 사산 4 → 난산, 고쳐서 1 → 거둠, 직접 고른 난산은 그대로", () => {
+  const P = d => (FORMS["분만"].pre(d), [d.ease || null, !!d.dysAuto]);
+  const a = { still: 4 }; P(a);
+  return [[a.ease, !!a.dysAuto], P({ ...a, still: 1 }), P({ still: 1, ease: "난산" }), P({ ...a, still: 5 })];
+}, [["난산", true], [null, false], ["난산", false], ["난산", true]]);
 
 (async () => {
   const b = await chromium.launch(), ctx = await b.newContext({ timezoneId: "Asia/Seoul", locale: "ko-KR" }), p = await ctx.newPage();
