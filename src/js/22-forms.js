@@ -256,7 +256,16 @@ const FORMS = {
         }
       },
       { k: "kg", l: "수량 (kg)", t: "step", def: 5000, min: 0, big: 500 }
-    ]
+    ],
+    // 빈 용량을 넘는 숫자(0 하나 더 누름 등) → 재고·남은 일수·주문이 크게 틀어짐 → 저장 전에 확인 (밤 점검 2026-12-13)
+    warn: d => {
+      const b = feedBin(d.kind);
+      if (!b || !(+d.kg > 0) || (ui.in && ui.in.editId)) return null;
+      const now = d.mode === "입고" ? feedStock(d.kind, feedUse()[d.kind] || 0).kg || 0 : 0,
+        after = now + +d.kg;
+      if (after <= b.cap * 1.05) return null;
+      return `${t(d.mode === "입고" ? "입고 뒤 빈 재고가 빈 용량을 넘습니다. 숫자를 확인해 주세요." : "빈 용량보다 많습니다. 숫자를 확인해 주세요.")} (${after.toLocaleString()}kg / ${t("가득")} ${b.cap.toLocaleString()}kg)`;
+    }
   },
   약품: {
     f: [
