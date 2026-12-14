@@ -76,7 +76,7 @@ function bmIssues() {
   const m = {},
     C = bmCfg();
   try {
-    buildTodos().forEach(g => {
+    memo("todos", buildTodos).forEach(g => {
       const d = BM_ISS.find(x => x[0] === g.k);
       if (!d || !C.iss[g.k]) return;
       g.items.forEach(it => {
