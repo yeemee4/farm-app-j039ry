@@ -23,7 +23,9 @@ SY.ph = SY.ph || {};
 // 시험용 앱은 실제 서버에 붙지 않음: 전에 붙어 있던 휴대폰은 끊고, 아직 못 보낸 예시 기록도 버림(실제 시트에 섞이지 않게)
 const SY_REAL =
   "https://script.google.com/macros/s/AKfycbwUKfh-wktSt7jGSdZzTUsVqWKtyotbpZetw3THeBdFOTtzc2OuKCe6eCPugxNUSRL-og/exec";
-if (ENV !== "prod" && SY.url === SY_REAL) {
+// 같은 주소의 다른 모양(끝 /, ?·# 뒤, 앞뒤 빈칸)도 실제 서버로 봄 — 시험용 앱의 예시 기록이 실제 시트에 섞이지 않게
+const syIsReal = u => !!u && String(u).trim().split(/[?#]/)[0].replace(/\/+$/, "") === SY_REAL;
+if (ENV !== "prod" && syIsReal(SY.url)) {
   SY = { snap: { rec: {}, sow: {}, key: {} }, out: {}, ph: {} };
   try {
     localStorage.setItem(SYNC_KEY, JSON.stringify(SY));
@@ -611,7 +613,7 @@ Object.assign(A, {
       render();
       return;
     }
-    if (ENV !== "prod" && u === SY_REAL) {
+    if (ENV !== "prod" && syIsReal(u)) {
       ui.syMsg = { t: t("이 주소는 실제 농장 서버입니다. 시험용 앱은 연결하지 않습니다."), bad: 1 };
       render();
       return;
@@ -811,7 +813,7 @@ function syInviteRun() {
     !u ||
     !/^(https:\/\/script\.google\.com\/|http:\/\/localhost:)/.test(u) ||
     (SY.url === u && SY.token) ||
-    (ENV !== "prod" && u === SY_REAL)
+    (ENV !== "prod" && syIsReal(u))
   )
     return;
   SY.url = u;
