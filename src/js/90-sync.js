@@ -393,6 +393,19 @@ async function syPull1(full) {
     SY.genSeen = true;
     if (SY.replace) {
       SY.replace = false;
+      // 서버 것으로 바꾸기 전에 이 휴대폰에 있던 기록·모돈을 따로 한 벌 보관(자동 연결·초대 링크로 서버 없이 쓰던 휴대폰이 붙을 때 말없이 사라지던 것 · 밤 점검 2026-12-18)
+      const R0 = (state.records || []).filter(r => !r._old),
+        S0 = state.sows || [];
+      if (R0.length || S0.length)
+        try {
+          localStorage.setItem(
+            KEY + "-beforejoin",
+            JSON.stringify({ at: new Date().toISOString(), records: R0, sows: S0 })
+          );
+          ui.keptJoin = R0.length + S0.length;
+        } catch (e) {
+          ui.keptJoin = -1;
+        }
       state.records = [];
       state.sows = [];
       SY.snap = { rec: {}, sow: {}, key: {} };
@@ -486,6 +499,14 @@ async function syPull1(full) {
     save();
     SYNC_MUTE = false;
     if (!document.querySelector(".sheet") && !(ui.in && tab === "input")) render();
+  }
+  if (ui.keptJoin) {
+    toast(
+      ui.keptJoin > 0
+        ? `${t("서버에 연결하기 전 이 휴대폰에 있던 기록·모돈")} ${ui.keptJoin}${t("건을 따로 보관했습니다. 대표에게 알리세요.")}`
+        : t("⚠ 이 휴대폰에 있던 기록을 따로 보관하지 못했습니다(저장 공간 부족). 대표에게 알리세요.")
+    );
+    ui.keptJoin = 0;
   }
   return changed;
 }
@@ -816,7 +837,8 @@ function syInviteRun() {
     return;
   SY.url = u;
   sySave();
-  A.syJoin(null, true);
+  // 이 휴대폰에 이미 기록이 있으면(서버 없이 쓰던 휴대폰) 묻고 연결 — 처음 받기는 이 휴대폰 기록을 서버 것으로 바꿈
+  A.syJoin(null, !(state.records.some(r => !r._old) || state.sows.length));
 }
 AFTER_RENDER.push(() => {
   if (!syInvDone) {
