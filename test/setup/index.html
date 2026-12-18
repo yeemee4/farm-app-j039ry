@@ -1214,7 +1214,7 @@ const ICON_POLY={"BCS": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0
 const BUILD_TAGS=true;
 const MODE="setup";
 const ENV="test";
-const BUILD_AT="12-14 07:52";
+const BUILD_AT="12-18 14:43";
 /* ================= 농장 설정 (비담농장) =================
    농장마다 다른 값은 모두 여기. 피드백으로 바뀌는 값은 이 파일만 고친다. */
 const APP_VER = "v1.0";
@@ -5436,7 +5436,8 @@ function shiftY(s, n) {
   if (s.slice(5) === "02-29") r = `${y}-02-28`;
   return r;
 }
-function metrics(from, to) {
+// lite = 모돈 수(avgSows, 무거움)가 필요 없는 곳(사료 계획의 복당 실산 avgLive)에서 psy·msy 를 빼고 빠르게 (밤 점검 2026-12-18)
+function metrics(from, to, lite) {
   const inP = r => r.workDate >= from && r.workDate <= to,
     R = t => recsOf(t).filter(inP); // 종류별 묶음(10 recsOf, 순서 그대로) — 기록 전체를 종류마다 다시 훑지 않게
   const days = diff(from, to) + 1,
@@ -5461,7 +5462,7 @@ function metrics(from, to) {
     return f ? f.data.live : null;
   };
   const pairs = wn.map(w => [w.data.n, liveOf(w)]).filter(p => p[1]);
-  const sows = avgSows(from, to) || activeSows().filter(s => !statusOf(s).gilt).length || 1;
+  const sows = lite ? 0 : avgSows(from, to) || activeSows().filter(s => !statusOf(s).gilt).length || 1;
   const shipN = ship.reduce((s, r) => s + r.data.n, 0);
   return {
     days,
@@ -5472,8 +5473,8 @@ function metrics(from, to) {
     live: avg(far, r => r.data.live),
     wean: avg(wn, r => r.data.n),
     surv: pairs.length ? (pairs.reduce((s, p) => s + p[0], 0) / pairs.reduce((s, p) => s + p[1], 0)) * 100 : null,
-    psy: ((wn.reduce((s, r) => s + r.data.n, 0) / sows) * 365) / days,
-    msy: ((shipN / sows) * 365) / days,
+    psy: lite ? null : ((wn.reduce((s, r) => s + r.data.n, 0) / sows) * 365) / days,
+    msy: lite ? null : ((shipN / sows) * 365) / days,
     dead: dead.reduce((s, r) => s + r.data.n, 0),
     ship: shipN,
     shipKg: shipN ? ship.reduce((s, r) => s + r.data.n * r.data.kg, 0) / shipN : null,
@@ -5539,16 +5540,16 @@ function rangeMetrics(f, to) {
   }
   return r;
 }
-function rangeMetricsRaw(from, to) {
+function rangeMetricsRaw(from, to, lite) {
   if (to > TODAY) to = TODAY;
   if (from > to) return null;
   const S0 = state.startDate;
   if (S0 && from < S0 && to >= S0) {
-    const a = metrics(S0, to),
-      b = rangeMetrics(from, addDays(S0, -1));
+    const a = metrics(S0, to, lite),
+      b = lite ? rangeMetricsRaw(from, addDays(S0, -1), true) : rangeMetrics(from, addDays(S0, -1));
     return mergeM(a, b && b.src === "man" ? b : null);
   }
-  if (hasRec(from, to)) return metrics(from, to);
+  if (hasRec(from, to)) return metrics(from, to, lite);
   const ms = [];
   let y = +from.slice(0, 4),
     m = +from.slice(5, 7);
@@ -7329,7 +7330,7 @@ function sowNeed(a, day, I) {
   return [C.flush, gestBinFeed(0)];
 }
 function avgLive() {
-  const m = rangeMetrics(addDays(TODAY, -180), TODAY);
+  const m = rangeMetricsRaw(addDays(TODAY, -180), TODAY, true); // 복당 실산만 — 모돈 수·NPD 계산은 건너뜀(앱 켤 때 할 일 숫자가 무거웠던 것)
   return m && okv(m.live) ? m.live : 11;
 }
 // 날짜별 사료 종류별 필요량 {feed:kg}
