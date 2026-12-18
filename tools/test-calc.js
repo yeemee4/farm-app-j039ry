@@ -288,6 +288,39 @@ t("이유: 교배사로 옮길 때 칸 비움 · 되돌리기는 칸까지", () 
   A.undo();
   return [a, [s.loc, s.stall || null]];
 }, [["교배사", null], ["분만사", "5"]]);
+// ---------- 10. 정액 주문 (40 semenOrder: 내일 교배 예상 = 이유 후 4~7일 + 재교배 대기 + 레규 그룹, × 모돈당 2팩 − 재고) ----------
+// A 이유 3일 전 → 내일 4일째 ✓ · B 이유 8일 전 → 내일 9일째 ✗ · C 재발(재교배 대기) ✓ → 2두 × 2 = 4팩 − 재고 1 = 주문 3
+t("정액 주문: 내일 교배 예상 2두 × 2팩 − 재고 1 = 3", () => {
+  state.sows = [{ id: "A", baseParity: 2, loc: "교배사" }, { id: "B", baseParity: 2, loc: "교배사" }, { id: "C", baseParity: 2, loc: "교배사" }];
+  state.records = []; state.regu = null;
+  const a = (ty, d, x) => addRecord(ty, addDays(TODAY, -d), x);
+  a("분만", 31, { sow: "A", live: 12, still: 0, mum: 0 }); a("이유", 3, { sow: "A", n: 11 });
+  a("분만", 36, { sow: "B", live: 12, still: 0, mum: 0 }); a("이유", 8, { sow: "B", n: 11 });
+  a("분만", 80, { sow: "C", live: 12, still: 0, mum: 0 }); a("이유", 52, { sow: "C", n: 11 }); a("교배", 47, { sow: "C", round: "1차" }); a("임신확인", 25, { sow: "C", result: "재발" });
+  const it = state.items.filter(x => x.cat === "정액" && !x.hidden);
+  it.forEach((x, i) => state.records.push({ id: "st" + i, type: "재고", workDate: TODAY, createdAt: TODAY + "T00:00:00Z", user: "a1", data: { item: x.id, mode: "실사", qty: i ? 0 : 1 } }));
+  state.cfg.semenPerSow = 2; MEMO = {};
+  const o = semenOrder();
+  return [o.n, o.doses, o.stock, o.order];
+}, [2, 4, 1, 3]);
+// ---------- 11. 도태 기준 나머지 (72 cullWhy: 비생산 60일 · 재발·공태 2회 · 9산) ----------
+t("도태: 이유 65일 무교배 = 무발정·비생산 · 재발 2회 · 9산", () => {
+  state.sows = [{ id: "X", baseParity: 2, loc: "교배사" }, { id: "Y", baseParity: 2, loc: "교배사" }, { id: "Z", baseParity: 8, loc: "임신사 1동" }];
+  state.records = []; state.cullRule = null;
+  const a = (ty, d, x) => addRecord(ty, addDays(TODAY, -d), x);
+  a("분만", 93, { sow: "X", live: 12, still: 0, mum: 0 }); a("이유", 65, { sow: "X", n: 11 });
+  a("분만", 130, { sow: "Y", live: 12, still: 0, mum: 0 }); a("이유", 102, { sow: "Y", n: 11 });
+  a("교배", 97, { sow: "Y", round: "1차" }); a("임신확인", 75, { sow: "Y", result: "재발" }); a("교배", 70, { sow: "Y", round: "1차" }); a("임신확인", 48, { sow: "Y", result: "재발" }); a("교배", 40, { sow: "Y", round: "1차" });
+  a("분만", 60, { sow: "Z", live: 12, still: 0, mum: 0 }); a("이유", 32, { sow: "Z", n: 11 }); a("교배", 27, { sow: "Z", round: "1차" });
+  MEMO = {}; NPDX = null;
+  return state.sows.map(s => cullWhy(s));
+}, ["무발정 65일 · 비생산 65일", "재발·공태 2회", "9산"]);
+// ---------- 12. 사료 예측 학습 보정 (47e fitFactor: 최근일수록 무겁게 0.88^n · 3번 이상 · 0.5~2) ----------
+// 실제 100·120·150 ÷ 예측 100 → (77.44+105.6+150) ÷ (77.44+88+100) = 333.04 ÷ 265.44 = 1.2547
+t("사료 학습: 가중 비율 1.2547 · 2번이면 없음 · 0.5~2 사이", () => {
+  const O = (...a) => a.map(x => ({ act: x, pred: 100 }));
+  return [Math.round(fitFactor(O(100, 120, 150)) * 10000) / 10000, fitFactor(O(100, 120)), fitFactor(O(300, 300, 300)), fitFactor(O(10, 10, 10))];
+}, [1.2547, null, 2, 0.5]);
 
 (async () => {
   const b = await chromium.launch(), ctx = await b.newContext({ timezoneId: "Asia/Seoul", locale: "ko-KR" }), p = await ctx.newPage();
