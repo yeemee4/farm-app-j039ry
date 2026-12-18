@@ -162,6 +162,7 @@ function moveSow(id, to) {
   if (!s || s.loc === to) return;
   addRecord("이동", TODAY, { sow: id, from: s.loc, to });
   s.loc = to;
+  delete s.stall; // 칸 번호는 돈사마다 따로 — 옮긴 돈사에서 다시 고름(배치도 옮기기는 바로 새 칸을 넣음)
   save();
   toast(`${id}번 모돈 ${to}로 이동 기록`);
 }
@@ -336,7 +337,9 @@ function doSave(force) {
           ids.push(r.id);
           ui.undoLoc = ui.undoLoc || {};
           ui.undoLoc[s] = sw.loc;
+          (ui.undoStall = ui.undoStall || {})[s] = sw.stall;
           sw.loc = d._loc;
+          delete sw.stall; // 이유 → 교배사 등: 전 돈사 칸 번호를 들고 가면 새 돈사의 같은 번호 칸에 두 마리로 보임
         }
       });
     if (d._loc && d._loc !== "그대로") msg += ` · ${t("모돈")} → ${t(d._loc)}`;

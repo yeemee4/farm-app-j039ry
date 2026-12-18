@@ -275,6 +275,20 @@ t("사료 빈 부피: 깔때기·가득·대칭·기울기·kg 왕복", () => {
   return [r(binVol(b, g.hc / g.H)), Math.abs(binVmax(b) - 7.692) / 7.692 < 0.01, r(binVol(b, 0.5, 0.7)) === r(binVol(b, 0.7, 0.5)), r(binVol(b, 0.5, 0.7)) === r(binVol(b, 0.6)), Math.round(binVol(b, binLevelOfKg(b, 2000)) * binDens(b) * 1000)];
 }, [1.82, true, true, true, 2000]);
 
+// ---------- 9. 이유하면 교배사로 옮기며 분만사 칸 번호는 비움(같은 번호 교배사 칸에 두 마리로 보이지 않게) · 되돌리기는 칸도 되돌림 ----------
+t("이유: 교배사로 옮길 때 칸 비움 · 되돌리기는 칸까지", () => {
+  window.confirm = () => true;
+  state.sows = [{ id: "W-1", baseParity: 2, loc: "분만사", stall: "5", breed: "LY" }];
+  state.records = [];
+  addRecord("교배", addDays(TODAY, -142), { sow: "W-1", round: "1차" });
+  addRecord("분만", addDays(TODAY, -28), { sow: "W-1", live: 12, still: 0, mum: 0 });
+  MEMO = {}; NPDX = null;
+  tab = "input"; openInput("이유"); ui.in.sel = ["W-1"]; doSave(true);
+  const s = state.sows[0], a = [s.loc, s.stall || null];
+  A.undo();
+  return [a, [s.loc, s.stall || null]];
+}, [["교배사", null], ["분만사", "5"]]);
+
 (async () => {
   const b = await chromium.launch(), ctx = await b.newContext({ timezoneId: "Asia/Seoul", locale: "ko-KR" }), p = await ctx.newPage();
   let fail = 0;

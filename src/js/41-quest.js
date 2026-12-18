@@ -276,8 +276,8 @@ function undoToast(m, ids) {
   const now = Date.now(),
     busy = now - lastSaveAt < 15000;
   lastSaveAt = now;
-  ui.undo = { ids, loc: ui.undoLoc || {} };
-  ui.undoLoc = null;
+  ui.undo = { ids, loc: ui.undoLoc || {}, stall: ui.undoStall || {} };
+  ui.undoLoc = ui.undoStall = null;
   const msg = busy ? String(m).split(/ · |\. /)[0] : m;
   $("#toastRoot").innerHTML =
     `<div class="toast undo ${busy ? "short" : ""}" role="status"><span>${esc(msg)}</span><button type="button" data-a="undo">${t("되돌리기")}</button></div>`;
@@ -300,6 +300,7 @@ Object.assign(A, {
     Object.entries(U.loc).forEach(([s, l]) => {
       const sw = state.sows.find(x => x.id === s);
       if (sw) sw.loc = l;
+      if (sw && U.stall && U.stall[s] != null) sw.stall = U.stall[s];
     });
     ui.undo = null;
     save();
