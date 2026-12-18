@@ -71,7 +71,7 @@ function navBadge(k) {
     ].join("|");
     if (NAVB && NAVB.key === key) return NAVB.v;
     // 묶음 단위(bLeft·82)로 셈, 정체 모돈은 1칸 — 예전엔 82 가 이 함수를 덮어써서 바꿨음(2026-12-01 이리로 옮김)
-    NAVB = { key, v: buildTodos().reduce((s, x) => s + bLeft(x), 0) + (stalls().length ? 1 : 0) };
+    NAVB = { key, v: memo("todos", buildTodos).reduce((s, x) => s + bLeft(x), 0) + (stalls().length ? 1 : 0) }; // 할 일 계산은 한 화면에 한 번(배치도 bmIssues 와 나눠 씀)
     return NAVB.v;
   }
   if (k === "close" || k === "more") return missCount(TODAY) + missCount(addDays(TODAY, -1));

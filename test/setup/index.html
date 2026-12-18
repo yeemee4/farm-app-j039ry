@@ -1214,7 +1214,7 @@ const ICON_POLY={"BCS": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0
 const BUILD_TAGS=true;
 const MODE="setup";
 const ENV="test";
-const BUILD_AT="12-14 07:52";
+const BUILD_AT="12-19 03:41";
 /* ================= 농장 설정 (비담농장) =================
    농장마다 다른 값은 모두 여기. 피드백으로 바뀌는 값은 이 파일만 고친다. */
 const APP_VER = "v1.0";
@@ -2987,7 +2987,7 @@ function navBadge(k) {
     ].join("|");
     if (NAVB && NAVB.key === key) return NAVB.v;
     // 묶음 단위(bLeft·82)로 셈, 정체 모돈은 1칸 — 예전엔 82 가 이 함수를 덮어써서 바꿨음(2026-12-01 이리로 옮김)
-    NAVB = { key, v: buildTodos().reduce((s, x) => s + bLeft(x), 0) + (stalls().length ? 1 : 0) };
+    NAVB = { key, v: memo("todos", buildTodos).reduce((s, x) => s + bLeft(x), 0) + (stalls().length ? 1 : 0) }; // 할 일 계산은 한 화면에 한 번(배치도 bmIssues 와 나눠 씀)
     return NAVB.v;
   }
   if (k === "close" || k === "more") return missCount(TODAY) + missCount(addDays(TODAY, -1));
@@ -16563,7 +16563,7 @@ function bmIssues() {
   const m = {},
     C = bmCfg();
   try {
-    buildTodos().forEach(g => {
+    memo("todos", buildTodos).forEach(g => {
       const d = BM_ISS.find(x => x[0] === g.k);
       if (!d || !C.iss[g.k]) return;
       g.items.forEach(it => {
