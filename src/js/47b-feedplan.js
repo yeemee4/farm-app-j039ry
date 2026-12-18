@@ -59,7 +59,7 @@ function sowNeed(a, day, I) {
   return [C.flush, gestBinFeed(0)];
 }
 function avgLive() {
-  const m = rangeMetrics(addDays(TODAY, -180), TODAY);
+  const m = rangeMetricsRaw(addDays(TODAY, -180), TODAY, true); // 복당 실산만 — 모돈 수·NPD 계산은 건너뜀(앱 켤 때 할 일 숫자가 무거웠던 것)
   return m && okv(m.live) ? m.live : 11;
 }
 // 날짜별 사료 종류별 필요량 {feed:kg}
