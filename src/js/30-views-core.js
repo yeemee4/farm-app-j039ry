@@ -71,7 +71,7 @@ function navBadge(k) {
     ].join("|");
     if (NAVB && NAVB.key === key) return NAVB.v;
     // 묶음 단위(bLeft·82)로 셈, 정체 모돈은 1칸 — 예전엔 82 가 이 함수를 덮어써서 바꿨음(2026-12-01 이리로 옮김)
-    NAVB = { key, v: buildTodos().reduce((s, x) => s + bLeft(x), 0) + (stalls().length ? 1 : 0) };
+    NAVB = { key, v: memo("todos", buildTodos).reduce((s, x) => s + bLeft(x), 0) + (stalls().length ? 1 : 0) }; // 할 일 계산은 한 화면에 한 번(배치도 bmIssues 와 나눠 씀)
     return NAVB.v;
   }
   if (k === "close" || k === "more") return missCount(TODAY) + missCount(addDays(TODAY, -1));
@@ -162,6 +162,7 @@ function moveSow(id, to) {
   if (!s || s.loc === to) return;
   addRecord("이동", TODAY, { sow: id, from: s.loc, to });
   s.loc = to;
+  delete s.stall; // 칸 번호는 돈사마다 따로 — 옮긴 돈사에서 다시 고름(배치도 옮기기는 바로 새 칸을 넣음)
   save();
   toast(`${id}번 모돈 ${to}로 이동 기록`);
 }
@@ -336,7 +337,9 @@ function doSave(force) {
           ids.push(r.id);
           ui.undoLoc = ui.undoLoc || {};
           ui.undoLoc[s] = sw.loc;
+          (ui.undoStall = ui.undoStall || {})[s] = sw.stall;
           sw.loc = d._loc;
+          delete sw.stall; // 이유 → 교배사 등: 전 돈사 칸 번호를 들고 가면 새 돈사의 같은 번호 칸에 두 마리로 보임
         }
       });
     if (d._loc && d._loc !== "그대로") msg += ` · ${t("모돈")} → ${t(d._loc)}`;

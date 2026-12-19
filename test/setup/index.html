@@ -1216,7 +1216,7 @@ const ICON_POLY={"BCS": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0
 const BUILD_TAGS=true;
 const MODE="setup";
 const ENV="test";
-const BUILD_AT="12-19 14:42";
+const BUILD_AT="12-19 14:46";
 /* ================= 농장 설정 (비담농장) =================
    농장마다 다른 값은 모두 여기. 피드백으로 바뀌는 값은 이 파일만 고친다. */
 const APP_VER = "v1.0";
@@ -2989,7 +2989,7 @@ function navBadge(k) {
     ].join("|");
     if (NAVB && NAVB.key === key) return NAVB.v;
     // 묶음 단위(bLeft·82)로 셈, 정체 모돈은 1칸 — 예전엔 82 가 이 함수를 덮어써서 바꿨음(2026-12-01 이리로 옮김)
-    NAVB = { key, v: buildTodos().reduce((s, x) => s + bLeft(x), 0) + (stalls().length ? 1 : 0) };
+    NAVB = { key, v: memo("todos", buildTodos).reduce((s, x) => s + bLeft(x), 0) + (stalls().length ? 1 : 0) }; // 할 일 계산은 한 화면에 한 번(배치도 bmIssues 와 나눠 씀)
     return NAVB.v;
   }
   if (k === "close" || k === "more") return missCount(TODAY) + missCount(addDays(TODAY, -1));
@@ -3080,6 +3080,7 @@ function moveSow(id, to) {
   if (!s || s.loc === to) return;
   addRecord("이동", TODAY, { sow: id, from: s.loc, to });
   s.loc = to;
+  delete s.stall; // 칸 번호는 돈사마다 따로 — 옮긴 돈사에서 다시 고름(배치도 옮기기는 바로 새 칸을 넣음)
   save();
   toast(`${id}번 모돈 ${to}로 이동 기록`);
 }
@@ -3254,7 +3255,9 @@ function doSave(force) {
           ids.push(r.id);
           ui.undoLoc = ui.undoLoc || {};
           ui.undoLoc[s] = sw.loc;
+          (ui.undoStall = ui.undoStall || {})[s] = sw.stall;
           sw.loc = d._loc;
+          delete sw.stall; // 이유 → 교배사 등: 전 돈사 칸 번호를 들고 가면 새 돈사의 같은 번호 칸에 두 마리로 보임
         }
       });
     if (d._loc && d._loc !== "그대로") msg += ` · ${t("모돈")} → ${t(d._loc)}`;
@@ -4235,8 +4238,8 @@ function undoToast(m, ids) {
   const now = Date.now(),
     busy = now - lastSaveAt < 15000;
   lastSaveAt = now;
-  ui.undo = { ids, loc: ui.undoLoc || {} };
-  ui.undoLoc = null;
+  ui.undo = { ids, loc: ui.undoLoc || {}, stall: ui.undoStall || {} };
+  ui.undoLoc = ui.undoStall = null;
   const msg = busy ? String(m).split(/ · |\. /)[0] : m;
   $("#toastRoot").innerHTML =
     `<div class="toast undo ${busy ? "short" : ""}" role="status"><span>${esc(msg)}</span><button type="button" data-a="undo">${t("되돌리기")}</button></div>`;
@@ -4259,6 +4262,7 @@ Object.assign(A, {
     Object.entries(U.loc).forEach(([s, l]) => {
       const sw = state.sows.find(x => x.id === s);
       if (sw) sw.loc = l;
+      if (sw && U.stall && U.stall[s] != null) sw.stall = U.stall[s];
     });
     ui.undo = null;
     save();
@@ -5438,7 +5442,8 @@ function shiftY(s, n) {
   if (s.slice(5) === "02-29") r = `${y}-02-28`;
   return r;
 }
-function metrics(from, to) {
+// lite = 모돈 수(avgSows, 무거움)가 필요 없는 곳(사료 계획의 복당 실산 avgLive)에서 psy·msy 를 빼고 빠르게 (밤 점검 2026-12-18)
+function metrics(from, to, lite) {
   const inP = r => r.workDate >= from && r.workDate <= to,
     R = t => recsOf(t).filter(inP); // 종류별 묶음(10 recsOf, 순서 그대로) — 기록 전체를 종류마다 다시 훑지 않게
   const days = diff(from, to) + 1,
@@ -5463,7 +5468,7 @@ function metrics(from, to) {
     return f ? f.data.live : null;
   };
   const pairs = wn.map(w => [w.data.n, liveOf(w)]).filter(p => p[1]);
-  const sows = avgSows(from, to) || activeSows().filter(s => !statusOf(s).gilt).length || 1;
+  const sows = lite ? 0 : avgSows(from, to) || activeSows().filter(s => !statusOf(s).gilt).length || 1;
   const shipN = ship.reduce((s, r) => s + r.data.n, 0);
   return {
     days,
@@ -5474,8 +5479,8 @@ function metrics(from, to) {
     live: avg(far, r => r.data.live),
     wean: avg(wn, r => r.data.n),
     surv: pairs.length ? (pairs.reduce((s, p) => s + p[0], 0) / pairs.reduce((s, p) => s + p[1], 0)) * 100 : null,
-    psy: ((wn.reduce((s, r) => s + r.data.n, 0) / sows) * 365) / days,
-    msy: ((shipN / sows) * 365) / days,
+    psy: lite ? null : ((wn.reduce((s, r) => s + r.data.n, 0) / sows) * 365) / days,
+    msy: lite ? null : ((shipN / sows) * 365) / days,
     dead: dead.reduce((s, r) => s + r.data.n, 0),
     ship: shipN,
     shipKg: shipN ? ship.reduce((s, r) => s + r.data.n * r.data.kg, 0) / shipN : null,
@@ -5541,16 +5546,16 @@ function rangeMetrics(f, to) {
   }
   return r;
 }
-function rangeMetricsRaw(from, to) {
+function rangeMetricsRaw(from, to, lite) {
   if (to > TODAY) to = TODAY;
   if (from > to) return null;
   const S0 = state.startDate;
   if (S0 && from < S0 && to >= S0) {
-    const a = metrics(S0, to),
-      b = rangeMetrics(from, addDays(S0, -1));
+    const a = metrics(S0, to, lite),
+      b = lite ? rangeMetricsRaw(from, addDays(S0, -1), true) : rangeMetrics(from, addDays(S0, -1));
     return mergeM(a, b && b.src === "man" ? b : null);
   }
-  if (hasRec(from, to)) return metrics(from, to);
+  if (hasRec(from, to)) return metrics(from, to, lite);
   const ms = [];
   let y = +from.slice(0, 4),
     m = +from.slice(5, 7);
@@ -7331,7 +7336,7 @@ function sowNeed(a, day, I) {
   return [C.flush, gestBinFeed(0)];
 }
 function avgLive() {
-  const m = rangeMetrics(addDays(TODAY, -180), TODAY);
+  const m = rangeMetricsRaw(addDays(TODAY, -180), TODAY, true); // 복당 실산만 — 모돈 수·NPD 계산은 건너뜀(앱 켤 때 할 일 숫자가 무거웠던 것)
   return m && okv(m.live) ? m.live : 11;
 }
 // 날짜별 사료 종류별 필요량 {feed:kg}
@@ -11393,6 +11398,24 @@ Object.assign(TR, {
   "입고 기록": ["Ghi nhập", "आपूर्ति रेकर्ड", "កត់ការទទួល", "บันทึกรับเข้า"],
   "주문 권장 보기": ["Xem đề xuất đặt", "अर्डर सिफारिस", "មើលការណែនាំ", "ดูคำแนะนำการสั่ง"],
   "사료 잔량 점검 마감": ["Hạn kiểm cám", "दाना जाँच समय", "ម៉ោងពិនិត្យចំណី", "เวลาปิดตรวจอาหาร"],
+  "서버에 연결하기 전 이 휴대폰에 있던 기록·모돈": [
+    "Ghi chép · nái có trên máy này trước khi kết nối máy chủ:",
+    "सर्भर जोड्नु अघि यो फोनमा भएका रेकर्ड · माउ",
+    "កំណត់ត្រា · មេជ្រូក នៅលើទូរសព្ទនេះ មុនភ្ជាប់ម៉ាស៊ីនមេ",
+    "บันทึก · แม่สุกร ในเครื่องนี้ก่อนเชื่อมเซิร์ฟเวอร์"
+  ],
+  "건을 따로 보관했습니다. 대표에게 알리세요.": [
+    "mục đã được giữ riêng. Hãy báo chủ trại.",
+    "वटा छुट्टै राखियो। मालिकलाई भन्नुहोस्।",
+    "ត្រូវបានរក្សាទុកដាច់ដោយឡែក។ សូមប្រាប់ម្ចាស់កសិដ្ឋាន។",
+    "รายการ เก็บแยกไว้แล้ว แจ้งเจ้าของฟาร์ม"
+  ],
+  "⚠ 이 휴대폰에 있던 기록을 따로 보관하지 못했습니다(저장 공간 부족). 대표에게 알리세요.": [
+    "⚠ Không giữ được ghi chép trên máy này (hết bộ nhớ). Hãy báo chủ trại.",
+    "⚠ यो फोनका रेकर्ड छुट्टै राख्न सकिएन (ठाउँ कम)। मालिकलाई भन्नुहोस्।",
+    "⚠ មិនអាចរក្សាទុកកំណត់ត្រាលើទូរសព្ទនេះបាន (អង្គចងចាំពេញ)។ សូមប្រាប់ម្ចាស់កសិដ្ឋាន។",
+    "⚠ เก็บบันทึกในเครื่องนี้ไม่ได้ (พื้นที่เต็ม) แจ้งเจ้าของฟาร์ม"
+  ],
   "입고 뒤 빈 재고가 빈 용량을 넘습니다. 숫자를 확인해 주세요.": [
     "Sau khi nhập, cám vượt sức chứa silo. Kiểm tra lại số.",
     "आपूर्ति पछि बिनको क्षमताभन्दा बढी हुन्छ। संख्या जाँच्नुहोस्।",
@@ -12604,8 +12627,8 @@ function itemShort(it) {
                               : it.order
                                 ? `${t("정액 주문 (내일 교배 예정)").split(" (")[0]} ${it.order.order}`
                                 : it.day
-                                  ? it.day.barn
-                                  : it.r.data.barn;
+                                  ? t(it.day.barn)
+                                  : t(it.r.data.barn); // 돈사 이름은 작업자 언어로 (밤 점검 2026-12-16)
   return it.s && reguMateSows().has(it.s.id) ? x + "(" + t("레규") + ")" : x;
 } // (레규) = 정시 교배 그룹 모돈(84)
 function todoBtn(x) {
@@ -12697,7 +12720,7 @@ function openTodo(k) {
       if (it.t)
         return `<div class="sow ${log ? "done" : ""}"><div class="sow-top"><b>${esc(it.t.title)}</b><span class="dd" style="color:${it.sev === "bad" ? "var(--red)" : "var(--muted)"}">${it.label}</span></div><div class="chipwrap">${it.t.acts.map(a => `<span class="chip wrap" style="padding:4px 10px;font-size:12.5px">${esc(t(a))}</span>`).join("")}</div>${it.t.memo ? `<div class="sow-meta">${esc(it.t.memo)}</div>` : ""}${ck}</div>`;
       if (!it.s)
-        return `<div class="sow ${log ? "done" : ""}"><div class="sow-top"><b>${esc(it.r.data.barn)}</b><span class="dd">D−${it.d}</span></div><div class="sow-meta">${esc(it.r.data.name)} · ~${kDate(it.r.data.withdraw)}</div>${ck}</div>`;
+        return `<div class="sow ${log ? "done" : ""}"><div class="sow-top"><b>${esc(t(it.r.data.barn))}</b><span class="dd">D−${it.d}</span></div><div class="sow-meta">${esc(it.r.data.name)} · ~${kDate(it.r.data.withdraw)}</div>${ck}</div>`;
       let acts = "";
       if (x.act === "check")
         acts = `<div class="acts"><button class="act pri" type="button" data-a="chk" data-v="임신" data-sow="${it.s.id}">${t("임신")}</button><button class="act warn" type="button" data-a="chk" data-v="재발" data-sow="${it.s.id}">${t("재발")}</button><button class="act bad" type="button" data-a="chk" data-v="공태" data-sow="${it.s.id}">${t("공태")}</button></div>`;
@@ -16565,7 +16588,7 @@ function bmIssues() {
   const m = {},
     C = bmCfg();
   try {
-    buildTodos().forEach(g => {
+    memo("todos", buildTodos).forEach(g => {
       const d = BM_ISS.find(x => x[0] === g.k);
       if (!d || !C.iss[g.k]) return;
       g.items.forEach(it => {
@@ -18118,7 +18141,9 @@ SY.ph = SY.ph || {};
 // 시험용 앱은 실제 서버에 붙지 않음: 전에 붙어 있던 휴대폰은 끊고, 아직 못 보낸 예시 기록도 버림(실제 시트에 섞이지 않게)
 const SY_REAL =
   "https://script.google.com/macros/s/AKfycbwUKfh-wktSt7jGSdZzTUsVqWKtyotbpZetw3THeBdFOTtzc2OuKCe6eCPugxNUSRL-og/exec";
-if (ENV !== "prod" && SY.url === SY_REAL) {
+// 같은 주소의 다른 모양(끝 /, ?·# 뒤, 앞뒤 빈칸)도 실제 서버로 봄 — 시험용 앱의 예시 기록이 실제 시트에 섞이지 않게
+const syIsReal = u => !!u && String(u).trim().split(/[?#]/)[0].replace(/\/+$/, "") === SY_REAL;
+if (ENV !== "prod" && syIsReal(SY.url)) {
   SY = { snap: { rec: {}, sow: {}, key: {} }, out: {}, ph: {} };
   try {
     localStorage.setItem(SYNC_KEY, JSON.stringify(SY));
@@ -18488,6 +18513,19 @@ async function syPull1(full) {
     SY.genSeen = true;
     if (SY.replace) {
       SY.replace = false;
+      // 서버 것으로 바꾸기 전에 이 휴대폰에 있던 기록·모돈을 따로 한 벌 보관(자동 연결·초대 링크로 서버 없이 쓰던 휴대폰이 붙을 때 말없이 사라지던 것 · 밤 점검 2026-12-18)
+      const R0 = (state.records || []).filter(r => !r._old),
+        S0 = state.sows || [];
+      if (R0.length || S0.length)
+        try {
+          localStorage.setItem(
+            KEY + "-beforejoin",
+            JSON.stringify({ at: new Date().toISOString(), records: R0, sows: S0 })
+          );
+          ui.keptJoin = R0.length + S0.length;
+        } catch (e) {
+          ui.keptJoin = -1;
+        }
       state.records = [];
       state.sows = [];
       SY.snap = { rec: {}, sow: {}, key: {} };
@@ -18581,6 +18619,14 @@ async function syPull1(full) {
     save();
     SYNC_MUTE = false;
     if (!document.querySelector(".sheet") && !(ui.in && tab === "input")) render();
+  }
+  if (ui.keptJoin) {
+    toast(
+      ui.keptJoin > 0
+        ? `${t("서버에 연결하기 전 이 휴대폰에 있던 기록·모돈")} ${ui.keptJoin}${t("건을 따로 보관했습니다. 대표에게 알리세요.")}`
+        : t("⚠ 이 휴대폰에 있던 기록을 따로 보관하지 못했습니다(저장 공간 부족). 대표에게 알리세요.")
+    );
+    ui.keptJoin = 0;
   }
   return changed;
 }
@@ -18706,7 +18752,7 @@ Object.assign(A, {
       render();
       return;
     }
-    if (ENV !== "prod" && u === SY_REAL) {
+    if (ENV !== "prod" && syIsReal(u)) {
       ui.syMsg = { t: t("이 주소는 실제 농장 서버입니다. 시험용 앱은 연결하지 않습니다."), bad: 1 };
       render();
       return;
@@ -18906,12 +18952,13 @@ function syInviteRun() {
     !u ||
     !/^(https:\/\/script\.google\.com\/|http:\/\/localhost:)/.test(u) ||
     (SY.url === u && SY.token) ||
-    (ENV !== "prod" && u === SY_REAL)
+    (ENV !== "prod" && syIsReal(u))
   )
     return;
   SY.url = u;
   sySave();
-  A.syJoin(null, true);
+  // 이 휴대폰에 이미 기록이 있으면(서버 없이 쓰던 휴대폰) 묻고 연결 — 처음 받기는 이 휴대폰 기록을 서버 것으로 바꿈
+  A.syJoin(null, !(state.records.some(r => !r._old) || state.sows.length));
 }
 AFTER_RENDER.push(() => {
   if (!syInvDone) {
@@ -19129,15 +19176,22 @@ function alarmTestBox() {
 }
 // ---- 데이터 상태 감시(저사양 기기): 기록 수 · 이 휴대폰 저장 용량(브라우저 한도 약 5MB) · 화면 그리기 시간 → 대표 설정에 표시, 주의면 하루 한 번 알림 ----
 function health() {
-  let kb = 0;
+  let kb = 0,
+    okb = 0;
   try {
-    // 이 앱이 쓰는 저장 공간 전체(기록 + 동기화 보낼 목록·스냅숏 farm-sync 등)
-    let c = 0;
+    // 저장 공간 한도(약 5MB)는 주소(yeemee4.github.io)마다 하나 → 본서버·시험용·초기 등록 앱이 함께 씀.
+    // 전체를 세고, 그중 다른 앱(시험용 farm-test-* 등) 몫을 따로 보여 줌 (밤 점검 2026-12-17)
+    const other = k => /^farm-(test-|demo-|proto-|sync)/.test(k) && !k.startsWith(KEY) && !k.startsWith(SYNC_KEY);
+    let c = 0,
+      o = 0;
     for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i);
-      c += k.length + (localStorage.getItem(k) || "").length;
+      const k = localStorage.key(i),
+        n = k.length + (localStorage.getItem(k) || "").length;
+      c += n;
+      if (other(k)) o += n;
     }
     kb = Math.round((c * 2) / 1024);
+    okb = Math.round((o * 2) / 1024);
   } catch (e) {} // 브라우저는 글자당 2바이트로 셈
   const ms = RT.length ? Math.round(RT.slice().sort((a, b) => a - b)[Math.floor(RT.length / 2)]) : 0,
     n = state.records.length;
@@ -19146,15 +19200,15 @@ function health() {
     ms > 700 && t("화면이 느려졌습니다"),
     n > 15000 && t("기록이 많습니다")
   ].filter(Boolean);
-  return { n, kb, ms, warn };
+  return { n, kb, okb, ms, warn };
 }
 function healthBox() {
   const H = health(),
     c = H.warn.length ? "var(--red)" : "var(--good)";
   return `<div class="sec-t">${t("데이터 상태")}</div><div class="panel"><div class="setrow"><span>${t("기록")}</span><b>${H.n.toLocaleString()}${t("건")}</b></div>
-  <div class="setrow"><span>${t("이 휴대폰 저장 용량")}</span><b>${(H.kb / 1024).toFixed(1)}MB / ${t("약")} 5MB</b></div>
+  <div class="setrow"><span>${t("이 휴대폰 저장 용량")}</span><b>${(H.kb / 1024).toFixed(1)}MB / ${t("약")} 5MB</b></div>${H.okb > 100 ? `<div class="setrow"><span><small class="sow-meta">${t("그중 같은 주소의 다른 앱(시험용 등)")}</small></span><b>${(H.okb / 1024).toFixed(1)}MB</b></div>` : ""}
   <div class="setrow"><span>${t("화면 그리기")}</span><b>${H.ms}ms</b></div>
-  <p class="sow-meta" style="color:${c}">${H.warn.length ? "⚠ " + H.warn.join(" · ") + " — " + t("오래된 기록 보관함을 검토할 때입니다") : t("정상입니다")}</p></div>`;
+  <p class="sow-meta" style="color:${c}">${H.warn.length ? "⚠ " + H.warn.join(" · ") + " — " + (H.okb > H.kb / 3 ? t("다른 앱(시험용 등)의 기록이 공간을 많이 씁니다. 이 휴대폰에서 그 앱을 열어 기록을 비우세요") : t("오래된 기록 보관함을 검토할 때입니다")) : t("정상입니다")}</p></div>`;
 }
 setTimeout(() => {
   try {

@@ -192,8 +192,8 @@ function itemShort(it) {
                               : it.order
                                 ? `${t("정액 주문 (내일 교배 예정)").split(" (")[0]} ${it.order.order}`
                                 : it.day
-                                  ? it.day.barn
-                                  : it.r.data.barn;
+                                  ? t(it.day.barn)
+                                  : t(it.r.data.barn); // 돈사 이름은 작업자 언어로 (밤 점검 2026-12-16)
   return it.s && reguMateSows().has(it.s.id) ? x + "(" + t("레규") + ")" : x;
 } // (레규) = 정시 교배 그룹 모돈(84)
 function todoBtn(x) {
@@ -285,7 +285,7 @@ function openTodo(k) {
       if (it.t)
         return `<div class="sow ${log ? "done" : ""}"><div class="sow-top"><b>${esc(it.t.title)}</b><span class="dd" style="color:${it.sev === "bad" ? "var(--red)" : "var(--muted)"}">${it.label}</span></div><div class="chipwrap">${it.t.acts.map(a => `<span class="chip wrap" style="padding:4px 10px;font-size:12.5px">${esc(t(a))}</span>`).join("")}</div>${it.t.memo ? `<div class="sow-meta">${esc(it.t.memo)}</div>` : ""}${ck}</div>`;
       if (!it.s)
-        return `<div class="sow ${log ? "done" : ""}"><div class="sow-top"><b>${esc(it.r.data.barn)}</b><span class="dd">D−${it.d}</span></div><div class="sow-meta">${esc(it.r.data.name)} · ~${kDate(it.r.data.withdraw)}</div>${ck}</div>`;
+        return `<div class="sow ${log ? "done" : ""}"><div class="sow-top"><b>${esc(t(it.r.data.barn))}</b><span class="dd">D−${it.d}</span></div><div class="sow-meta">${esc(it.r.data.name)} · ~${kDate(it.r.data.withdraw)}</div>${ck}</div>`;
       let acts = "";
       if (x.act === "check")
         acts = `<div class="acts"><button class="act pri" type="button" data-a="chk" data-v="임신" data-sow="${it.s.id}">${t("임신")}</button><button class="act warn" type="button" data-a="chk" data-v="재발" data-sow="${it.s.id}">${t("재발")}</button><button class="act bad" type="button" data-a="chk" data-v="공태" data-sow="${it.s.id}">${t("공태")}</button></div>`;
