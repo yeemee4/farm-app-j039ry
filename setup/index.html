@@ -1216,7 +1216,7 @@ const ICON_POLY={"BCS": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0
 const BUILD_TAGS=true;
 const MODE="setup";
 const ENV="prod";
-const BUILD_AT="12-19 14:47";
+const BUILD_AT="12-19 21:09";
 /* ================= 농장 설정 (비담농장) =================
    농장마다 다른 값은 모두 여기. 피드백으로 바뀌는 값은 이 파일만 고친다. */
 const APP_VER = "v1.0";
@@ -1341,10 +1341,11 @@ FARM.items = [
 // 사료. ★ 확인 필요: 빈별 사료·용량, 포대 무게, 1호 쓰는 시기, 하루 급여량
 FARM.feed = {
   // 빈: spec = 규격 톤수(펠렛 0.65 기준 판매 규격), dens = 사료 비중 t/m³ (가루사료 0.55, 입고 때 자동 보정). 실제 용량 = 부피 × 비중
+  // full = 현장에서 확인한 가루사료 실제 가득 톤(있으면 규격 대신 이 값으로 빈 높이를 맞춤 · 대표 2026-12-19: 임신·포유·젖먹이 6.5t)
   bins: [
-    { name: "임신사 빈", feed: "임신모돈", spec: 5 },
-    { name: "분만사 빈", feed: "포유모돈", spec: 5 },
-    { name: "자돈사 빈", feed: "젖먹이", spec: 5 },
+    { name: "임신사 빈", feed: "임신모돈", spec: 5, full: 6.5 },
+    { name: "분만사 빈", feed: "포유모돈", spec: 5, full: 6.5 },
+    { name: "자돈사 빈", feed: "젖먹이", spec: 5, full: 6.5 },
     { name: "비육사 빈", feed: "육성", spec: 10 }
   ],
   dens: 0.55,
@@ -7869,7 +7870,7 @@ Object.assign(A, {
 });
 /* ===== 사료 빈: 규격 → 치수 → 기울어진 사료 면 부피 → kg · 양쪽 게이지 기록 · 비중 자동 보정 =====
    비담 빈 비율: 지붕 반구(높이 0.5x) · 원통 · 깔때기 높이 x = 지름 · 배출구 30cm.
-   규격 톤 = 지붕까지 가득 × 펠렛 0.65t/m³. 지름은 규격표, 원통 높이는 규격 톤에 맞춰 계산.
+   규격 톤 = 지붕까지 가득 × 펠렛 0.65t/m³. 지름은 규격표, 원통 높이는 규격 톤에 맞춰 계산(FARM 빈에 full = 실제 가루 가득 톤이 있으면 그 값에 맞춤).
    게이지 높이 0 = 배출구, 1 = 지붕 꼭대기. 사료 면은 왼쪽·오른쪽 높이를 잇는 기울어진 평면.
    손잡이: localStorage farm-binknob = both(양쪽 손잡이, 기본) | direct(빈 직접 끌기: 왼쪽 절반·오른쪽 절반) */
 const BIN_SPECS = { 3: 1.8, 4: 1.8, 5: 1.8, 6: 2.3, 8: 2.3, 10: 2.3, 12: 2.3 }; // 톤 → 지름(m)
@@ -7877,7 +7878,7 @@ const BIN_R0 = 0.15,
   BIN_RATED = 0.65;
 function binCfg(b) {
   const o = (state.binCfg || {})[b.name] || {};
-  return { spec: o.spec || b.spec, dens: o.dens || null };
+  return { spec: o.spec || b.spec, dens: o.dens || null, full: o.spec ? null : b.full || null };
 }
 function binGeo(b) {
   const c = binCfg(b),
@@ -7886,7 +7887,8 @@ function binGeo(b) {
     hc = D,
     Vc = ((Math.PI * hc) / 3) * (R * R + R * BIN_R0 + BIN_R0 * BIN_R0),
     Vd = (2 / 3) * Math.PI * R ** 3,
-    hy = Math.max(0.3, (c.spec / BIN_RATED - Vc - Vd) / (Math.PI * R * R));
+    V = c.full ? c.full / (FARM.feed.dens || 0.55) : c.spec / BIN_RATED, // 실제 가득 톤을 알면 그 부피
+    hy = Math.max(0.3, (V - Vc - Vd) / (Math.PI * R * R));
   return { D, R, hc, hy, dome: R, H: hc + hy + R, roof: R };
 }
 // 입체 격자 (빈 규격별로 한 번만)
@@ -8085,7 +8087,7 @@ function vFeedBins() {
         f = x.kg == null ? 0 : Math.min(1, x.kg / cap),
         [lL, lR] = binLevels(b, Math.min(x.kg || 0, cap)),
         P = binPx(b);
-      return `<button type="button" class="bin" data-a="binOpen" data-v="${i}"><svg viewBox="0 ${P.B - 238} 120 242" aria-hidden="true">${binSvg(b, "m" + i, lL, lR, binCol(x.days))}</svg><b>${esc(b.name)}</b><small>${esc(b.feed)} · ${binCfg(b).spec}t</small><span>${x.kg == null ? t("기록 필요") : `${(x.kg / 1000).toFixed(1)}t <small>${Math.round(f * 100)}%</small>`}</span><em style="color:${binCol(x.days)}">${x.days == null ? "—" : x.days + t("일분")}</em></button>`;
+      return `<button type="button" class="bin" data-a="binOpen" data-v="${i}"><svg viewBox="0 ${P.B - 238} 120 242" aria-hidden="true">${binSvg(b, "m" + i, lL, lR, binCol(x.days))}</svg><b>${esc(b.name)}</b><small>${esc(b.feed)} · ${binCfg(b).full || binCfg(b).spec}t</small><span>${x.kg == null ? t("기록 필요") : `${(x.kg / 1000).toFixed(1)}t <small>${Math.round(f * 100)}%</small>`}</span><em style="color:${binCol(x.days)}">${x.days == null ? "—" : x.days + t("일분")}</em></button>`;
     })
     .join("")}</div>`;
 }
