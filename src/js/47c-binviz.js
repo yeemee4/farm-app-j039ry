@@ -1,6 +1,6 @@
 /* ===== 사료 빈: 규격 → 치수 → 기울어진 사료 면 부피 → kg · 양쪽 게이지 기록 · 비중 자동 보정 =====
    비담 빈 비율: 지붕 반구(높이 0.5x) · 원통 · 깔때기 높이 x = 지름 · 배출구 30cm.
-   규격 톤 = 지붕까지 가득 × 펠렛 0.65t/m³. 지름은 규격표, 원통 높이는 규격 톤에 맞춰 계산.
+   규격 톤 = 지붕까지 가득 × 펠렛 0.65t/m³. 지름은 규격표, 원통 높이는 규격 톤에 맞춰 계산(FARM 빈에 full = 실제 가루 가득 톤이 있으면 그 값에 맞춤).
    게이지 높이 0 = 배출구, 1 = 지붕 꼭대기. 사료 면은 왼쪽·오른쪽 높이를 잇는 기울어진 평면.
    손잡이: localStorage farm-binknob = both(양쪽 손잡이, 기본) | direct(빈 직접 끌기: 왼쪽 절반·오른쪽 절반) */
 const BIN_SPECS = { 3: 1.8, 4: 1.8, 5: 1.8, 6: 2.3, 8: 2.3, 10: 2.3, 12: 2.3 }; // 톤 → 지름(m)
@@ -8,7 +8,7 @@ const BIN_R0 = 0.15,
   BIN_RATED = 0.65;
 function binCfg(b) {
   const o = (state.binCfg || {})[b.name] || {};
-  return { spec: o.spec || b.spec, dens: o.dens || null };
+  return { spec: o.spec || b.spec, dens: o.dens || null, full: o.spec ? null : b.full || null };
 }
 function binGeo(b) {
   const c = binCfg(b),
@@ -17,7 +17,8 @@ function binGeo(b) {
     hc = D,
     Vc = ((Math.PI * hc) / 3) * (R * R + R * BIN_R0 + BIN_R0 * BIN_R0),
     Vd = (2 / 3) * Math.PI * R ** 3,
-    hy = Math.max(0.3, (c.spec / BIN_RATED - Vc - Vd) / (Math.PI * R * R));
+    V = c.full ? c.full / (FARM.feed.dens || 0.55) : c.spec / BIN_RATED, // 실제 가득 톤을 알면 그 부피
+    hy = Math.max(0.3, (V - Vc - Vd) / (Math.PI * R * R));
   return { D, R, hc, hy, dome: R, H: hc + hy + R, roof: R };
 }
 // 입체 격자 (빈 규격별로 한 번만)
@@ -216,7 +217,7 @@ function vFeedBins() {
         f = x.kg == null ? 0 : Math.min(1, x.kg / cap),
         [lL, lR] = binLevels(b, Math.min(x.kg || 0, cap)),
         P = binPx(b);
-      return `<button type="button" class="bin" data-a="binOpen" data-v="${i}"><svg viewBox="0 ${P.B - 238} 120 242" aria-hidden="true">${binSvg(b, "m" + i, lL, lR, binCol(x.days))}</svg><b>${esc(b.name)}</b><small>${esc(b.feed)} · ${binCfg(b).spec}t</small><span>${x.kg == null ? t("기록 필요") : `${(x.kg / 1000).toFixed(1)}t <small>${Math.round(f * 100)}%</small>`}</span><em style="color:${binCol(x.days)}">${x.days == null ? "—" : x.days + t("일분")}</em></button>`;
+      return `<button type="button" class="bin" data-a="binOpen" data-v="${i}"><svg viewBox="0 ${P.B - 238} 120 242" aria-hidden="true">${binSvg(b, "m" + i, lL, lR, binCol(x.days))}</svg><b>${esc(b.name)}</b><small>${esc(b.feed)} · ${binCfg(b).full || binCfg(b).spec}t</small><span>${x.kg == null ? t("기록 필요") : `${(x.kg / 1000).toFixed(1)}t <small>${Math.round(f * 100)}%</small>`}</span><em style="color:${binCol(x.days)}">${x.days == null ? "—" : x.days + t("일분")}</em></button>`;
     })
     .join("")}</div>`;
 }
