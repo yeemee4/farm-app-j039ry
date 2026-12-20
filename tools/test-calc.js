@@ -270,7 +270,7 @@ t("임신돈 급여: 단계·BCS·1산·온도·최대", () => {
 // ---------- 8. 사료 빈 부피 (47c · 5t 규격 = 지름 1.8m · 깔때기 높이 1.8m · 반구 지붕) ----------
 // 깔때기 = π×1.8/3×(0.81+0.135+0.0225) = 1.824㎥ · 가득 = 5t ÷ 0.65 = 7.692㎥(격자 근사 ±1%) · 왼쪽·오른쪽 바꿔도 같음 · 원통 안 기울기 = 평균 높이
 t("사료 빈 부피: 깔때기·가득·대칭·기울기·kg 왕복", () => {
-  const b = { ...FARM.feed.bins[0] }; state.binCfg = { [b.name]: { spec: 5 } };
+  const b = { ...FARM.feed.bins[0], name: "시험 빈", full: null }; state.binCfg = {}; // 규격 5t 그대로(실제 가득 full 없이)
   const g = binGeo(b), r = x => Math.round(x * 100) / 100;
   return [r(binVol(b, g.hc / g.H)), Math.abs(binVmax(b) - 7.692) / 7.692 < 0.01, r(binVol(b, 0.5, 0.7)) === r(binVol(b, 0.7, 0.5)), r(binVol(b, 0.5, 0.7)) === r(binVol(b, 0.6)), Math.round(binVol(b, binLevelOfKg(b, 2000)) * binDens(b) * 1000)];
 }, [1.82, true, true, true, 2000]);
@@ -321,6 +321,26 @@ t("사료 학습: 가중 비율 1.2547 · 2번이면 없음 · 0.5~2 사이", ()
   const O = (...a) => a.map(x => ({ act: x, pred: 100 }));
   return [Math.round(fitFactor(O(100, 120, 150)) * 10000) / 10000, fitFactor(O(100, 120)), fitFactor(O(300, 300, 300)), fitFactor(O(10, 10, 10))];
 }, [1.2547, null, 2, 0.5]);
+
+// ---------- 14. 벌크: 실제 가득 6.5t 빈(05 FARM full, 2026-12-19) — 14일분이 더 크면 빈 용량까지 ----------
+// 하루 500 · 지금 1,000 → 화 아침 500 ≥ 250 OK, 수 아침 0 → 월(11/2) 주문·화 도착 · min(6500, 14×500=7000) − 500 = 6,000 → 6t(최소 6t 충족)
+t("벌크: 6.5t 빈은 14일분이 넘으면 빈 용량까지(6,000kg)", () => {
+  const T0 = bulkTrucks([P("A", 6500, 500, 1000)])[0];
+  return [T0.order, T0.arrive, T0.items[0].q, T0.under];
+}, ["2026-11-02", "2026-11-03", 6000, false]);
+// 실제 설정 빈 용량: 임신·포유·젖먹이 6,500kg · 비육사 8,450kg
+t("빈 용량: 임신·포유·젖먹이 6.5t · 비육사 규격 그대로", () => { state.binCfg = {}; return FARM.feed.bins.map(b => b.cap); }, [6500, 6500, 6500, 8450]);
+// 설정에서 같은 규격(5톤)을 눌러 저장해 둔 휴대폰도 6.5t · 다른 규격(6톤)을 고르면 그 규격
+t("빈 용량: 같은 규격 저장해도 실제 가득 6.5t · 다른 규격은 규격대로", () => {
+  const b = FARM.feed.bins[0];
+  state.binCfg = { [b.name]: { spec: 5 } }; const a = b.cap;
+  state.binCfg = { [b.name]: { spec: 6 } }; const c = b.cap;
+  state.binCfg = {};
+  return [a, c];
+}, [6500, 5050]);
+
+// ---------- 15. 구간별 급여 판정 경계 (47f: −20% 이하 부족 · −10% 이하 부족 주의 · +15% 이상 과다 · 그 사이 적정) ----------
+t("급여 판정: 80% 부족 · 90% 부족 주의 · 115% 과다 (경계 포함)", () => [0.79, 0.8, 0.85, 0.9, 0.95, 1.14, 1.15].map(r => devJudge(r)[1]), ["부족", "부족", "부족 주의", "부족 주의", "적정", "적정", "과다"]);
 
 (async () => {
   const b = await chromium.launch(), ctx = await b.newContext({ timezoneId: "Asia/Seoul", locale: "ko-KR" }), p = await ctx.newPage();

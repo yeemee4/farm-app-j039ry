@@ -1216,7 +1216,7 @@ const ICON_POLY={"BCS": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0
 const BUILD_TAGS=true;
 const MODE="setup";
 const ENV="test";
-const BUILD_AT="12-20 10:31";
+const BUILD_AT="12-21 03:42";
 /* ================= 농장 설정 (비담농장) =================
    농장마다 다른 값은 모두 여기. 피드백으로 바뀌는 값은 이 파일만 고친다. */
 const APP_VER = "v1.0";
@@ -7878,7 +7878,8 @@ const BIN_R0 = 0.15,
   BIN_RATED = 0.65;
 function binCfg(b) {
   const o = (state.binCfg || {})[b.name] || {};
-  return { spec: o.spec || b.spec, dens: o.dens || null, full: o.spec ? null : b.full || null };
+  // 설정에서 같은 규격(5톤)을 눌러 저장해 둔 빈도 실제 가득(full)을 씀 — 다른 규격을 고른 때만 규격으로 (밤 점검 2026-12-21: 예전에 5톤을 눌러 둔 휴대폰은 6.5t 가 안 먹고 4.2t 로 남았음)
+  return { spec: o.spec || b.spec, dens: o.dens || null, full: o.spec && o.spec !== b.spec ? null : b.full || null };
 }
 function binGeo(b) {
   const c = binCfg(b),
@@ -8586,7 +8587,7 @@ function devWin(f, a, b) {
   return days >= 3 && pred > 0 ? { act, pred, r: act / pred, days } : null;
 }
 function devJudge(r) {
-  const d = r - 1;
+  const d = Math.round((r - 1) * 1e6) / 1e6; // 0.8 − 1 = −0.19999… 같은 소수 오차로 경계(−20%·−10%·+15%)가 한 칸 밀리던 것 (밤 점검 2026-12-21)
   return d <= DEV_T.bad
     ? ["bad", "부족"]
     : d <= DEV_T.warn

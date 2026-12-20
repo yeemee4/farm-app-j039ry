@@ -18,7 +18,7 @@ function devWin(f, a, b) {
   return days >= 3 && pred > 0 ? { act, pred, r: act / pred, days } : null;
 }
 function devJudge(r) {
-  const d = r - 1;
+  const d = Math.round((r - 1) * 1e6) / 1e6; // 0.8 − 1 = −0.19999… 같은 소수 오차로 경계(−20%·−10%·+15%)가 한 칸 밀리던 것 (밤 점검 2026-12-21)
   return d <= DEV_T.bad
     ? ["bad", "부족"]
     : d <= DEV_T.warn
