@@ -621,6 +621,7 @@ Object.assign(A, {
     }
     s.breed = ui.pe.breed;
     s.baseParity = ui.pe.bp;
+    if (s.baseParity > 0) delete s.gilt; // 분만한 적 있는 모돈 = 후보돈 아님(후보돈으로 등록한 뒤 산차를 고친 경우)
     if (ui.pe.intro) s.intro = ui.pe.intro;
     s.memo = (ui.pe.memo || "").trim();
     ui.pe = null;
