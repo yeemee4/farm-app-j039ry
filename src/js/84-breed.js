@@ -208,6 +208,7 @@ function vRegu() {
               : `${t("시작 전")}`;
         return `<div class="panel rg-b"><div class="setrow"><span><b>${kDate(b.d.start)} ${t("시작")}</b> · ${b.d.sows.length}${t("두")} · ${b.d.ml}mL · ${b.d.at}</span><span>${b.on ? (b.todayFed ? `<span style="color:var(--good)">✓ ${t("오늘 급여")}</span>` : `<button class="act pri" type="button" data-a="reguFeed" data-v="${b.r.id}">${t("급여 완료")}</button>`) : ""}</span></div>
       <div class="prog-bar"><i style="width:${pct}%"></i></div><div class="sow-meta">${st} · ${t("끝나는 날")} ${kDate(b.end)}${b.miss.length ? ` · <b style="color:var(--red)">${t("빠진 날")} ${b.miss.map(x => kDate(x).replace(/\s*\(.*\)/, "")).join(", ")}</b>` : ""}${b.off ? ` · <b style="color:var(--amber)">${t("시각·양 벗어남")} ${b.off}${t("회")}</b>` : ""}</div>
+      ${b.day <= b.d.days ? `<div class="setrow"><span>${t("매일 급여 시각")}</span><input type="time" value="${esc(b.d.at)}" data-rgat="${b.r.id}" aria-label="${t("매일 급여 시각")}"></div>` : ""}
       <div class="sow-meta">${b.d.sows.join(", ")}</div></div>`;
       }).join("")
     : `<div class="note">${t("진행 중인 동기화 그룹이 없습니다. 후보돈 여러 두를 한 번에 발정 오게 할 때 씁니다.")}</div>`;
@@ -469,6 +470,18 @@ setInterval(() => {
   if (me() && reguBatches().some(x => x.on && !x.todayFed)) render();
 }, 5 * 60e3);
 // 번식 탭: 끝난 동기화 그룹 성적(최근 1년) + 정시 교배 시각 설정(대표)
+// 진행 중인 동기화 그룹의 매일 급여 시각 바꾸기(대표 요청 2026-12-22) — 그 뒤 할 일·늦음 경고·서버 디스코드 알림이 새 시각 기준. 이미 한 급여 기록의 ‘벗어남’ 판정은 그대로
+document.addEventListener("change", e => {
+  const id = e.target.dataset && e.target.dataset.rgat,
+    r = id && state.records.find(x => x.id === id),
+    v = r && e.target.value;
+  if (!v || v === r.data.at) return;
+  r.data.at = v;
+  state.regu = { ...(state.regu || {}), at: v };
+  save();
+  render();
+  toast(`${t("급여 시각")} ${v} ${t("저장했습니다")}`);
+});
 document.addEventListener("change", e => {
   const k = e.target.dataset && e.target.dataset.rgset;
   if (k) {
