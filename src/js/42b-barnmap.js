@@ -178,7 +178,7 @@ function stallLook(s, b) {
     cull,
     kg: g ? g.kg : null,
     ov: g && g.ov,
-    live: st.stage === "포유" ? st.live : null
+    live: st.stage === "포유" ? weanGuess(s.id) : null // 지금 키우는 새끼 = 실산 ± 양자 − 포유 중 폐사(이유 기본값과 같은 수)
   };
   if (lk.c === "heat") lk.ph = `${t("교배 대기")} · ${t("이유")} ${diff(st.since, TODAY)}${t("일")}`;
   else if (lk.c === "mate") {

@@ -322,6 +322,19 @@ t("사료 학습: 가중 비율 1.2547 · 2번이면 없음 · 0.5~2 사이", ()
   return [Math.round(fitFactor(O(100, 120, 150)) * 10000) / 10000, fitFactor(O(100, 120)), fitFactor(O(300, 300, 300)), fitFactor(O(10, 10, 10))];
 }, [1.2547, null, 2, 0.5]);
 
+// ---------- 13. 배치도 분만사 칸 ‘새끼 n두’ = 지금 키우는 수(실산 ± 양자 − 포유 중 폐사) · 이유 기본값과 같음 ----------
+// A 실산 12 → B 에게 2두 양자 → 1두 폐사 = 9 · B 실산 9 + 2 = 11
+t("배치도: 분만사 칸 새끼 수는 양자·폐사 뒤 지금 수", () => {
+  state.sows = [{ id: "A", baseParity: 2, loc: "분만사", stall: "3" }, { id: "B", baseParity: 2, loc: "분만사", stall: "4" }];
+  state.records = [];
+  const a = (ty, d, x) => addRecord(ty, addDays(TODAY, -d), x);
+  a("교배", 125, { sow: "A", round: "1차" }); a("교배", 124, { sow: "B", round: "1차" });
+  a("분만", 10, { sow: "A", live: 12, still: 0, mum: 0 }); a("분만", 10, { sow: "B", live: 9, still: 0, mum: 0 });
+  a("양자", 9, { sow: "A", to: "B", n: 2 }); a("폐사", 5, { barn: "분만사", stage: "포유자돈", n: 1, sow: "A" });
+  MEMO = {}; SIDX = null; ui.bmInfo = null;
+  return state.sows.map(s => [weanGuess(s.id), stallVal(stallLook(s))]);
+}, [[9, "새끼 9두"], [11, "새끼 11두"]]);
+
 (async () => {
   const b = await chromium.launch(), ctx = await b.newContext({ timezoneId: "Asia/Seoul", locale: "ko-KR" }), p = await ctx.newPage();
   let fail = 0;
