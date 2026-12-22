@@ -538,7 +538,9 @@ function suBuild(dry) {
 // 카드 전부 → 기록·모돈 (초기 등록 '기록 만들기' · 모돈 탭 '모돈 추가' 저장(61a)이 함께 씀). 다시 해도 겹치지 않음
 function suApplyAll() {
   const B = suBuild();
-  state.records = state.records.filter(r => !(r.data && r.data.setup)).concat(B.recs);
+  // 카드가 있는 모돈의 초기 등록 기록만 새로 만듦 — 카드가 없는 모돈(다른 휴대폰과 동시에 저장해 카드가 덮인 경우 등)의 기록은 지우지 않음 (밤 점검 2026-12-21)
+  const has = new Set(Object.values(suS().cards).map(c => c.id));
+  state.records = state.records.filter(r => !(r.data && r.data.setup && has.has(r.data.sow))).concat(B.recs);
   B.sows.forEach(n => {
     const s = state.sows.find(x => x.id === n.id),
       v = Object.fromEntries(Object.entries(n).filter(([, x]) => x !== undefined));
