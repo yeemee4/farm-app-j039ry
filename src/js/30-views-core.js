@@ -117,12 +117,12 @@ function keepScroll(fn) {
   if (n) n.scrollTop = y;
   window.scrollTo(0, wy);
 }
-function toggleTodo(t) {
-  const key = t.dataset.tdk;
+function toggleTodo(el) {
+  const key = el.dataset.tdk;
   state.todoLog = state.todoLog || {};
   const m = [...document.querySelectorAll("[data-tdm]")].find(e => e.dataset.tdm === key);
   const memo = (m ? m.value : "").trim();
-  if (t.checked) {
+  if (el.checked) {
     const id = newId(),
       now = new Date().toISOString();
     state.records.push({
@@ -132,15 +132,15 @@ function toggleTodo(t) {
       createdAt: now,
       user: state.user,
       data: {
-        task: t.dataset.tdt,
-        target: t.dataset.tdtarget,
+        task: el.dataset.tdt,
+        target: el.dataset.tdtarget,
         memo,
-        ...(t.dataset.tdsow ? { sow: t.dataset.tdsow } : {})
+        ...(el.dataset.tdsow ? { sow: el.dataset.tdsow } : {})
       }
     });
     state.todoLog[key] = { memo, user: state.user, at: now, rec: id };
     delete ui.memo[key];
-    toast("조치 완료로 기록했습니다");
+    toast(t("조치 완료로 기록했습니다"));
   } else {
     const log = state.todoLog[key];
     if (log) {
@@ -164,7 +164,7 @@ function moveSow(id, to) {
   s.loc = to;
   delete s.stall; // 칸 번호는 돈사마다 따로 — 옮긴 돈사에서 다시 고름(배치도 옮기기는 바로 새 칸을 넣음)
   save();
-  toast(`${id}번 모돈 ${to}로 이동 기록`);
+  toast(tf("{id}번 모돈 {to}로 이동 기록", { id, to: t(to) }));
 }
 function addRecord(type, workDate, data) {
   const rec = { id: newId(), type, workDate, createdAt: new Date().toISOString(), user: state.user, data };
