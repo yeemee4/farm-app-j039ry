@@ -1216,7 +1216,7 @@ const ICON_POLY={"BCS": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0
 const BUILD_TAGS=true;
 const MODE="setup";
 const ENV="test";
-const BUILD_AT="12-20 10:31";
+const BUILD_AT="12-23 03:43";
 /* ================= 농장 설정 (비담농장) =================
    농장마다 다른 값은 모두 여기. 피드백으로 바뀌는 값은 이 파일만 고친다. */
 const APP_VER = "v1.0";
@@ -3036,12 +3036,12 @@ function keepScroll(fn) {
   if (n) n.scrollTop = y;
   window.scrollTo(0, wy);
 }
-function toggleTodo(t) {
-  const key = t.dataset.tdk;
+function toggleTodo(el) {
+  const key = el.dataset.tdk;
   state.todoLog = state.todoLog || {};
   const m = [...document.querySelectorAll("[data-tdm]")].find(e => e.dataset.tdm === key);
   const memo = (m ? m.value : "").trim();
-  if (t.checked) {
+  if (el.checked) {
     const id = newId(),
       now = new Date().toISOString();
     state.records.push({
@@ -3051,15 +3051,15 @@ function toggleTodo(t) {
       createdAt: now,
       user: state.user,
       data: {
-        task: t.dataset.tdt,
-        target: t.dataset.tdtarget,
+        task: el.dataset.tdt,
+        target: el.dataset.tdtarget,
         memo,
-        ...(t.dataset.tdsow ? { sow: t.dataset.tdsow } : {})
+        ...(el.dataset.tdsow ? { sow: el.dataset.tdsow } : {})
       }
     });
     state.todoLog[key] = { memo, user: state.user, at: now, rec: id };
     delete ui.memo[key];
-    toast("조치 완료로 기록했습니다");
+    toast(t("조치 완료로 기록했습니다"));
   } else {
     const log = state.todoLog[key];
     if (log) {
@@ -3083,7 +3083,7 @@ function moveSow(id, to) {
   s.loc = to;
   delete s.stall; // 칸 번호는 돈사마다 따로 — 옮긴 돈사에서 다시 고름(배치도 옮기기는 바로 새 칸을 넣음)
   save();
-  toast(`${id}번 모돈 ${to}로 이동 기록`);
+  toast(tf("{id}번 모돈 {to}로 이동 기록", { id, to: t(to) }));
 }
 function addRecord(type, workDate, data) {
   const rec = { id: newId(), type, workDate, createdAt: new Date().toISOString(), user: state.user, data };
@@ -3447,7 +3447,7 @@ const A = {
     ui.delId = null;
     save();
     render();
-    toast("기록을 삭제했습니다. 성적을 다시 계산했습니다.");
+    toast(t("기록을 삭제했습니다. 성적을 다시 계산했습니다."));
   },
   chk: (v, el) => {
     const s = el.dataset.sow,
@@ -3515,7 +3515,8 @@ const A = {
       if (g != null) I.fv.n = g;
     }
     const done = state.records.some(r => r.type === I.type && r.workDate === I.date && r.data.sow === v);
-    if (done && I.sel.includes(v)) toast(`${v}번은 이미 ${kDate(I.date)} ${L(I.type)} 기록이 있습니다`);
+    if (done && I.sel.includes(v))
+      toast(tf("{id}번은 이미 {d} {type} 기록이 있습니다", { id: v, d: kDate(I.date), type: L(I.type) }));
     render();
   },
   toggleAll: () => {
@@ -3719,7 +3720,7 @@ document.addEventListener("change", e => {
       const r = state.records.find(x => x.id === log.rec);
       if (r) r.data.memo = v;
       save();
-      toast("조치 내용을 고쳤습니다");
+      toast(t("조치 내용을 고쳤습니다"));
     } else ui.memo[key] = t.value;
     return;
   }
@@ -12204,6 +12205,60 @@ Object.assign(TR, {
     "यो वास्तविक फार्म सर्भर हो। परीक्षण एप जोडिँदैन।",
     "នេះជាម៉ាស៊ីនមេកសិដ្ឋានពិត។ កម្មវិធីសាកល្បងមិនភ្ជាប់ទេ។",
     "นี่คือเซิร์ฟเวอร์ฟาร์มจริง แอปทดสอบจะไม่เชื่อมต่อ"
+  ]
+});
+
+// 번역 빠진 현황판·NPD 문구 (밤 점검 2026-12-23)
+Object.assign(TR, {
+  "그 밖": ["Khác", "अन्य", "ផ្សេងៗ", "อื่นๆ"],
+  "동기화 그룹 (레규)": [
+    "Nhóm đồng bộ (Regumate)",
+    "सिंक समूह (रेगुमेट)",
+    "ក្រុមសមកាល (Regumate)",
+    "กลุ่มเหนี่ยวนำ (Regumate)"
+  ],
+  "이번 주 · 다음 주": [
+    "Tuần này · tuần sau",
+    "यो हप्ता · अर्को हप्ता",
+    "សប្តាហ៍នេះ · សប្តាហ៍ក្រោយ",
+    "สัปดาห์นี้ · สัปดาห์หน้า"
+  ],
+  "주간 달력 요약": ["Tóm tắt lịch tuần", "हप्ता पात्रो सारांश", "សង្ខេបប្រតិទិនសប្តាហ៍", "สรุปปฏิทินสัปดาห์"],
+  "눌러서 보기": ["Bấm để xem", "थिचेर हेर्नुहोस्", "ចុចដើម្បីមើល", "แตะเพื่อดู"],
+  "보이는 칸은 설정 › 현황판 항목에서 바꿀 수 있습니다.": [
+    "Có thể đổi các ô hiển thị ở Cài đặt › Mục bảng tình hình.",
+    "देखिने कोठा सेटिङ › ड्यासबोर्ड वस्तुमा बदल्न सकिन्छ।",
+    "អាចប្តូរប្រអប់ដែលបង្ហាញនៅ ការកំណត់ › ធាតុផ្ទាំងស្ថានភាព។",
+    "เปลี่ยนช่องที่แสดงได้ที่ ตั้งค่า › รายการแดชบอร์ด"
+  ]
+});
+
+// 작업자가 보는 저장 알림 (밤 점검 2026-12-23)
+Object.assign(TR, {
+  "조치 완료로 기록했습니다": [
+    "Đã ghi là xử lý xong",
+    "काम सकियो भनी लेखियो",
+    "បានកត់ត្រាថាធ្វើរួច",
+    "บันทึกว่าดำเนินการแล้ว"
+  ],
+  "조치 내용을 고쳤습니다": ["Đã sửa nội dung xử lý", "काम विवरण सच्याइयो", "បានកែខ្លឹមសារ", "แก้ไขรายละเอียดแล้ว"],
+  "기록을 삭제했습니다. 성적을 다시 계산했습니다.": [
+    "Đã xóa ghi chép. Đã tính lại thành tích.",
+    "रेकर्ड मेटियो। नतिजा फेरि गणना गरियो।",
+    "បានលុបកំណត់ត្រា។ បានគណនាលទ្ធផលឡើងវិញ។",
+    "ลบบันทึกแล้ว คำนวณผลใหม่แล้ว"
+  ],
+  "{id}번 모돈 {to}로 이동 기록": [
+    "Đã ghi chuyển nái {id} → {to}",
+    "माउ {id} → {to} सारियो",
+    "បានកត់ត្រាផ្លាស់មេ {id} → {to}",
+    "บันทึกย้ายแม่ {id} → {to}"
+  ],
+  "{id}번은 이미 {d} {type} 기록이 있습니다": [
+    "{id} đã có ghi chép {type} ngày {d}",
+    "{id} को {d} मा {type} रेकर्ड पहिले नै छ",
+    "{id} មានកំណត់ត្រា {type} ថ្ងៃ {d} រួចហើយ",
+    "{id} มีบันทึก {type} วันที่ {d} แล้ว"
   ]
 });
 /* ================= v0.3 · 목록·계정·권한 ================= */

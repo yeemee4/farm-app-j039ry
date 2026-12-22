@@ -92,7 +92,7 @@ const A = {
     ui.delId = null;
     save();
     render();
-    toast("기록을 삭제했습니다. 성적을 다시 계산했습니다.");
+    toast(t("기록을 삭제했습니다. 성적을 다시 계산했습니다."));
   },
   chk: (v, el) => {
     const s = el.dataset.sow,
@@ -160,7 +160,8 @@ const A = {
       if (g != null) I.fv.n = g;
     }
     const done = state.records.some(r => r.type === I.type && r.workDate === I.date && r.data.sow === v);
-    if (done && I.sel.includes(v)) toast(`${v}번은 이미 ${kDate(I.date)} ${L(I.type)} 기록이 있습니다`);
+    if (done && I.sel.includes(v))
+      toast(tf("{id}번은 이미 {d} {type} 기록이 있습니다", { id: v, d: kDate(I.date), type: L(I.type) }));
     render();
   },
   toggleAll: () => {
@@ -364,7 +365,7 @@ document.addEventListener("change", e => {
       const r = state.records.find(x => x.id === log.rec);
       if (r) r.data.memo = v;
       save();
-      toast("조치 내용을 고쳤습니다");
+      toast(t("조치 내용을 고쳤습니다"));
     } else ui.memo[key] = t.value;
     return;
   }
