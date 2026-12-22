@@ -615,7 +615,19 @@ Object.assign(A, {
       }
       state.records.forEach(r => {
         if (r.data && r.data.sow === s.id) r.data.sow = nid;
+        if (r.type === "양자" && r.data.to === s.id) r.data.to = nid; // 양자 받은 모돈
+        if (r.data && Array.isArray(r.data.sows)) r.data.sows = r.data.sows.map(x => (x === s.id ? nid : x)); // 동기화 그룹
       });
+      // 모돈 추가(61a)·초기 등록(83) 카드도 새 번호로 — 안 옮기면 다음 모돈 추가 저장(suApplyAll) 때 옛 번호 모돈이 기록을 다 가지고 다시 생기고, 고친 번호 모돈은 기록이 빔 (밤 점검 2026-12-20)
+      const C = state.setup && state.setup.cards;
+      if (C && C[s.id]) {
+        C[nid] = { ...C[s.id], id: nid };
+        delete C[s.id];
+      }
+      if (state.gfOv && state.gfOv[s.id]) {
+        state.gfOv[nid] = state.gfOv[s.id];
+        delete state.gfOv[s.id];
+      }
       s.id = nid;
       ui.sowId = nid;
     }
