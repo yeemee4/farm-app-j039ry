@@ -8,7 +8,8 @@ const BIN_R0 = 0.15,
   BIN_RATED = 0.65;
 function binCfg(b) {
   const o = (state.binCfg || {})[b.name] || {};
-  return { spec: o.spec || b.spec, dens: o.dens || null, full: o.spec ? null : b.full || null };
+  // 설정에서 같은 규격(5톤)을 눌러 저장해 둔 빈도 실제 가득(full)을 씀 — 다른 규격을 고른 때만 규격으로 (밤 점검 2026-12-21: 예전에 5톤을 눌러 둔 휴대폰은 6.5t 가 안 먹고 4.2t 로 남았음)
+  return { spec: o.spec || b.spec, dens: o.dens || null, full: o.spec && o.spec !== b.spec ? null : b.full || null };
 }
 function binGeo(b) {
   const c = binCfg(b),
