@@ -355,6 +355,19 @@ t("빈 용량: 같은 규격 저장해도 실제 가득 6.5t · 다른 규격은
 // ---------- 15. 구간별 급여 판정 경계 (47f: −20% 이하 부족 · −10% 이하 부족 주의 · +15% 이상 과다 · 그 사이 적정) ----------
 t("급여 판정: 80% 부족 · 90% 부족 주의 · 115% 과다 (경계 포함)", () => [0.79, 0.8, 0.85, 0.9, 0.95, 1.14, 1.15].map(r => devJudge(r)[1]), ["부족", "부족", "부족 주의", "부족 주의", "적정", "적정", "과다"]);
 
+// ---------- 16. 번식 탭 수태율 (84 breedStats: 판정된 교배 중 임신 · 재발을 안 적고 다시 교배하면 앞 교배는 사고) ----------
+// A: 교배 → (재발 기록 없이) 21일 뒤 재교배 → 임신 / B: 교배 → 재발 → 재교배 → 임신 = 교배 4번 중 임신 2 → 50%
+t("수태율: 재발 기록 없이 재교배해도 앞 교배는 사고 (4번 중 2 = 50%)", () => {
+  state.sows = [{ id: "A", baseParity: 2, loc: "교배사" }, { id: "B", baseParity: 2, loc: "교배사" }];
+  state.records = [];
+  const a = (ty, d, x) => addRecord(ty, addDays(TODAY, -d), x);
+  a("교배", 80, { sow: "A", round: "1차" }); a("교배", 59, { sow: "A", round: "1차" }); a("임신확인", 35, { sow: "A", result: "임신" });
+  a("교배", 70, { sow: "B", round: "1차" }); a("임신확인", 50, { sow: "B", result: "재발" }); a("교배", 48, { sow: "B", round: "1차" }); a("임신확인", 25, { sow: "B", result: "임신" });
+  MEMO = {}; SIDX = null;
+  const b = breedStats(90);
+  return [b.n, b.rate];
+}, [4, 50]);
+
 (async () => {
   const b = await chromium.launch(), ctx = await b.newContext({ timezoneId: "Asia/Seoul", locale: "ko-KR" }), p = await ctx.newPage();
   let fail = 0;

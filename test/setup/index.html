@@ -1216,7 +1216,7 @@ const ICON_POLY={"BCS": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0
 const BUILD_TAGS=true;
 const MODE="setup";
 const ENV="test";
-const BUILD_AT="12-23 08:54";
+const BUILD_AT="12-24 14:43";
 /* ================= 농장 설정 (비담농장) =================
    농장마다 다른 값은 모두 여기. 피드백으로 바뀌는 값은 이 파일만 고친다. */
 const APP_VER = "v1.0";
@@ -17709,6 +17709,8 @@ function breedStats(days = 90) {
       if (r.type === "이유") lastW = r.workDate;
       if (r.type === "교배") {
         if (last && diff(last.d, r.workDate) <= 3) return;
+        // 판정 없이 다시 교배했으면 앞 교배는 사고(재발을 안 적고 재교배만 한 경우 · 밤 점검 2026-12-24)
+        if (last && !last.res) last.res = "사고";
         last = { d: r.workDate, semen: r.data.semen || "-", res: null };
         if (r.workDate >= from && diff(r.workDate, TODAY) >= 25) M.push(last);
         if (lastW && r.workDate >= from && diff(lastW, r.workDate) <= 60) ret.push(diff(lastW, r.workDate));
