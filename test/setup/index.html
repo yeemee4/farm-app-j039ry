@@ -1216,7 +1216,7 @@ const ICON_POLY={"BCS": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0
 const BUILD_TAGS=true;
 const MODE="setup";
 const ENV="test";
-const BUILD_AT="12-23 14:42";
+const BUILD_AT="12-26 03:41";
 /* ================= 농장 설정 (비담농장) =================
    농장마다 다른 값은 모두 여기. 피드백으로 바뀌는 값은 이 파일만 고친다. */
 const APP_VER = "v1.0";
@@ -1852,6 +1852,13 @@ const recsOf = ty =>
     state.records.forEach(r => (m[r.type] = m[r.type] || []).push(r));
     return m;
   })[ty] || [];
+// 모돈별 기록(data.sow, 순서 그대로) — 모돈마다 기록 전체를 거르지 않게(npdSegs·sowCycles · 밤 점검 2026-12-25)
+const recsOfSow = id =>
+  memo("bySow", () => {
+    const m = {};
+    state.records.forEach(r => r.data && r.data.sow && (m[r.data.sow] = m[r.data.sow] || []).push(r));
+    return m;
+  })[id] || [];
 const AFTER_SAVE = []; // 저장 뒤 할 일(90 동기화 등) — save 를 감싸지 말고 여기에 등록
 let SAVE_N = 0; // 저장 횟수(아래 탭 숫자 기억 navBadge 가 씀)
 function save() {
@@ -4322,8 +4329,8 @@ function openSowDetail(id) {
   render();
 }
 function sowCycles(id) {
-  const asc = state.records
-    .filter(r => r.data && r.data.sow === id)
+  const asc = recsOfSow(id)
+    .slice()
     .sort((a, b) => a.workDate.localeCompare(b.workDate));
   const far = asc.filter(r => r.type === "분만"),
     s = state.sows.find(x => x.id === id);
@@ -6480,8 +6487,8 @@ function npdSegs() {
   if (NPDX && NPDX.key === key) return NPDX.m;
   const m = {};
   state.sows.forEach(s => {
-    const asc = state.records
-        .filter(r => r.data && r.data.sow === s.id)
+    const asc = recsOfSow(s.id)
+        .slice()
         .sort((a, b) => a.workDate.localeCompare(b.workDate)),
       cyc = sowCycles(s.id),
       cull = culledRec(s.id);
@@ -17709,6 +17716,8 @@ function breedStats(days = 90) {
       if (r.type === "이유") lastW = r.workDate;
       if (r.type === "교배") {
         if (last && diff(last.d, r.workDate) <= 3) return;
+        // 판정 없이 다시 교배했으면 앞 교배는 사고(재발을 안 적고 재교배만 한 경우 · 밤 점검 2026-12-24)
+        if (last && !last.res) last.res = "사고";
         last = { d: r.workDate, semen: r.data.semen || "-", res: null };
         if (r.workDate >= from && diff(r.workDate, TODAY) >= 25) M.push(last);
         if (lastW && r.workDate >= from && diff(lastW, r.workDate) <= 60) ret.push(diff(lastW, r.workDate));
