@@ -8,8 +8,8 @@ function openSowDetail(id) {
   render();
 }
 function sowCycles(id) {
-  const asc = state.records
-    .filter(r => r.data && r.data.sow === id)
+  const asc = recsOfSow(id)
+    .slice()
     .sort((a, b) => a.workDate.localeCompare(b.workDate));
   const far = asc.filter(r => r.type === "분만"),
     s = state.sows.find(x => x.id === id);
