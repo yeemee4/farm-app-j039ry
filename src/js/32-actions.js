@@ -99,11 +99,11 @@ const A = {
       sw = state.sows.find(x => x.id === s),
       wasGilt = sw && sw.gilt && !sowState(s).pregEver;
     addRecord("임신확인", TODAY, { sow: s, result: v });
-    let m = `${s}번 ${v} 기록`;
+    let m = tf("{id}번 {v} 기록", { id: s, v: t(v) });
     if (v === "임신") {
       const i = sowState(s);
-      m += ` · 분만 예정 ${kDate(addDays(i.mate, CFG.gest))}`;
-      if (wasGilt) m += " · 모돈으로 편입";
+      m += ` · ${t("분만 예정")} ${kDate(addDays(i.mate, CFG.gest))}`;
+      if (wasGilt) m += ` · ${t("모돈으로 편입")}`;
     }
     toast(m);
     keepScroll(() => {

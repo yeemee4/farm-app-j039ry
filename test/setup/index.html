@@ -1216,7 +1216,7 @@ const ICON_POLY={"BCS": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0
 const BUILD_TAGS=true;
 const MODE="setup";
 const ENV="test";
-const BUILD_AT="12-23 08:54";
+const BUILD_AT="12-27 03:43";
 /* ================= 농장 설정 (비담농장) =================
    농장마다 다른 값은 모두 여기. 피드백으로 바뀌는 값은 이 파일만 고친다. */
 const APP_VER = "v1.0";
@@ -3454,11 +3454,11 @@ const A = {
       sw = state.sows.find(x => x.id === s),
       wasGilt = sw && sw.gilt && !sowState(s).pregEver;
     addRecord("임신확인", TODAY, { sow: s, result: v });
-    let m = `${s}번 ${v} 기록`;
+    let m = tf("{id}번 {v} 기록", { id: s, v: t(v) });
     if (v === "임신") {
       const i = sowState(s);
-      m += ` · 분만 예정 ${kDate(addDays(i.mate, CFG.gest))}`;
-      if (wasGilt) m += " · 모돈으로 편입";
+      m += ` · ${t("분만 예정")} ${kDate(addDays(i.mate, CFG.gest))}`;
+      if (wasGilt) m += ` · ${t("모돈으로 편입")}`;
     }
     toast(m);
     keepScroll(() => {
@@ -12263,6 +12263,16 @@ Object.assign(TR, {
     "{id} មានកំណត់ត្រា {type} ថ្ងៃ {d} រួចហើយ",
     "{id} มีบันทึก {type} วันที่ {d} แล้ว"
   ]
+});
+// 모돈 상세 임신·재발·공태 버튼 알림 (밤 점검 2026-12-27)
+Object.assign(TR, {
+  "{id}번 {v} 기록": [
+    "Đã ghi {v} cho {id}",
+    "{id} — {v} लेखियो",
+    "បានកត់ត្រា {v} សម្រាប់ {id}",
+    "บันทึก {v} ของ {id} แล้ว"
+  ],
+  "모돈으로 편입": ["Đã thành nái", "माउमा सामेल", "ក្លាយជាមេ", "เข้าเป็นแม่พันธุ์"]
 });
 /* ================= v0.3 · 목록·계정·권한 ================= */
 const SEMENS = ["듀록 정액", "요크셔 정액", "랜드레이스 정액", "자연교배"],
