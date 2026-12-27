@@ -355,6 +355,33 @@ t("빈 용량: 같은 규격 저장해도 실제 가득 6.5t · 다른 규격은
 // ---------- 15. 구간별 급여 판정 경계 (47f: −20% 이하 부족 · −10% 이하 부족 주의 · +15% 이상 과다 · 그 사이 적정) ----------
 t("급여 판정: 80% 부족 · 90% 부족 주의 · 115% 과다 (경계 포함)", () => [0.79, 0.8, 0.85, 0.9, 0.95, 1.14, 1.15].map(r => devJudge(r)[1]), ["부족", "부족", "부족 주의", "부족 주의", "적정", "적정", "과다"]);
 
+// ---------- 17. 동기화 그룹 성적 (84 reguSummary: 투약 끝 뒤 1~10일 교배 · 그 뒤 첫 임신확인 · 교배 105~125일 분만 · 급여 빠진 날) ----------
+// 후보 3두 · 18일 투약 중 2일 빠짐 · a·b 정시 교배(4회) · a 임신→분만 실산 12 · b 재발 · c 교배 없음
+t("동기화 그룹 성적: 3두 중 교배 2 · 확인 2 · 임신 1 · 분만 1(실산 12) · 빠진 날 2", () => {
+  state.records = [];
+  state.sows = ["a", "b", "c"].map(id => ({ id, baseParity: 0, loc: "교배사", gilt: true }));
+  const S = addDays(TODAY, -160), end = addDays(S, 17);
+  const g = addRecord("동기화", S, { sows: ["a", "b", "c"], start: S, ml: 5, at: "08:00", days: 18 });
+  for (let k = 0; k < 18; k++) if (k !== 3 && k !== 9) addRecord("레규급여", addDays(S, k), { batch: g.id, day: k + 1, ml: 5, time: "08:05" });
+  const m = addDays(end, 4);
+  for (const s of ["a", "b"]) for (let n = 1; n <= 4; n++) addRecord("교배", n <= 2 ? m : addDays(m, 1), { sow: s, round: n + "차", rg: g.id, session: n });
+  addRecord("임신확인", addDays(m, 25), { sow: "a", result: "임신" });
+  addRecord("임신확인", addDays(m, 21), { sow: "b", result: "재발" });
+  addRecord("분만", addDays(m, 114), { sow: "a", live: 12, still: 1, mum: 0 });
+  MEMO = {}; SIDX = null;
+  const r = reguSummary(g);
+  return [r.n, r.mated, r.checked, r.preg, r.farrow, r.live, r.miss];
+}, [3, 2, 2, 1, 1, 12, 2]);
+
+// ---------- 18. 산차 구성 (44p parityDist: 후보~2산 / 3~6산 / 7산~) ----------
+t("산차 구성: 후보·2산 = 어린 축 2 · 3산 = 중심 1 · 7·9산 = 노산 2", () => {
+  state.records = [];
+  state.sows = [{ id: "g", baseParity: 0, gilt: true, loc: "후보·격리칸" }, ...[2, 3, 7, 9].map(n => ({ id: "p" + n, baseParity: n, loc: "교배사" }))];
+  MEMO = {}; SIDX = null;
+  const D = parityDist();
+  return [D.tot, D.g.young, D.g.core, D.g.old, D.c["8+"].length];
+}, [5, 2, 1, 2, 1]);
+
 (async () => {
   const b = await chromium.launch(), ctx = await b.newContext({ timezoneId: "Asia/Seoul", locale: "ko-KR" }), p = await ctx.newPage();
   let fail = 0;
