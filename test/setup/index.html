@@ -1216,7 +1216,7 @@ const ICON_POLY={"BCS": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0
 const BUILD_TAGS=true;
 const MODE="setup";
 const ENV="test";
-const BUILD_AT="12-23 08:54";
+const BUILD_AT="12-29 03:43";
 /* ================= 농장 설정 (비담농장) =================
    농장마다 다른 값은 모두 여기. 피드백으로 바뀌는 값은 이 파일만 고친다. */
 const APP_VER = "v1.0";
@@ -4160,9 +4160,9 @@ document.addEventListener("change", e => {
 });
 // 주사침 재고: 모돈 백신 기록 n두 → n/sowPer 개, 돈군 백신 → 두수/penHeads 개
 function needleUse(it, r) {
-  const S = supCfg();
-  if (it.name === "주사침(모돈용)" && r.type === "백신") return 1 / S.sowPer;
-  if (it.name === "주사침(자돈용)" && r.type === "돈군백신") return (r.data.n || 0) / S.penHeads;
+  // 기록마다 불리므로 종류부터 보고 설정은 필요할 때만 읽음(밤 점검 2026-12-29 · 결과 같음)
+  if (it.name === "주사침(모돈용)" && r.type === "백신") return 1 / supCfg().sowPer;
+  if (it.name === "주사침(자돈용)" && r.type === "돈군백신") return (r.data.n || 0) / supCfg().penHeads;
   return 0;
 }
 // 홈 맨 위: 오늘의 퀘스트 반원 게이지
@@ -4277,11 +4277,11 @@ Object.assign(A, {
     const D = amDay(TODAY),
       left = FARM.morning.route.filter(r => !D[r.barn]);
     if (!left.length) {
-      setTimeout(feedOrderPop, 250) /* 아침 점검 끝 → 주말·휴일 앞날이면 사료 주문 팝업(82) */;
+      setTimeout(feedOrderPop, 250); /* 아침 점검 끝 → 주말·휴일 앞날이면 사료 주문 팝업(82) */
       return;
     }
     if (!confirm(`${left.map(r => t(r.barn)).join(", ")} — ${t("모두 이상 없음으로 저장할까요?")}`)) {
-      setTimeout(feedOrderPop, 250) /* 아침 점검 끝 → 주말·휴일 앞날이면 사료 주문 팝업(82) */;
+      setTimeout(feedOrderPop, 250); /* 아침 점검 끝 → 주말·휴일 앞날이면 사료 주문 팝업(82) */
       return;
     }
     left.forEach(
@@ -7326,8 +7326,7 @@ function sowAnchor(s) {
 // 임신 사료 빈이 둘 이상이면(FARM.feed.gestSplit) 임신 일수로 어느 빈에서 먹는지 나눔 · 없으면 "임신모돈" 하나
 const gestBinFeed = p => ((FARM.feed.gestSplit || []).find(x => p < x.to) || { feed: "임신모돈" }).feed;
 // 임신·공태·후보는 임신돈 급여 기준(47g gCfg)을 따름
-function sowNeed(a, day, I) {
-  const C = gCfg();
+function sowNeed(a, day, I, C = gCfg()) {
   if (a.open) return a.gilt ? C.gilt : C.flush;
   const p = (((a.pos0 + diff(a.at, day)) % FP_CYC) + FP_CYC) % FP_CYC;
   if (p < 115) {
@@ -7379,6 +7378,7 @@ function feedPlanDays0(H, S0) {
     if (ex) ex.extra = n;
     else bs.push({ k, b: { k, live: 0, f: [] }, extra: n });
   });
+  const GC = gCfg(); // 모돈×날짜마다 다시 만들지 않게(밤 점검 2026-12-29 · 결과 같음)
   for (let i = 0; i < H; i++) {
     const d = addDays(S0, i),
       u = {},
@@ -7386,7 +7386,7 @@ function feedPlanDays0(H, S0) {
         if (n > 0) u[f] = (u[f] || 0) + n;
       };
     sows.forEach(([s, a]) => {
-      const r = sowNeed(a, d, I);
+      const r = sowNeed(a, d, I, GC);
       if (Array.isArray(r)) add(r[1], r[0]);
       else add(gestBinFeed(0), r);
     });
