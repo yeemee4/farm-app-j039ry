@@ -44,7 +44,7 @@ function vSowApp() {
   const avg = (a, fn) => (a.length ? (a.reduce((x, y) => x + fn(y), 0) / a.length).toFixed(1) : "-");
   const rel = dt => {
     const d = diff(TODAY, dt);
-    return d === 0 ? "오늘" : d > 0 ? `${d}일 후` : `${-d}일 지남`;
+    return d === 0 ? t("오늘") : d > 0 ? `${d}${t("일 후")}` : `${-d}${t("일 지남")}`;
   };
   const sch = [];
   if (!culled) {
@@ -58,69 +58,69 @@ function vSowApp() {
   let acts = "";
   if (!culled) {
     if (["후보", "발정대기", "재발공태"].includes(i.key))
-      acts += `<button class="act pri" type="button" data-a="input" data-v="교배" data-sow="${id}">교배 입력</button>`;
+      acts += `<button class="act pri" type="button" data-a="input" data-v="교배" data-sow="${id}">${t("교배 입력")}</button>`;
     if (i.stage === "교배")
-      acts += `<button class="act pri" type="button" data-a="chk" data-v="임신" data-sow="${id}">임신</button><button class="act warn" type="button" data-a="chk" data-v="재발" data-sow="${id}">재발</button><button class="act bad" type="button" data-a="chk" data-v="공태" data-sow="${id}">공태</button>`;
+      acts += `<button class="act pri" type="button" data-a="chk" data-v="임신" data-sow="${id}">${t("임신")}</button><button class="act warn" type="button" data-a="chk" data-v="재발" data-sow="${id}">${t("재발")}</button><button class="act bad" type="button" data-a="chk" data-v="공태" data-sow="${id}">${t("공태")}</button>`;
     if (i.stage === "임신")
-      acts += `<button class="act pri" type="button" data-a="input" data-v="분만" data-sow="${id}">분만 입력</button>`;
+      acts += `<button class="act pri" type="button" data-a="input" data-v="분만" data-sow="${id}">${t("분만 입력")}</button>`;
     if (i.stage === "포유")
-      acts += `<button class="act pri" type="button" data-a="input" data-v="이유" data-sow="${id}">이유 입력</button>`;
-    acts += `<button class="act" type="button" data-a="input" data-v="백신" data-sow="${id}">백신·투약</button><button class="act" type="button" data-a="input" data-v="BCS" data-sow="${id}">BCS</button>`;
+      acts += `<button class="act pri" type="button" data-a="input" data-v="이유" data-sow="${id}">${t("이유 입력")}</button>`;
+    acts += `<button class="act" type="button" data-a="input" data-v="백신" data-sow="${id}">${t("백신·투약")}</button><button class="act" type="button" data-a="input" data-v="BCS" data-sow="${id}">BCS</button>`;
   }
   // 왼쪽
   let L = `<div class="panel">
-    <div class="sow-top"><span class="sow-meta">${i.gilt ? "후보돈 · 임신 확인 시 모돈 편입" : i.parity + "산"} · ${esc(s.breed || "품종 미입력")}</span><span class="tags">${i.heat ? `<span class="heat">발정 관찰</span>` : ""}${s.cullPlan && !culled ? `<span class="ptag">도태 예정</span>` : ""}<span class="stage ${i.cls}">${i.label}</span></span></div>
+    <div class="sow-top"><span class="sow-meta">${i.gilt ? t("후보돈 · 임신 확인 시 모돈 편입") : i.parity + t("산")} · ${esc(s.breed || t("품종 미입력"))}</span><span class="tags">${i.heat ? `<span class="heat">${t("발정 관찰")}</span>` : ""}${s.cullPlan && !culled ? `<span class="ptag">${t("도태 예정")}</span>` : ""}<span class="stage ${i.cls}">${i.label}</span></span></div>
     <div class="sow-sub" style="font-size:22px">${i.sub}</div>
     <div class="kv">
-      <div><small>현재 산차</small><b>${i.gilt ? "0" : i.parity}</b></div>
-      <div><small>도입</small><b style="font-size:14px">${s.intro ? kDate(s.intro) : "-"}</b></div>
-      <div><small>최근 BCS</small><b>${bcs.length ? bcs[bcs.length - 1].data.score : "-"}</b></div>${(() => {
+      <div><small>${t("현재 산차")}</small><b>${i.gilt ? "0" : i.parity}</b></div>
+      <div><small>${t("도입")}</small><b style="font-size:14px">${s.intro ? kDate(s.intro) : "-"}</b></div>
+      <div><small>${t("최근 BCS")}</small><b>${bcs.length ? bcs[bcs.length - 1].data.score : "-"}</b></div>${(() => {
         const g = gestFeed(s);
         return g
           ? `<div><small>${t("오늘 급여")}</small><b title="${esc(g.why.join(" · "))}">${g.kg.toFixed(1)}kg</b></div>`
           : "";
       })()}
-      <div><small>위치</small><b style="font-size:14px">${s.loc}</b></div>
+      <div><small>${t("위치")}</small><b style="font-size:14px">${t(s.loc)}</b></div>
     </div>
     ${s.memo ? `<div class="sow-meta">메모: ${esc(s.memo)}</div>` : ""}
-    ${culled ? "" : `<div class="seg" role="group" aria-label="${id} 위치">${SOW_LOCS.map(l => `<button type="button" class="${s.loc === l ? "on" : ""}" data-a="loc" data-v="${l}" data-sow="${id}">${l}</button>`).join("")}</div>`}
+    ${culled ? "" : `<div class="seg" role="group" aria-label="${id} 위치">${SOW_LOCS.map(l => `<button type="button" class="${s.loc === l ? "on" : ""}" data-a="loc" data-v="${l}" data-sow="${id}">${t(l)}</button>`).join("")}</div>`}
     ${acts ? `<div class="acts">${acts}</div>` : ""}
     ${
       ui.pe
-        ? `<div class="cullbox"><h4>기본 정보 수정</h4>
+        ? `<div class="cullbox"><h4>${t("기본 정보 수정")}</h4>
       <div class="f"><span class="lb">품종</span><div class="chipwrap">${["LYD", "YL", "LY", "기타"].map(b => `<button type="button" class="chip wrap ${ui.pe.breed === b ? "on" : ""}" data-a="peBreed" data-v="${b}">${b}</button>`).join("")}</div></div>
       <div class="setrow"><span>기록 전 산차 (앱 사용 전 분만 횟수)</span><div class="stepper"><button type="button" data-a="pePar" data-v="-1" aria-label="줄이기">−</button><input type="number" value="${ui.pe.bp}" readonly aria-label="기록 전 산차"><button type="button" data-a="pePar" data-v="1" aria-label="늘리기">+</button></div></div>
       <div class="f"><label for="peId">모돈 번호 (임시 번호를 실제 번호로)</label><input type="text" id="peId" value="${esc(ui.pe.id || ui.sowId)}"></div><div class="f"><label for="peIntro">도입일</label><input type="date" id="peIntro" value="${ui.pe.intro || ""}"></div>
       <div class="f"><label for="peMemo">메모</label><input type="text" id="peMemo" value="${esc(ui.pe.memo || "")}" placeholder="예: 왼쪽 뒷다리 약함"></div>
       <div class="acts"><button class="act pri" type="button" data-a="peSave">저장</button><button class="act" type="button" data-a="peCancel">취소</button></div></div>`
-        : `<button class="act" type="button" data-a="peOpen" style="justify-self:start">기본 정보 수정</button>`
+        : `<button class="act" type="button" data-a="peOpen" style="justify-self:start">${t("기본 정보 수정")}</button>`
     }
   </div>`;
   if (sch.length)
-    L += `<div class="sec-t">다음 일정</div><div class="sched">${sch
-      .map(([t, dt]) => {
-        if (t === "분만사 입식" && s.loc === "분만사")
-          return `<div><span>${t}</span><span style="color:var(--accent);font-weight:700">입식 완료</span></div>`;
+    L += `<div class="sec-t">${t("다음 일정")}</div><div class="sched">${sch
+      .map(([nm, dt]) => {
+        if (nm === "분만사 입식" && s.loc === "분만사")
+          return `<div><span>${t(nm)}</span><span style="color:var(--accent);font-weight:700">${t("입식 완료")}</span></div>`;
         const late = dt < TODAY;
-        return `<div><span>${t}</span><span style="color:${late ? "var(--red)" : dt === TODAY ? "var(--amber)" : "var(--ink)"};font-weight:${late || dt === TODAY ? 700 : 500}">${kDate(dt)} · ${rel(dt)}</span></div>`;
+        return `<div><span>${t(nm)}</span><span style="color:${late ? "var(--red)" : dt === TODAY ? "var(--amber)" : "var(--ink)"};font-weight:${late || dt === TODAY ? 700 : 500}">${kDate(dt)} · ${rel(dt)}</span></div>`;
       })
       .join("")}</div>`;
   const ret = cyc.filter(c => c.w && c.nm);
-  L += `<div class="sec-t">번식 성적 요약 (기록된 ${cyc.length}산)</div><div class="kv kv4">
-    <div><small>평균 총산</small><b>${avg(cyc, c => c.f.data.live + c.f.data.still + c.f.data.mum)}</b></div>
-    <div><small>평균 실산</small><b>${avg(cyc, c => c.f.data.live)}</b></div>
-    <div><small>평균 이유</small><b>${avg(
+  L += `<div class="sec-t">${tf("번식 성적 요약 (기록된 {n}산)", { n: cyc.length })}</div><div class="kv kv4">
+    <div><small>${t("평균 총산")}</small><b>${avg(cyc, c => c.f.data.live + c.f.data.still + c.f.data.mum)}</b></div>
+    <div><small>${t("평균 실산")}</small><b>${avg(cyc, c => c.f.data.live)}</b></div>
+    <div><small>${t("평균 이유")}</small><b>${avg(
       cyc.filter(c => c.w),
       c => c.w.data.n
     )}</b></div>
-    <div><small>평균 포유일</small><b>${avg(
+    <div><small>${t("평균 포유일")}</small><b>${avg(
       cyc.filter(c => c.w),
       c => diff(c.f.workDate, c.w.workDate)
     )}</b></div>
-    <div><small>이유→교배</small><b>${ret.length ? avg(ret, c => diff(c.w.workDate, c.nm.workDate)) + "일" : "-"}</b></div>
-    <div><small>재발·공태</small><b>${recs.filter(r => r.type === "임신확인" && r.data.result !== "임신").length}</b></div>
-    <div><small>생애 실산</small><b>${cyc.reduce((x, c) => x + c.f.data.live, 0)}</b></div>
-    <div><small>생애 이유</small><b>${cyc.reduce((x, c) => x + (c.w ? c.w.data.n : 0), 0)}</b></div></div>`;
+    <div><small>${t("이유→교배")}</small><b>${ret.length ? avg(ret, c => diff(c.w.workDate, c.nm.workDate)) + "일" : "-"}</b></div>
+    <div><small>${t("재발·공태")}</small><b>${recs.filter(r => r.type === "임신확인" && r.data.result !== "임신").length}</b></div>
+    <div><small>${t("생애 실산")}</small><b>${cyc.reduce((x, c) => x + c.f.data.live, 0)}</b></div>
+    <div><small>${t("생애 이유")}</small><b>${cyc.reduce((x, c) => x + (c.w ? c.w.data.n : 0), 0)}</b></div></div>`;
   if (cyc.length) {
     const W = 340,
       H = 150,
@@ -143,7 +143,7 @@ function vSowApp() {
         g += `<rect x="${cx + 1}" y="${y(wn)}" width="${bw}" height="${y(0) - y(wn)}" rx="3" fill="var(--amber)"><title>${c.parity}산 이유 ${wn}두</title></rect>`;
       g += `<text x="${cx}" y="${H - 6}" text-anchor="middle">${c.parity}산</text><text class="vt" x="${cx - bw / 2 - 1}" y="${y(lv) - 4}" text-anchor="middle">${lv}</text>`;
     });
-    L += `<div class="card"><h3>산차별 실산 · 이유두수</h3>${g}</svg><div class="legend"><span><i style="background:var(--accent)"></i>실산</span><span><i style="background:var(--amber)"></i>이유</span></div></div>`;
+    L += `<div class="card"><h3>${t("산차별 실산 · 이유두수")}</h3>${g}</svg><div class="legend"><span><i style="background:var(--accent)"></i>${t("실산")}</span><span><i style="background:var(--amber)"></i>${t("이유")}</span></div></div>`;
   }
   if (bcs.length) {
     const W = 340,
@@ -161,12 +161,12 @@ function vSowApp() {
       g += `<circle cx="${x(n)}" cy="${y(+r.data.score)}" r="4.5" fill="var(--surface)" stroke="var(--ink)" stroke-width="2"><title>${kDate(r.workDate)} · ${r.data.when} · BCS ${r.data.score}</title></circle>`;
     });
     g += `<text x="${P.l}" y="${H - 6}">${kDate(bcs[0].workDate)}</text><text x="${W - P.r}" y="${H - 6}" text-anchor="end">${kDate(bcs[bcs.length - 1].workDate)}</text>`;
-    L += `<div class="card"><h3>BCS 변화 <span class="note" style="font-weight:500">초록 띠: 적정 3~3.5</span></h3>${g}</svg></div>`;
+    L += `<div class="card"><h3>${t("BCS 변화")} <span class="note" style="font-weight:500">${t("초록 띠: 적정 3~3.5")}</span></h3>${g}</svg></div>`;
   }
   // 오른쪽
   let R = "";
   if (cyc.length)
-    R += `<div class="sec-t">산차별 생산 기록</div><div class="dtbl"><table><thead><tr><th>산차</th><th>교배일</th><th>분만일</th><th>총산</th><th>실산</th><th>사산</th><th>미라</th><th>이유일</th><th>이유</th><th>포유일</th><th>재귀일</th></tr></thead><tbody>${[
+    R += `<div class="sec-t">${t("산차별 생산 기록")}</div><div class="dtbl"><table><thead><tr><th>${t("산차")}</th><th>${t("교배일")}</th><th>${t("분만일")}</th><th>${t("총산")}</th><th>${t("실산")}</th><th>${t("사산")}</th><th>${t("미라")}</th><th>${t("이유일")}</th><th>${t("이유")}</th><th>${t("포유일")}</th><th>${t("재귀일")}</th></tr></thead><tbody>${[
       ...cyc
     ]
       .reverse()
@@ -185,8 +185,8 @@ function vSowApp() {
   ];
   const cur = RF.find(x => x[0] === ui.sowRf) || RF[0];
   const list = recs.filter(r => !cur[1] || cur[1].includes(r.type));
-  R += `<div class="sec-t">전체 기록 <span>${recs.length}건 · 수정·삭제 가능</span></div><div class="chips">${RF.map(([l]) => `<button type="button" class="chip ${cur[0] === l ? "on" : ""}" data-a="sowRf" data-v="${l}">${l}</button>`).join("")}</div>`;
-  R += list.length ? list.map(recRow).join("") : `<div class="empty">기록이 없습니다.</div>`;
+  R += `<div class="sec-t">${t("전체 기록")} <span>${tf("{n}건 · 수정·삭제 가능", { n: recs.length })}</span></div><div class="chips">${RF.map(([l]) => `<button type="button" class="chip ${cur[0] === l ? "on" : ""}" data-a="sowRf" data-v="${l}">${t(l)}</button>`).join("")}</div>`;
+  R += list.length ? list.map(recRow).join("") : `<div class="empty">${t("기록이 없습니다.")}</div>`;
   // 도태
   const C = ui.cull && ui.cull.id === id ? ui.cull : null;
   let cb = "";
@@ -201,8 +201,8 @@ function vSowApp() {
   else
     cb = `<div class="acts"><button class="act" type="button" data-a="cullPlan" data-v="${id}">도태 계획 세우기</button><button class="act bad" type="button" data-a="cullConfirm" data-v="${id}">바로 도태</button></div>`;
   R += vLacBox(s, i);
-  if (can("cull")) R += `<div class="sec-t">도태</div>` + cb;
+  if (can("cull")) R += `<div class="sec-t">${t("도태")}</div>` + cb;
   const back = ui.sowBack && ui.sowBack !== "sow" ? ui.sowBack : "sows";
-  return `<div class="pagehd"><button class="back" type="button" data-a="tab" data-v="${back}">‹ ${back === "sows" ? "모돈 목록" : "뒤로"}</button><h2><span class="sow-no" style="font-size:20px">${id}</span>${i.gilt ? "후보돈" : "모돈"} 현황판</h2></div>
+  return `<div class="pagehd"><button class="back" type="button" data-a="tab" data-v="${back}">‹ ${t(back === "sows" ? "모돈 목록" : "뒤로")}</button><h2><span class="sow-no" style="font-size:20px">${id}</span>${t(i.gilt ? "후보돈 현황판" : "모돈 현황판")}</h2></div>
     <div class="inputgrid"><div>${L}</div><div>${R}</div></div>`;
 }
