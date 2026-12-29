@@ -1216,7 +1216,7 @@ const ICON_POLY={"BCS": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0
 const BUILD_TAGS=true;
 const MODE="setup";
 const ENV="test";
-const BUILD_AT="12-26 03:41";
+const BUILD_AT="12-29 14:42";
 /* ================= 농장 설정 (비담농장) =================
    농장마다 다른 값은 모두 여기. 피드백으로 바뀌는 값은 이 파일만 고친다. */
 const APP_VER = "v1.0";
@@ -3070,7 +3070,15 @@ function toggleTodo(el) {
   } else {
     const log = state.todoLog[key];
     if (log) {
-      state.records = state.records.filter(r => r.id !== log.rec);
+      // 두 휴대폰이 같은 때 체크하면 조치 기록이 둘 생김(체크는 하나로 합쳐짐) → 풀 때 같은 날·같은 할 일 조치 기록을 모두 지움 (밤 점검 2026-12-28)
+      const lr = state.records.find(r => r.id === log.rec),
+        day = lr ? lr.workDate : localDateOf(log.at),
+        same = r =>
+          r.type === "조치" &&
+          r.workDate === day &&
+          r.data.task === el.dataset.tdt &&
+          r.data.target === el.dataset.tdtarget;
+      state.records = state.records.filter(r => r.id !== log.rec && !same(r));
       ui.memo[key] = log.memo;
     }
     delete state.todoLog[key];
@@ -3461,11 +3469,11 @@ const A = {
       sw = state.sows.find(x => x.id === s),
       wasGilt = sw && sw.gilt && !sowState(s).pregEver;
     addRecord("임신확인", TODAY, { sow: s, result: v });
-    let m = `${s}번 ${v} 기록`;
+    let m = tf("{id}번 {v} 기록", { id: s, v: t(v) });
     if (v === "임신") {
       const i = sowState(s);
-      m += ` · 분만 예정 ${kDate(addDays(i.mate, CFG.gest))}`;
-      if (wasGilt) m += " · 모돈으로 편입";
+      m += ` · ${t("분만 예정")} ${kDate(addDays(i.mate, CFG.gest))}`;
+      if (wasGilt) m += ` · ${t("모돈으로 편입")}`;
     }
     toast(m);
     keepScroll(() => {
@@ -4167,9 +4175,9 @@ document.addEventListener("change", e => {
 });
 // 주사침 재고: 모돈 백신 기록 n두 → n/sowPer 개, 돈군 백신 → 두수/penHeads 개
 function needleUse(it, r) {
-  const S = supCfg();
-  if (it.name === "주사침(모돈용)" && r.type === "백신") return 1 / S.sowPer;
-  if (it.name === "주사침(자돈용)" && r.type === "돈군백신") return (r.data.n || 0) / S.penHeads;
+  // 기록마다 불리므로 종류부터 보고 설정은 필요할 때만 읽음(밤 점검 2026-12-29 · 결과 같음)
+  if (it.name === "주사침(모돈용)" && r.type === "백신") return 1 / supCfg().sowPer;
+  if (it.name === "주사침(자돈용)" && r.type === "돈군백신") return (r.data.n || 0) / supCfg().penHeads;
   return 0;
 }
 // 홈 맨 위: 오늘의 퀘스트 반원 게이지
@@ -4284,11 +4292,11 @@ Object.assign(A, {
     const D = amDay(TODAY),
       left = FARM.morning.route.filter(r => !D[r.barn]);
     if (!left.length) {
-      setTimeout(feedOrderPop, 250) /* 아침 점검 끝 → 주말·휴일 앞날이면 사료 주문 팝업(82) */;
+      setTimeout(feedOrderPop, 250); /* 아침 점검 끝 → 주말·휴일 앞날이면 사료 주문 팝업(82) */
       return;
     }
     if (!confirm(`${left.map(r => t(r.barn)).join(", ")} — ${t("모두 이상 없음으로 저장할까요?")}`)) {
-      setTimeout(feedOrderPop, 250) /* 아침 점검 끝 → 주말·휴일 앞날이면 사료 주문 팝업(82) */;
+      setTimeout(feedOrderPop, 250); /* 아침 점검 끝 → 주말·휴일 앞날이면 사료 주문 팝업(82) */
       return;
     }
     left.forEach(
@@ -4365,7 +4373,7 @@ function vSowApp() {
   const avg = (a, fn) => (a.length ? (a.reduce((x, y) => x + fn(y), 0) / a.length).toFixed(1) : "-");
   const rel = dt => {
     const d = diff(TODAY, dt);
-    return d === 0 ? "오늘" : d > 0 ? `${d}일 후` : `${-d}일 지남`;
+    return d === 0 ? t("오늘") : d > 0 ? `${d}${t("일 후")}` : `${-d}${t("일 지남")}`;
   };
   const sch = [];
   if (!culled) {
@@ -4379,69 +4387,69 @@ function vSowApp() {
   let acts = "";
   if (!culled) {
     if (["후보", "발정대기", "재발공태"].includes(i.key))
-      acts += `<button class="act pri" type="button" data-a="input" data-v="교배" data-sow="${id}">교배 입력</button>`;
+      acts += `<button class="act pri" type="button" data-a="input" data-v="교배" data-sow="${id}">${t("교배 입력")}</button>`;
     if (i.stage === "교배")
-      acts += `<button class="act pri" type="button" data-a="chk" data-v="임신" data-sow="${id}">임신</button><button class="act warn" type="button" data-a="chk" data-v="재발" data-sow="${id}">재발</button><button class="act bad" type="button" data-a="chk" data-v="공태" data-sow="${id}">공태</button>`;
+      acts += `<button class="act pri" type="button" data-a="chk" data-v="임신" data-sow="${id}">${t("임신")}</button><button class="act warn" type="button" data-a="chk" data-v="재발" data-sow="${id}">${t("재발")}</button><button class="act bad" type="button" data-a="chk" data-v="공태" data-sow="${id}">${t("공태")}</button>`;
     if (i.stage === "임신")
-      acts += `<button class="act pri" type="button" data-a="input" data-v="분만" data-sow="${id}">분만 입력</button>`;
+      acts += `<button class="act pri" type="button" data-a="input" data-v="분만" data-sow="${id}">${t("분만 입력")}</button>`;
     if (i.stage === "포유")
-      acts += `<button class="act pri" type="button" data-a="input" data-v="이유" data-sow="${id}">이유 입력</button>`;
-    acts += `<button class="act" type="button" data-a="input" data-v="백신" data-sow="${id}">백신·투약</button><button class="act" type="button" data-a="input" data-v="BCS" data-sow="${id}">BCS</button>`;
+      acts += `<button class="act pri" type="button" data-a="input" data-v="이유" data-sow="${id}">${t("이유 입력")}</button>`;
+    acts += `<button class="act" type="button" data-a="input" data-v="백신" data-sow="${id}">${t("백신·투약")}</button><button class="act" type="button" data-a="input" data-v="BCS" data-sow="${id}">BCS</button>`;
   }
   // 왼쪽
   let L = `<div class="panel">
-    <div class="sow-top"><span class="sow-meta">${i.gilt ? "후보돈 · 임신 확인 시 모돈 편입" : i.parity + "산"} · ${esc(s.breed || "품종 미입력")}</span><span class="tags">${i.heat ? `<span class="heat">발정 관찰</span>` : ""}${s.cullPlan && !culled ? `<span class="ptag">도태 예정</span>` : ""}<span class="stage ${i.cls}">${i.label}</span></span></div>
+    <div class="sow-top"><span class="sow-meta">${i.gilt ? t("후보돈 · 임신 확인 시 모돈 편입") : i.parity + t("산")} · ${esc(s.breed || t("품종 미입력"))}</span><span class="tags">${i.heat ? `<span class="heat">${t("발정 관찰")}</span>` : ""}${s.cullPlan && !culled ? `<span class="ptag">${t("도태 예정")}</span>` : ""}<span class="stage ${i.cls}">${i.label}</span></span></div>
     <div class="sow-sub" style="font-size:22px">${i.sub}</div>
     <div class="kv">
-      <div><small>현재 산차</small><b>${i.gilt ? "0" : i.parity}</b></div>
-      <div><small>도입</small><b style="font-size:14px">${s.intro ? kDate(s.intro) : "-"}</b></div>
-      <div><small>최근 BCS</small><b>${bcs.length ? bcs[bcs.length - 1].data.score : "-"}</b></div>${(() => {
+      <div><small>${t("현재 산차")}</small><b>${i.gilt ? "0" : i.parity}</b></div>
+      <div><small>${t("도입")}</small><b style="font-size:14px">${s.intro ? kDate(s.intro) : "-"}</b></div>
+      <div><small>${t("최근 BCS")}</small><b>${bcs.length ? bcs[bcs.length - 1].data.score : "-"}</b></div>${(() => {
         const g = gestFeed(s);
         return g
           ? `<div><small>${t("오늘 급여")}</small><b title="${esc(g.why.join(" · "))}">${g.kg.toFixed(1)}kg</b></div>`
           : "";
       })()}
-      <div><small>위치</small><b style="font-size:14px">${s.loc}</b></div>
+      <div><small>${t("위치")}</small><b style="font-size:14px">${t(s.loc)}</b></div>
     </div>
     ${s.memo ? `<div class="sow-meta">메모: ${esc(s.memo)}</div>` : ""}
-    ${culled ? "" : `<div class="seg" role="group" aria-label="${id} 위치">${SOW_LOCS.map(l => `<button type="button" class="${s.loc === l ? "on" : ""}" data-a="loc" data-v="${l}" data-sow="${id}">${l}</button>`).join("")}</div>`}
+    ${culled ? "" : `<div class="seg" role="group" aria-label="${id} 위치">${SOW_LOCS.map(l => `<button type="button" class="${s.loc === l ? "on" : ""}" data-a="loc" data-v="${l}" data-sow="${id}">${t(l)}</button>`).join("")}</div>`}
     ${acts ? `<div class="acts">${acts}</div>` : ""}
     ${
       ui.pe
-        ? `<div class="cullbox"><h4>기본 정보 수정</h4>
+        ? `<div class="cullbox"><h4>${t("기본 정보 수정")}</h4>
       <div class="f"><span class="lb">품종</span><div class="chipwrap">${["LYD", "YL", "LY", "기타"].map(b => `<button type="button" class="chip wrap ${ui.pe.breed === b ? "on" : ""}" data-a="peBreed" data-v="${b}">${b}</button>`).join("")}</div></div>
       <div class="setrow"><span>기록 전 산차 (앱 사용 전 분만 횟수)</span><div class="stepper"><button type="button" data-a="pePar" data-v="-1" aria-label="줄이기">−</button><input type="number" value="${ui.pe.bp}" readonly aria-label="기록 전 산차"><button type="button" data-a="pePar" data-v="1" aria-label="늘리기">+</button></div></div>
       <div class="f"><label for="peId">모돈 번호 (임시 번호를 실제 번호로)</label><input type="text" id="peId" value="${esc(ui.pe.id || ui.sowId)}"></div><div class="f"><label for="peIntro">도입일</label><input type="date" id="peIntro" value="${ui.pe.intro || ""}"></div>
       <div class="f"><label for="peMemo">메모</label><input type="text" id="peMemo" value="${esc(ui.pe.memo || "")}" placeholder="예: 왼쪽 뒷다리 약함"></div>
       <div class="acts"><button class="act pri" type="button" data-a="peSave">저장</button><button class="act" type="button" data-a="peCancel">취소</button></div></div>`
-        : `<button class="act" type="button" data-a="peOpen" style="justify-self:start">기본 정보 수정</button>`
+        : `<button class="act" type="button" data-a="peOpen" style="justify-self:start">${t("기본 정보 수정")}</button>`
     }
   </div>`;
   if (sch.length)
-    L += `<div class="sec-t">다음 일정</div><div class="sched">${sch
-      .map(([t, dt]) => {
-        if (t === "분만사 입식" && s.loc === "분만사")
-          return `<div><span>${t}</span><span style="color:var(--accent);font-weight:700">입식 완료</span></div>`;
+    L += `<div class="sec-t">${t("다음 일정")}</div><div class="sched">${sch
+      .map(([nm, dt]) => {
+        if (nm === "분만사 입식" && s.loc === "분만사")
+          return `<div><span>${t(nm)}</span><span style="color:var(--accent);font-weight:700">${t("입식 완료")}</span></div>`;
         const late = dt < TODAY;
-        return `<div><span>${t}</span><span style="color:${late ? "var(--red)" : dt === TODAY ? "var(--amber)" : "var(--ink)"};font-weight:${late || dt === TODAY ? 700 : 500}">${kDate(dt)} · ${rel(dt)}</span></div>`;
+        return `<div><span>${t(nm)}</span><span style="color:${late ? "var(--red)" : dt === TODAY ? "var(--amber)" : "var(--ink)"};font-weight:${late || dt === TODAY ? 700 : 500}">${kDate(dt)} · ${rel(dt)}</span></div>`;
       })
       .join("")}</div>`;
   const ret = cyc.filter(c => c.w && c.nm);
-  L += `<div class="sec-t">번식 성적 요약 (기록된 ${cyc.length}산)</div><div class="kv kv4">
-    <div><small>평균 총산</small><b>${avg(cyc, c => c.f.data.live + c.f.data.still + c.f.data.mum)}</b></div>
-    <div><small>평균 실산</small><b>${avg(cyc, c => c.f.data.live)}</b></div>
-    <div><small>평균 이유</small><b>${avg(
+  L += `<div class="sec-t">${tf("번식 성적 요약 (기록된 {n}산)", { n: cyc.length })}</div><div class="kv kv4">
+    <div><small>${t("평균 총산")}</small><b>${avg(cyc, c => c.f.data.live + c.f.data.still + c.f.data.mum)}</b></div>
+    <div><small>${t("평균 실산")}</small><b>${avg(cyc, c => c.f.data.live)}</b></div>
+    <div><small>${t("평균 이유")}</small><b>${avg(
       cyc.filter(c => c.w),
       c => c.w.data.n
     )}</b></div>
-    <div><small>평균 포유일</small><b>${avg(
+    <div><small>${t("평균 포유일")}</small><b>${avg(
       cyc.filter(c => c.w),
       c => diff(c.f.workDate, c.w.workDate)
     )}</b></div>
-    <div><small>이유→교배</small><b>${ret.length ? avg(ret, c => diff(c.w.workDate, c.nm.workDate)) + "일" : "-"}</b></div>
-    <div><small>재발·공태</small><b>${recs.filter(r => r.type === "임신확인" && r.data.result !== "임신").length}</b></div>
-    <div><small>생애 실산</small><b>${cyc.reduce((x, c) => x + c.f.data.live, 0)}</b></div>
-    <div><small>생애 이유</small><b>${cyc.reduce((x, c) => x + (c.w ? c.w.data.n : 0), 0)}</b></div></div>`;
+    <div><small>${t("이유→교배")}</small><b>${ret.length ? avg(ret, c => diff(c.w.workDate, c.nm.workDate)) + "일" : "-"}</b></div>
+    <div><small>${t("재발·공태")}</small><b>${recs.filter(r => r.type === "임신확인" && r.data.result !== "임신").length}</b></div>
+    <div><small>${t("생애 실산")}</small><b>${cyc.reduce((x, c) => x + c.f.data.live, 0)}</b></div>
+    <div><small>${t("생애 이유")}</small><b>${cyc.reduce((x, c) => x + (c.w ? c.w.data.n : 0), 0)}</b></div></div>`;
   if (cyc.length) {
     const W = 340,
       H = 150,
@@ -4464,7 +4472,7 @@ function vSowApp() {
         g += `<rect x="${cx + 1}" y="${y(wn)}" width="${bw}" height="${y(0) - y(wn)}" rx="3" fill="var(--amber)"><title>${c.parity}산 이유 ${wn}두</title></rect>`;
       g += `<text x="${cx}" y="${H - 6}" text-anchor="middle">${c.parity}산</text><text class="vt" x="${cx - bw / 2 - 1}" y="${y(lv) - 4}" text-anchor="middle">${lv}</text>`;
     });
-    L += `<div class="card"><h3>산차별 실산 · 이유두수</h3>${g}</svg><div class="legend"><span><i style="background:var(--accent)"></i>실산</span><span><i style="background:var(--amber)"></i>이유</span></div></div>`;
+    L += `<div class="card"><h3>${t("산차별 실산 · 이유두수")}</h3>${g}</svg><div class="legend"><span><i style="background:var(--accent)"></i>${t("실산")}</span><span><i style="background:var(--amber)"></i>${t("이유")}</span></div></div>`;
   }
   if (bcs.length) {
     const W = 340,
@@ -4482,12 +4490,12 @@ function vSowApp() {
       g += `<circle cx="${x(n)}" cy="${y(+r.data.score)}" r="4.5" fill="var(--surface)" stroke="var(--ink)" stroke-width="2"><title>${kDate(r.workDate)} · ${r.data.when} · BCS ${r.data.score}</title></circle>`;
     });
     g += `<text x="${P.l}" y="${H - 6}">${kDate(bcs[0].workDate)}</text><text x="${W - P.r}" y="${H - 6}" text-anchor="end">${kDate(bcs[bcs.length - 1].workDate)}</text>`;
-    L += `<div class="card"><h3>BCS 변화 <span class="note" style="font-weight:500">초록 띠: 적정 3~3.5</span></h3>${g}</svg></div>`;
+    L += `<div class="card"><h3>${t("BCS 변화")} <span class="note" style="font-weight:500">${t("초록 띠: 적정 3~3.5")}</span></h3>${g}</svg></div>`;
   }
   // 오른쪽
   let R = "";
   if (cyc.length)
-    R += `<div class="sec-t">산차별 생산 기록</div><div class="dtbl"><table><thead><tr><th>산차</th><th>교배일</th><th>분만일</th><th>총산</th><th>실산</th><th>사산</th><th>미라</th><th>이유일</th><th>이유</th><th>포유일</th><th>재귀일</th></tr></thead><tbody>${[
+    R += `<div class="sec-t">${t("산차별 생산 기록")}</div><div class="dtbl"><table><thead><tr><th>${t("산차")}</th><th>${t("교배일")}</th><th>${t("분만일")}</th><th>${t("총산")}</th><th>${t("실산")}</th><th>${t("사산")}</th><th>${t("미라")}</th><th>${t("이유일")}</th><th>${t("이유")}</th><th>${t("포유일")}</th><th>${t("재귀일")}</th></tr></thead><tbody>${[
       ...cyc
     ]
       .reverse()
@@ -4506,8 +4514,8 @@ function vSowApp() {
   ];
   const cur = RF.find(x => x[0] === ui.sowRf) || RF[0];
   const list = recs.filter(r => !cur[1] || cur[1].includes(r.type));
-  R += `<div class="sec-t">전체 기록 <span>${recs.length}건 · 수정·삭제 가능</span></div><div class="chips">${RF.map(([l]) => `<button type="button" class="chip ${cur[0] === l ? "on" : ""}" data-a="sowRf" data-v="${l}">${l}</button>`).join("")}</div>`;
-  R += list.length ? list.map(recRow).join("") : `<div class="empty">기록이 없습니다.</div>`;
+  R += `<div class="sec-t">${t("전체 기록")} <span>${tf("{n}건 · 수정·삭제 가능", { n: recs.length })}</span></div><div class="chips">${RF.map(([l]) => `<button type="button" class="chip ${cur[0] === l ? "on" : ""}" data-a="sowRf" data-v="${l}">${t(l)}</button>`).join("")}</div>`;
+  R += list.length ? list.map(recRow).join("") : `<div class="empty">${t("기록이 없습니다.")}</div>`;
   // 도태
   const C = ui.cull && ui.cull.id === id ? ui.cull : null;
   let cb = "";
@@ -4522,9 +4530,9 @@ function vSowApp() {
   else
     cb = `<div class="acts"><button class="act" type="button" data-a="cullPlan" data-v="${id}">도태 계획 세우기</button><button class="act bad" type="button" data-a="cullConfirm" data-v="${id}">바로 도태</button></div>`;
   R += vLacBox(s, i);
-  if (can("cull")) R += `<div class="sec-t">도태</div>` + cb;
+  if (can("cull")) R += `<div class="sec-t">${t("도태")}</div>` + cb;
   const back = ui.sowBack && ui.sowBack !== "sow" ? ui.sowBack : "sows";
-  return `<div class="pagehd"><button class="back" type="button" data-a="tab" data-v="${back}">‹ ${back === "sows" ? "모돈 목록" : "뒤로"}</button><h2><span class="sow-no" style="font-size:20px">${id}</span>${i.gilt ? "후보돈" : "모돈"} 현황판</h2></div>
+  return `<div class="pagehd"><button class="back" type="button" data-a="tab" data-v="${back}">‹ ${t(back === "sows" ? "모돈 목록" : "뒤로")}</button><h2><span class="sow-no" style="font-size:20px">${id}</span>${t(i.gilt ? "후보돈 현황판" : "모돈 현황판")}</h2></div>
     <div class="inputgrid"><div>${L}</div><div>${R}</div></div>`;
 }
 /* ===== 돈사 배치도: 실제 비율로 스톨을 그리고 칸마다 버튼 =====
@@ -7333,8 +7341,7 @@ function sowAnchor(s) {
 // 임신 사료 빈이 둘 이상이면(FARM.feed.gestSplit) 임신 일수로 어느 빈에서 먹는지 나눔 · 없으면 "임신모돈" 하나
 const gestBinFeed = p => ((FARM.feed.gestSplit || []).find(x => p < x.to) || { feed: "임신모돈" }).feed;
 // 임신·공태·후보는 임신돈 급여 기준(47g gCfg)을 따름
-function sowNeed(a, day, I) {
-  const C = gCfg();
+function sowNeed(a, day, I, C = gCfg()) {
   if (a.open) return a.gilt ? C.gilt : C.flush;
   const p = (((a.pos0 + diff(a.at, day)) % FP_CYC) + FP_CYC) % FP_CYC;
   if (p < 115) {
@@ -7386,6 +7393,7 @@ function feedPlanDays0(H, S0) {
     if (ex) ex.extra = n;
     else bs.push({ k, b: { k, live: 0, f: [] }, extra: n });
   });
+  const GC = gCfg(); // 모돈×날짜마다 다시 만들지 않게(밤 점검 2026-12-29 · 결과 같음)
   for (let i = 0; i < H; i++) {
     const d = addDays(S0, i),
       u = {},
@@ -7393,7 +7401,7 @@ function feedPlanDays0(H, S0) {
         if (n > 0) u[f] = (u[f] || 0) + n;
       };
     sows.forEach(([s, a]) => {
-      const r = sowNeed(a, d, I);
+      const r = sowNeed(a, d, I, GC);
       if (Array.isArray(r)) add(r[1], r[0]);
       else add(gestBinFeed(0), r);
     });
@@ -10383,12 +10391,7 @@ Object.assign(TR, {
       "កូនជ្រូកត្រូវបានដាក់ជាក្រុមដោយស្វ័យប្រវត្តិតាមសប្តាហ៍កើត។ ទីតាំងគឺទីតាំងគម្រោងតាមចំនួនសប្តាហ៍នៃទ្រុងនីមួយៗ។ វ៉ាក់សាំងបង្ហាញថាចាក់ដល់ជំហានណា។",
       "ลูกสุกรถูกจัดกลุ่มอัตโนมัติตามสัปดาห์คลอด ตำแหน่งคือตำแหน่งตามแผนจากจำนวนสัปดาห์ของแต่ละคอก วัคซีนแสดงว่าฉีดถึงขั้นไหนแล้ว"
     ],
-  "사육 중인 돈군이 없습니다.": [
-    "Không có đàn đang nuôi.",
-    "पालिएको समूह छैन।",
-    "គ្មានក្រុមកំពុងចិញ្ចឹម។",
-    "ไม่มีกลุ่มที่กำลังเลี้ยง"
-  ],
+  "사육 중인 돈군이 없습니다.": ["Không có đàn đang nuôi.", "पालिएको समूह छैन।", "គ្មានក្រុមកំពុងចិញ្ចឹម។", "ไม่มีกลุ่มที่กำลังเลี้ยง"],
   "주 분만": ["tuần đẻ", "हप्ता ब्याएको", "សប្តាហ៍កើត", "สัปดาห์คลอด"],
   "초기 등록": ["Nhập ban đầu", "सुरुको दर्ता", "ចុះឈ្មោះដំបូង", "ลงทะเบียนเริ่มต้น"],
   "마지막 완료": ["Xong gần nhất", "अन्तिम सकियो", "ចុងក្រោយរួច", "เสร็จล่าสุด"],
@@ -10454,12 +10457,7 @@ Object.assign(TR, {
   "이름 바꾸기": ["Đổi tên", "नाम बदल्नु", "ប្ដូរឈ្មោះ", "เปลี่ยนชื่อ"],
   "새 이름": ["Tên mới", "नयाँ नाम", "ឈ្មោះថ្មី", "ชื่อใหม่"],
   "이름을 바꿨습니다": ["Đã đổi tên", "नाम बदलियो", "បានប្ដូរឈ្មោះ", "เปลี่ยนชื่อแล้ว"],
-  "같은 이름의 계정이 있습니다": [
-    "Đã có tài khoản cùng tên",
-    "उही नामको खाता छ",
-    "មានគណនីឈ្មោះដូចគ្នា",
-    "มีบัญชีชื่อนี้แล้ว"
-  ],
+  "같은 이름의 계정이 있습니다": ["Đã có tài khoản cùng tên", "उही नामको खाता छ", "មានគណនីឈ្មោះដូចគ្នា", "มีบัญชีชื่อนี้แล้ว"],
   "재발·임신 확인 (교배 18일~ · 진단 21~23일)": [
     "Kiểm tra lên giống lại · chẩn đoán thai (từ 18 ngày · chẩn đoán 21~23 ngày)",
     "फेरि गर्मी · गर्भ जाँच (१८ दिन~ · जाँच २१~२३ दिन)",
@@ -10486,12 +10484,7 @@ Object.assign(TR, {
     "ព្យាបាលតាមសំបុក (ថ្ងៃ ១ · ៣)",
     "จัดการรายครอก (วันที่ 1 · 3)"
   ],
-  "모돈·후보돈 백신": [
-    "Vắc-xin nái · hậu bị",
-    "माउ · नयाँ सुँगुर खोप",
-    "វ៉ាក់សាំងមេ · ជ្រូកថ្មី",
-    "วัคซีนแม่ · สาวทดแทน"
-  ],
+  "모돈·후보돈 백신": ["Vắc-xin nái · hậu bị", "माउ · नयाँ सुँगुर खोप", "វ៉ាក់សាំងមេ · ជ្រូកថ្មី", "วัคซีนแม่ · สาวทดแทน"],
   "연간 일괄 백신": ["Vắc-xin định kỳ năm", "वार्षिक सामूहिक खोप", "វ៉ាក់សាំងប្រចាំឆ្នាំ", "วัคซีนประจำปี"],
   "연간 일괄": ["Định kỳ năm", "वार्षिक", "ប្រចាំឆ្នាំ", "ประจำปี"]
 });
@@ -10570,12 +10563,7 @@ Object.assign(TR, {
   "분만사 자리 여유": ["Chuồng đẻ còn chỗ", "सुत्केरी घरमा ठाउँ छ", "ក្រោលកើតនៅទំនេរ", "โรงคลอดมีที่ว่าง"],
   "들어간 시간": ["Giờ vào", "भित्र गएको समय", "ម៉ោងចូល", "เวลาเข้า"],
   온도: ["Nhiệt độ", "तापक्रम", "សីតុណ្ហភាព", "อุณหภูมิ"],
-  "이상 있는 항목만 누르기": [
-    "Chỉ bấm mục có vấn đề",
-    "समस्या भएको मात्र थिच्नुहोस्",
-    "ចុចតែចំណុចមានបញ្ហា",
-    "กดเฉพาะที่มีปัญหา"
-  ],
+  "이상 있는 항목만 누르기": ["Chỉ bấm mục có vấn đề", "समस्या भएको मात्र थिच्नुहोस्", "ចុចតែចំណុចមានបញ្ហា", "กดเฉพาะที่มีปัญหา"],
   물: ["Nước", "पानी", "ទឹក", "น้ำ"],
   "공기(환기)": ["Không khí (thông gió)", "हावा (भेन्टिलेसन)", "ខ្យល់ (ចេញចូល)", "อากาศ (ระบายอากาศ)"],
   "이상 개체": ["Con bất thường", "समस्या भएको सुँगुर", "ជ្រូកមិនប្រក្រតី", "ตัวผิดปกติ"],
@@ -10629,12 +10617,7 @@ Object.assign(TR, {
     "เทียบเป้า · เส้นขาว = เป้า"
   ],
   "폐사 추이": ["Xu hướng chết", "मृत्यु प्रवृत्ति", "និន្នាការងាប់", "แนวโน้มการตาย"],
-  "최근 4주 · 두": [
-    "4 tuần gần nhất · con",
-    "पछिल्लो ४ हप्ता · सुँगुर",
-    "៤ សប្តាហ៍ចុងក្រោយ · ក្បាល",
-    "4 สัปดาห์ล่าสุด · ตัว"
-  ],
+  "최근 4주 · 두": ["4 tuần gần nhất · con", "पछिल्लो ४ हप्ता · सुँगुर", "៤ សប្តាហ៍ចុងក្រោយ · ក្បាល", "4 สัปดาห์ล่าสุด · ตัว"],
   진행: ["đang", "चालु", "កំពុង", "กำลัง"],
   "돈군 흐름": ["Dòng đàn lợn", "समूह प्रवाह", "លំហូរក្រុមជ្រូក", "การไหลของกลุ่มสุกร"],
   "돈사별 두수": ["Số con theo chuồng", "घर अनुसार संख्या", "ចំនួនតាមក្រោល", "จำนวนตามโรงเรือน"],
@@ -10708,12 +10691,7 @@ Object.assign(TR, {
     "ក្បាល/មេ/ឆ្នាំ · ចំណុច = គោលដៅ",
     "ตัว/แม่/ปี · เส้นประ = เป้า"
   ],
-  "복당 실산 · 이유두수": [
-    "Sống · cai sữa/ổ",
-    "जीवित · छुटाइएको/ब्याँत",
-    "រស់ · ផ្ដាច់ដោះ/សំបុក",
-    "มีชีวิต · หย่านม/ครอก"
-  ],
+  "복당 실산 · 이유두수": ["Sống · cai sữa/ổ", "जीवित · छुटाइएको/ब्याँत", "រស់ · ផ្ដាច់ដោះ/សំបុក", "มีชีวิต · หย่านม/ครอก"],
   "두 선 사이 = 포유 중 손실": [
     "Khoảng giữa = hao hụt khi bú",
     "बीचको भाग = दूध अवधिको क्षति",
@@ -10721,12 +10699,7 @@ Object.assign(TR, {
     "ช่วงระหว่าง = สูญเสียช่วงเลี้ยงลูก"
   ],
   "포유 중 손실": ["Hao hụt khi bú", "दूध अवधिको क्षति", "ខាតពេលបំបៅ", "สูญเสียช่วงเลี้ยงลูก"],
-  "주간 번식 달성률": [
-    "Tỷ lệ đạt sinh sản tuần",
-    "हप्ताको प्रजनन उपलब्धि",
-    "អត្រាសម្រេចប្រចាំសប្តាហ៍",
-    "อัตราบรรลุรายสัปดาห์"
-  ],
+  "주간 번식 달성률": ["Tỷ lệ đạt sinh sản tuần", "हप्ताको प्रजनन उपलब्धि", "អត្រាសម្រេចប្រចាំសប្តាហ៍", "อัตราบรรลุรายสัปดาห์"],
   "폐사 현황": ["Tình hình chết", "मृत्यु अवस्था", "ស្ថានភាពងាប់", "สถานะการตาย"],
   "돈사 × 주 · 진할수록 많음": [
     "Chuồng × tuần · đậm = nhiều",
@@ -10738,12 +10711,7 @@ Object.assign(TR, {
   "빨강 2일 이하 · 노랑": ["Đỏ ≤2 ngày · Vàng", "रातो ≤२ दिन · पहेँलो", "ក្រហម ≤២ថ្ងៃ · លឿង", "แดง ≤2 วัน · เหลือง"],
   "일 이하": [" ngày trở xuống", " दिन वा कम", " ថ្ងៃ ឬតិច", " วันหรือน้อยกว่า"],
   "도체 등급 분포": ["Phân bố cấp thịt", "शव ग्रेड", "ការចែកថ្នាក់សាច់", "การกระจายเกรดซาก"],
-  "주별 100% 누적 막대": [
-    "Cột chồng 100% theo tuần",
-    "हप्ता १००% थाक",
-    "ជួរបូក ១០០% តាមសប្តាហ៍",
-    "แท่งซ้อน 100% รายสัปดาห์"
-  ],
+  "주별 100% 누적 막대": ["Cột chồng 100% theo tuần", "हप्ता १००% थाक", "ជួរបូក ១០០% តាមសប្តាហ៍", "แท่งซ้อน 100% รายสัปดาห์"],
   "출하 후 도축장 성적 파일을 넣으면 표시합니다.": [
     "Hiển thị khi nhập file kết quả lò mổ.",
     "बधशालाको फाइल राखेपछि देखिन्छ।",
@@ -10817,12 +10785,7 @@ Object.assign(TR, {
     "ย้ายแม่ไป (บันทึกพร้อม)"
   ],
   그대로: ["Giữ nguyên", "जस्तै", "ដដែល", "เหมือนเดิม"],
-  "눈대중 (누르면 kg 자동)": [
-    "Ước lượng (tự tính kg)",
-    "अनुमान (kg आफैं)",
-    "ប៉ាន់ស្មាន (kg ស្វ័យប្រវត្តិ)",
-    "กะประมาณ (คำนวณ kg)"
-  ]
+  "눈대중 (누르면 kg 자동)": ["Ước lượng (tự tính kg)", "अनुमान (kg आफैं)", "ប៉ាន់ស្មាន (kg ស្វ័យប្រវត្តិ)", "กะประมาณ (คำนวณ kg)"]
 });
 Object.assign(TR, {
   "어느 복 (포유자돈 · 선택)": [
@@ -10841,12 +10804,7 @@ Object.assign(TR, {
   정상: ["Bình thường", "सामान्य", "ធម្មតា", "ปกติ"],
   난산: ["Đẻ khó", "कठिन ब्याँत", "កើតពិបាក", "คลอดยาก"],
   "조력 분만": ["Đỡ đẻ", "सहायता गरी ब्याउने", "ជួយកើត", "ช่วยคลอด"],
-  "옥시토신 (선택)": [
-    "Oxytocin (tuỳ chọn)",
-    "अक्सिटोसिन (ऐच्छिक)",
-    "អុកស៊ីតូស៊ីន (ស្រេចចិត្ត)",
-    "ออกซิโทซิน (ไม่บังคับ)"
-  ],
+  "옥시토신 (선택)": ["Oxytocin (tuỳ chọn)", "अक्सिटोसिन (ऐच्छिक)", "អុកស៊ីតូស៊ីន (ស្រេចចិត្ត)", "ออกซิโทซิน (ไม่บังคับ)"],
   옥시토신: ["Oxytocin", "अक्सिटोसिन", "អុកស៊ីតូស៊ីន", "ออกซิโทซิน"],
   "안 씀": ["Không dùng", "प्रयोग छैन", "មិនប្រើ", "ไม่ใช้"],
   씀: ["Có dùng", "प्रयोग", "ប្រើ", "ใช้"],
@@ -10857,12 +10815,7 @@ Object.assign(TR, {
     "เวลาเริ่มคลอด (ไม่บังคับ)"
   ],
   양자: ["Ghép ổ", "धाई पाठा", "ផ្ទេរកូន", "ฝากเลี้ยง"],
-  "양자 (위탁 포유)": [
-    "Ghép ổ (nuôi hộ)",
-    "धाई पाठा (अर्को माउ)",
-    "ផ្ទេរកូន (ចិញ្ចឹមជំនួស)",
-    "ฝากเลี้ยง (แม่อื่นเลี้ยง)"
-  ],
+  "양자 (위탁 포유)": ["Ghép ổ (nuôi hộ)", "धाई पाठा (अर्को माउ)", "ផ្ទេរកូន (ចិញ្ចឹមជំនួស)", "ฝากเลี้ยง (แม่อื่นเลี้ยง)"],
   "양자 보내기": ["Chuyển ghép ổ", "पाठा पठाउने", "ផ្ទេរកូនទៅ", "ส่งฝากเลี้ยง"],
   "양자 보낼 모돈": ["Nái nhận", "पाउने माउ", "មេទទួល", "แม่ที่รับ"],
   "자돈을 다른 모돈에게 보낼 때 · 복별 두수가 맞춰짐": [
@@ -10937,12 +10890,7 @@ Object.assign(TR, {
   "모돈 탭 ‘도태 후보’ 필터": ["Bộ lọc trong tab nái", "माउ ट्याबको फिल्टर", "តម្រងផ្ទាំងមេ", "ตัวกรองแท็บแม่"],
   "산차 이상": ["Lứa từ", "ब्याँत वा बढी", "កូនលើកពី", "ครอกตั้งแต่"],
   "재발·공태 횟수 이상": ["Số lần lên giống lại từ", "फेरि गर्मी पटक वा बढी", "ចំនួនកំដៅវិញពី", "ครั้งกลับสัดตั้งแต่"],
-  "최근 2복 실산 이하": [
-    "2 ổ gần nhất sống ≤",
-    "पछिल्लो २ ब्याँत जीवित ≤",
-    "២សំបុកចុងក្រោយ រស់ ≤",
-    "2 ครอกล่าสุด มีชีวิต ≤"
-  ],
+  "최근 2복 실산 이하": ["2 ổ gần nhất sống ≤", "पछिल्लो २ ब्याँत जीवित ≤", "២សំបុកចុងក្រោយ រស់ ≤", "2 ครอกล่าสุด มีชีวิต ≤"],
   회: [" lần", " पटक", " ដង", " ครั้ง"],
   "이번 주와 다음 주에 예정된 일입니다. 날짜를 누르면 모돈 번호가 보입니다.": [
     "Việc tuần này và tuần sau. Bấm ngày để xem số nái.",
@@ -11096,12 +11044,7 @@ Object.assign(TR, {
   약: ["~", "करिब", "ប្រហែល", "ประมาณ"],
   일마다: [" ngày/lần", " दिनमा", " ថ្ងៃម្តង", " วันครั้ง"],
   매주: ["Hằng tuần", "हरेक हप्ता", "រៀងរាល់សប្តាហ៍", "ทุกสัปดาห์"],
-  "주문일 = 안전 재고": [
-    "Ngày đặt = tồn an toàn",
-    "अर्डर = सुरक्षित मौज्दात",
-    "ថ្ងៃបញ្ជា = ស្តុកសុវត្ថិភាព",
-    "วันสั่ง = สต็อกปลอดภัย"
-  ],
+  "주문일 = 안전 재고": ["Ngày đặt = tồn an toàn", "अर्डर = सुरक्षित मौज्दात", "ថ្ងៃបញ្ជា = ស្តុកសុវត្ថិភាព", "วันสั่ง = สต็อกปลอดภัย"],
   도착: ["giao", "आइपुग्ने", "មកដល់", "ส่งถึง"],
   "주문량 = 빈 용량까지 (500kg 단위)": [
     "Lượng đặt = đầy silo (500kg)",
@@ -11235,12 +11178,7 @@ Object.assign(TR, {
     " รายการ เก็บแยกไว้ในโทรศัพท์นี้ แจ้งเจ้าของ"
   ],
   "이유 후 공태": ["Trống sau cai sữa", "छुटाइपछि खाली", "ទំនេរក្រោយផ្តាច់", "ว่างหลังหย่านม"],
-  "자돈·육성돈 (주령)": [
-    "Heo con·thịt (tuần tuổi)",
-    "पाठापाठी (हप्ता)",
-    "កូនជ្រូក (សប្តាហ៍)",
-    "ลูกสุกร·สุกรรุ่น (สัปดาห์)"
-  ],
+  "자돈·육성돈 (주령)": ["Heo con·thịt (tuần tuổi)", "पाठापाठी (हप्ता)", "កូនជ្រូក (សប្តាហ៍)", "ลูกสุกร·สุกรรุ่น (สัปดาห์)"],
   "사료 종류는 일령별 급여표를 따름": [
     "Loại cám theo bảng ngày tuổi",
     "दाना प्रकार उमेर तालिका अनुसार",
@@ -11249,12 +11187,7 @@ Object.assign(TR, {
   ],
   주령: [" tuần tuổi", " हप्ता उमेर", " សប្តាហ៍", " สัปดาห์"],
   기본값으로: ["Mặc định", "पूर्वनिर्धारित", "លំនាំដើម", "ค่าเริ่มต้น"],
-  "섭취량 기준을 기본값으로 되돌릴까요?": [
-    "Đặt lại mặc định?",
-    "पूर्वनिर्धारितमा फर्काउने?",
-    "ត្រឡប់លំនាំដើម?",
-    "คืนค่าเริ่มต้น?"
-  ],
+  "섭취량 기준을 기본값으로 되돌릴까요?": ["Đặt lại mặc định?", "पूर्वनिर्धारितमा फर्काउने?", "ត្រឡប់លំនាំដើម?", "คืนค่าเริ่มต้น?"],
   "이번 주": ["Tuần này", "यो हप्ता", "សប្តាហ៍នេះ", "สัปดาห์นี้"]
 });
 Object.assign(TR, {
@@ -11485,12 +11418,7 @@ Object.assign(TR, {
     "បរិមាណ = ចំណុះ និង",
     "ปริมาณสั่ง = ความจุกับ"
   ],
-  "일분 중 작은 쪽까지 (500kg 단위)": [
-    " ngày (500kg)",
-    " दिन मध्ये सानो (500kg)",
-    " ថ្ងៃ (500kg)",
-    " วัน ที่น้อยกว่า (500kg)"
-  ],
+  "일분 중 작은 쪽까지 (500kg 단위)": [" ngày (500kg)", " दिन मध्ये सानो (500kg)", " ថ្ងៃ (500kg)", " วัน ที่น้อยกว่า (500kg)"],
   "사료 주문 기준": ["Tiêu chuẩn đặt cám", "दाना अर्डर मापदण्ड", "ស្តង់ដារបញ្ជាចំណី", "เกณฑ์สั่งอาหาร"],
   "벌크 신선도 최대 일수": ["Số ngày tươi tối đa", "ताजापन अधिकतम दिन", "ថ្ងៃស្រស់អតិបរមា", "วันความสดสูงสุด"],
   "새로 넣은 사료를 다 먹기까지": ["Đến khi dùng hết cám mới", "नयाँ दाना सकिन", "រហូតប្រើអស់", "จนกว่าอาหารใหม่หมด"],
@@ -11530,12 +11458,7 @@ Object.assign(TR, {
     "ច័ន្ទ–ព្រហ → ថ្ងៃបន្ទាប់, សុក្រ → សៅរ៍, សៅរ៍ → ច័ន្ទ",
     "จ–พฤ → วันถัดไป, เช้าศุกร์ → เสาร์, เสาร์ → จันทร์, ไม่มีอาทิตย์·วันหยุด"
   ],
-  "도착 때 남을 양 (일치)": [
-    "Còn lại khi giao (ngày)",
-    "आइपुग्दा बाँकी (दिन)",
-    "នៅសល់ពេលមកដល់ (ថ្ងៃ)",
-    "คงเหลือเมื่อส่งถึง (วัน)"
-  ],
+  "도착 때 남을 양 (일치)": ["Còn lại khi giao (ngày)", "आइपुग्दा बाँकी (दिन)", "នៅសល់ពេលមកដល់ (ថ្ងៃ)", "คงเหลือเมื่อส่งถึง (วัน)"],
   "원칙: 1일치 남으면 주문 → 다음 날 오전 도착": [
     "Nguyên tắc: còn 1 ngày thì đặt → sáng hôm sau tới",
     "१ दिन बाँकी हुँदा अर्डर → भोलि बिहान",
@@ -11550,12 +11473,7 @@ Object.assign(TR, {
     "หลังจากนี้ถึงช้า 1 วัน"
   ],
   "배송 없는 공휴일": ["Ngày lễ không giao", "डेलिभरी नहुने बिदा", "ថ្ងៃឈប់គ្មានដឹក", "วันหยุดไม่ส่ง"],
-  "사료회사 공지대로 추가": [
-    "Thêm theo thông báo",
-    "कम्पनी सूचना अनुसार",
-    "បន្ថែមតាមសេចក្តីជូនដំណឹង",
-    "เพิ่มตามประกาศบริษัท"
-  ],
+  "사료회사 공지대로 추가": ["Thêm theo thông báo", "कम्पनी सूचना अनुसार", "បន្ថែមតាមសេចក្តីជូនដំណឹង", "เพิ่มตามประกาศบริษัท"],
   공휴일: ["Ngày lễ", "बिदा", "ថ្ងៃឈប់", "วันหยุด"],
   추가: ["Thêm", "थप्नुहोस्", "បន្ថែម", "เพิ่ม"],
   없음: ["Không có", "छैन", "គ្មាន", "ไม่มี"],
@@ -11631,12 +11549,7 @@ Object.assign(TR, {
       "មេគុណ = ជាក់ស្តែង ÷ ព្យាករ។ ប្តូរចំណី ចុច ‘រៀនម្តងទៀត’។",
       "ค่าปรับ = จริง ÷ พยากรณ์ เปลี่ยนสูตรอาหารให้กด ‘เรียนใหม่’"
     ],
-  "오늘부터 다시 배웁니다": [
-    "Học lại từ hôm nay",
-    "आजदेखि फेरि सिक्छ",
-    "រៀនម្តងទៀតពីថ្ងៃនេះ",
-    "เริ่มเรียนใหม่ตั้งแต่วันนี้"
-  ]
+  "오늘부터 다시 배웁니다": ["Học lại từ hôm nay", "आजदेखि फेरि सिक्छ", "រៀនម្តងទៀតពីថ្ងៃនេះ", "เริ่มเรียนใหม่ตั้งแต่วันนี้"]
 });
 Object.assign(TR, {
   "주간 예측 오차": ["Sai số dự báo tuần", "हप्ता पूर्वानुमान त्रुटि", "កំហុសព្យាករសប្តាហ៍", "คลาดเคลื่อนรายสัปดาห์"]
@@ -11651,12 +11564,7 @@ Object.assign(TR, {
   ],
   "농장 전체": ["Toàn trại", "सम्पूर्ण फार्म", "កសិដ្ឋានទាំងមូល", "ทั้งฟาร์ม"],
   "모돈 포함": ["gồm nái", "माउ सहित", "រួមមេ", "รวมแม่"],
-  "돈군 (태어나서 출하까지)": [
-    "Lứa (sinh → xuất)",
-    "समूह (जन्म → बिक्री)",
-    "ក្រុម (កើត → លក់)",
-    "กลุ่ม (เกิด → ส่งขาย)"
-  ],
+  "돈군 (태어나서 출하까지)": ["Lứa (sinh → xuất)", "समूह (जन्म → बिक्री)", "ក្រុម (កើត → លក់)", "กลุ่ม (เกิด → ส่งขาย)"],
   "개 돈군": [" lứa", " समूह", " ក្រុម", " กลุ่ม"],
   "출하 기록이 쌓이면 표시합니다.": [
     "Hiển thị khi có dữ liệu xuất",
@@ -11753,12 +11661,7 @@ Object.assign(TR, {
 Object.assign(TR, { "일 전 기록까지": [" ngày trước", " दिन अघिसम्म", " ថ្ងៃមុន", " วันก่อน"] });
 Object.assign(TR, {
   "임신돈 급여표": ["Bảng cho ăn nái mang thai", "गर्भवती माउ दाना तालिका", "តារាងចំណីមេពពោះ", "ตารางอาหารแม่อุ้มท้อง"],
-  "임신돈 급여량 변경": [
-    "Đổi lượng cho ăn nái",
-    "गर्भवती दाना परिवर्तन",
-    "ប្តូរបរិមាណចំណី",
-    "เปลี่ยนปริมาณอาหารแม่อุ้มท้อง"
-  ],
+  "임신돈 급여량 변경": ["Đổi lượng cho ăn nái", "गर्भवती दाना परिवर्तन", "ប្តូរបរិមាណចំណី", "เปลี่ยนปริมาณอาหารแม่อุ้มท้อง"],
   "BCS 측정": ["Đo BCS", "BCS नाप", "វាស់ BCS", "วัด BCS"],
   "오늘 바뀜": ["Hôm nay đổi", "आज परिवर्तन", "ប្តូរថ្ងៃនេះ", "วันนี้เปลี่ยน"],
   "어제와 같음": ["Giống hôm qua", "हिजो जस्तै", "ដូចម្សិលមិញ", "เหมือนเมื่อวาน"],
@@ -11781,12 +11684,7 @@ Object.assign(TR, {
       "กดหมายเลขเพื่อดูแม่ ค่าเริ่มต้นทั่วไป ควรแก้ตามบริษัทอาหาร/สัตวแพทย์"
     ],
   "이번 주 급여 조절 제안": ["Đề xuất điều chỉnh tuần này", "यो हप्ताको सुझाव", "សំណើសប្តាហ៍នេះ", "คำแนะนำสัปดาห์นี้"],
-  "특별히 조절할 점이 없습니다.": [
-    "Không cần điều chỉnh.",
-    "समायोजन आवश्यक छैन।",
-    "មិនចាំបាច់កែ។",
-    "ไม่มีสิ่งที่ต้องปรับ"
-  ],
+  "특별히 조절할 점이 없습니다.": ["Không cần điều chỉnh.", "समायोजन आवश्यक छैन।", "មិនចាំបាច់កែ។", "ไม่มีสิ่งที่ต้องปรับ"],
   "급여 기준 고치기": ["Sửa tiêu chuẩn", "मापदण्ड सम्पादन", "កែស្តង់ដារ", "แก้เกณฑ์"],
   "임신돈 급여 기준": ["Tiêu chuẩn cho ăn nái", "गर्भवती दाना मापदण्ड", "ស្តង់ដារចំណីមេពពោះ", "เกณฑ์อาหารแม่อุ้มท้อง"],
   "교배 직후": ["Ngay sau phối", "मिलनपछि तुरुन्त", "ក្រោយបង្កាត់", "หลังผสม"],
@@ -11808,12 +11706,7 @@ Object.assign(TR, {
     "មេគ្មាន BCS",
     "แม่ที่ไม่มี BCS หรือเกิน 60 วัน"
   ],
-  "BCS를 재야 급여량 보정이 됩니다": [
-    "Cần đo BCS để hiệu chỉnh",
-    "BCS नापेपछि सुधार",
-    "ត្រូវវាស់ BCS",
-    "ต้องวัด BCS เพื่อปรับ"
-  ],
+  "BCS를 재야 급여량 보정이 됩니다": ["Cần đo BCS để hiệu chỉnh", "BCS नापेपछि सुधार", "ត្រូវវាស់ BCS", "ต้องวัด BCS เพื่อปรับ"],
   "다음 7일 안에 85일(후기 증량) 들어가는 모돈": [
     "Nái vào ngày 85 trong 7 ngày tới",
     "७ दिनमा ८५ दिन पुग्ने",
@@ -11883,12 +11776,7 @@ Object.assign(TR, {
   ],
   수동: ["Thủ công", "हाते", "ដៃ", "มือ"],
   모름: ["Chưa biết", "थाहा छैन", "មិនដឹង", "ไม่ทราบ"],
-  "임신·공태·후보돈": [
-    "Nái mang thai·trống·hậu bị",
-    "गर्भवती·खाली·उम्मेदवार",
-    "មេពពោះ·ទំនេរ·បេក្ខជន",
-    "แม่อุ้มท้อง·ว่าง·สาว"
-  ]
+  "임신·공태·후보돈": ["Nái mang thai·trống·hậu bị", "गर्भवती·खाली·उम्मेदवार", "មេពពោះ·ទំនេរ·បេក្ខជន", "แม่อุ้มท้อง·ว่าง·สาว"]
 });
 Object.assign(TR, {
   "돈사 배치도": ["Sơ đồ chuồng", "खोर नक्सा", "ផែនទីក្រោល", "ผังโรงเรือน"],
@@ -12066,12 +11954,7 @@ Object.assign(TR, {
     "មេជ្រូកគ្មានកំណត់ត្រាយូរ។ សូមពិនិត្យ។",
     "แม่สุกรที่ไม่มีบันทึกนาน กรุณาตรวจสอบ"
   ],
-  "기록이 멈춘 개체가 없습니다.": [
-    "Không có con nào bị dừng ghi chép.",
-    "रेकर्ड रोकिएको कुनै छैन।",
-    "គ្មានទេ។",
-    "ไม่มี"
-  ],
+  "기록이 멈춘 개체가 없습니다.": ["Không có con nào bị dừng ghi chép.", "रेकर्ड रोकिएको कुनै छैन।", "គ្មានទេ។", "ไม่มี"],
   복: ["ổ", "ब्याँत", "ក្រុម", "ครอก"],
   평균: ["TB", "औसत", "មធ្យម", "เฉลี่ย"],
   "진단 대기": ["Chờ khám thai", "जाँच पर्खँदै", "រង់ចាំពិនិត្យ", "รอตรวจท้อง"],
@@ -12180,12 +12063,7 @@ Object.assign(TR, {
   "액비 살포": ["Tưới phân lỏng", "तरल मल छर्ने", "បាញ់ជីរាវ", "ราดปุ๋ยน้ำ"],
   "정화 처리": ["Xử lý nước thải", "शुद्धीकरण", "បន្សុទ្ធ", "บำบัดน้ำ"],
   "양 (톤)": ["Lượng (tấn)", "मात्रा (टन)", "បរិមាណ (តោន)", "ปริมาณ (ตัน)"],
-  "업체·장소 (선택)": [
-    "Công ty·nơi (tùy chọn)",
-    "कम्पनी·ठाउँ (ऐच्छिक)",
-    "ក្រុមហ៊ុន·ទីកន្លែង (ជម្រើស)",
-    "บริษัท·สถานที่ (ไม่บังคับ)"
-  ],
+  "업체·장소 (선택)": ["Công ty·nơi (tùy chọn)", "कम्पनी·ठाउँ (ऐच्छिक)", "ក្រុមហ៊ុន·ទីកន្លែង (ជម្រើស)", "บริษัท·สถานที่ (ไม่บังคับ)"],
   // 저장 알림·할 일 줄 (밤 점검 2026-12-02 · 작업자 화면에 한국어로 보이던 것)
   수정했습니다: ["Đã sửa", "सच्याइयो", "បានកែ", "แก้ไขแล้ว"],
   "지연 입력": ["nhập trễ", "ढिलो प्रविष्टि", "បញ្ចូលយឺត", "บันทึกย้อนหลัง"],
@@ -12198,12 +12076,7 @@ Object.assign(TR, {
   "일 후 예정": [" ngày nữa", " दिनपछि", " ថ្ងៃទៀត", " วันข้างหน้า"],
   "휴약 종료": ["hết ngưng thuốc", "औषधि रोक्ने अवधि सकिन्छ", "បញ្ចប់ការផ្អាកថ្នាំ", "สิ้นสุดระยะหยุดยา"],
   재고: ["Tồn kho", "भण्डार", "ស្តុក", "สต็อก"],
-  "웅돈·모돈·후보돈": [
-    "Đực · nái · hậu bị",
-    "भाले · माउ · बच्चा माउ",
-    "ជ្រូកឈ្មោល · មេ · មេថ្មី",
-    "พ่อพันธุ์ · แม่พันธุ์ · สาว"
-  ],
+  "웅돈·모돈·후보돈": ["Đực · nái · hậu bị", "भाले · माउ · बच्चा माउ", "ជ្រូកឈ្មោល · មេ · មេថ្មី", "พ่อพันธุ์ · แม่พันธุ์ · สาว"],
   "날짜가 바뀌었습니다. 이 입력을 마치면 오늘 날짜로 새로 열립니다.": [
     "Đã sang ngày mới. Xong nhập này, ứng dụng sẽ mở lại với ngày hôm nay.",
     "मिति बदलियो। यो प्रविष्टि सकेपछि आजको मितिमा फेरि खुल्छ।",
@@ -12221,18 +12094,8 @@ Object.assign(TR, {
 // 번역 빠진 현황판·NPD 문구 (밤 점검 2026-12-23)
 Object.assign(TR, {
   "그 밖": ["Khác", "अन्य", "ផ្សេងៗ", "อื่นๆ"],
-  "동기화 그룹 (레규)": [
-    "Nhóm đồng bộ (Regumate)",
-    "सिंक समूह (रेगुमेट)",
-    "ក្រុមសមកាល (Regumate)",
-    "กลุ่มเหนี่ยวนำ (Regumate)"
-  ],
-  "이번 주 · 다음 주": [
-    "Tuần này · tuần sau",
-    "यो हप्ता · अर्को हप्ता",
-    "សប្តាហ៍នេះ · សប្តាហ៍ក្រោយ",
-    "สัปดาห์นี้ · สัปดาห์หน้า"
-  ],
+  "동기화 그룹 (레규)": ["Nhóm đồng bộ (Regumate)", "सिंक समूह (रेगुमेट)", "ក្រុមសមកាល (Regumate)", "กลุ่มเหนี่ยวนำ (Regumate)"],
+  "이번 주 · 다음 주": ["Tuần này · tuần sau", "यो हप्ता · अर्को हप्ता", "សប្តាហ៍នេះ · សប្តាហ៍ក្រោយ", "สัปดาห์นี้ · สัปดาห์หน้า"],
   "주간 달력 요약": ["Tóm tắt lịch tuần", "हप्ता पात्रो सारांश", "សង្ខេបប្រតិទិនសប្តាហ៍", "สรุปปฏิทินสัปดาห์"],
   "눌러서 보기": ["Bấm để xem", "थिचेर हेर्नुहोस्", "ចុចដើម្បីមើល", "แตะเพื่อดู"],
   "보이는 칸은 설정 › 현황판 항목에서 바꿀 수 있습니다.": [
@@ -12245,12 +12108,7 @@ Object.assign(TR, {
 
 // 작업자가 보는 저장 알림 (밤 점검 2026-12-23)
 Object.assign(TR, {
-  "조치 완료로 기록했습니다": [
-    "Đã ghi là xử lý xong",
-    "काम सकियो भनी लेखियो",
-    "បានកត់ត្រាថាធ្វើរួច",
-    "บันทึกว่าดำเนินการแล้ว"
-  ],
+  "조치 완료로 기록했습니다": ["Đã ghi là xử lý xong", "काम सकियो भनी लेखियो", "បានកត់ត្រាថាធ្វើរួច", "บันทึกว่าดำเนินการแล้ว"],
   "조치 내용을 고쳤습니다": ["Đã sửa nội dung xử lý", "काम विवरण सच्याइयो", "បានកែខ្លឹមសារ", "แก้ไขรายละเอียดแล้ว"],
   "기록을 삭제했습니다. 성적을 다시 계산했습니다.": [
     "Đã xóa ghi chép. Đã tính lại thành tích.",
@@ -12270,6 +12128,93 @@ Object.assign(TR, {
     "{id} មានកំណត់ត្រា {type} ថ្ងៃ {d} រួចហើយ",
     "{id} มีบันทึก {type} วันที่ {d} แล้ว"
   ]
+});
+// 모돈 상세(앱 보기 · 42 vSowApp) — 작업자도 여는 화면인데 번역이 거의 없었음 (밤 점검 2026-12-26)
+Object.assign(TR, {
+  "분만 입력": ["Nhập đẻ", "ब्याउने प्रविष्टि", "បញ្ចូលការកើត", "บันทึกคลอด"],
+  "이유 입력": ["Nhập cai sữa", "दूध छुटाउने प्रविष्टि", "បញ្ចូលការផ្តាច់ដោះ", "บันทึกหย่านม"],
+  "교배 입력": ["Nhập phối giống", "बाली प्रविष्टि", "បញ្ចូលការបង្កាត់", "บันทึกผสม"],
+  "백신·투약": ["Vắc-xin · thuốc", "खोप · औषधि", "វ៉ាក់សាំង · ថ្នាំ", "วัคซีน · ยา"],
+  "현재 산차": ["Lứa hiện tại", "हालको ब्यात", "ក្រឡាបច្ចុប្បន្ន", "ท้องปัจจุบัน"],
+  "기본 정보 수정": ["Sửa thông tin", "जानकारी सच्याउनुहोस्", "កែព័ត៌មាន", "แก้ไขข้อมูล"],
+  "분만사 입식": ["Vào chuồng đẻ", "ब्याउने घरमा सार्ने", "ចូលក្រោលកើត", "ย้ายเข้าคอกคลอด"],
+  "입식 완료": ["Đã vào chuồng", "सारियो", "ចូលរួច", "ย้ายเข้าแล้ว"],
+  "일 후": [" ngày nữa", " दिन पछि", " ថ្ងៃទៀត", " วันข้างหน้า"],
+  "번식 성적 요약 (기록된 {n}산)": [
+    "Tóm tắt sinh sản ({n} lứa đã ghi)",
+    "प्रजनन सारांश ({n} ब्यात)",
+    "សង្ខេបបន្តពូជ ({n} ក្រឡា)",
+    "สรุปผลผลิต ({n} ท้อง)"
+  ],
+  "평균 총산": ["TB tổng sơ sinh", "औसत जम्मा", "មធ្យមកើតសរុប", "เฉลี่ยคลอดรวม"],
+  "평균 포유일": ["TB ngày nuôi con", "औसत दूध खुवाउने दिन", "មធ្យមថ្ងៃបំបៅ", "เฉลี่ยวันเลี้ยงลูก"],
+  "이유→교배": ["Cai sữa→phối", "दूध छुटाउने→बाली", "ផ្តាច់ដោះ→បង្កាត់", "หย่านม→ผสม"],
+  "생애 실산": ["Tổng sống cả đời", "जीवनभर जीवित", "កើតរស់សរុប", "มีชีวิตตลอดชีพ"],
+  "생애 이유": ["Tổng cai sữa cả đời", "जीवनभर छुटाएको", "ផ្តាច់ដោះសរុប", "หย่านมตลอดชีพ"],
+  "산차별 실산 · 이유두수": [
+    "Sống · cai sữa theo lứa",
+    "ब्यात अनुसार जीवित · छुटाएको",
+    "រស់ · ផ្តាច់ដោះ តាមក្រឡា",
+    "มีชีวิต · หย่านม ตามท้อง"
+  ],
+  "산차별 생산 기록": ["Ghi chép theo lứa", "ब्यात अनुसार रेकर्ड", "កំណត់ត្រាតាមក្រឡា", "บันทึกตามท้อง"],
+  교배일: ["Ngày phối", "बाली मिति", "ថ្ងៃបង្កាត់", "วันผสม"],
+  총산: ["Tổng sơ sinh", "जम्मा जन्म", "កើតសរុប", "คลอดรวม"],
+  이유일: ["Ngày cai sữa", "छुटाएको मिति", "ថ្ងៃផ្តាច់ដោះ", "วันหย่านม"],
+  포유일: ["Ngày nuôi con", "दूध दिन", "ថ្ងៃបំបៅ", "วันเลี้ยงลูก"],
+  재귀일: ["Ngày động dục lại", "फेरि बाली दिन", "ថ្ងៃត្រឡប់កំដៅ", "วันกลับเป็นสัด"],
+  "전체 기록": ["Tất cả ghi chép", "सबै रेकर्ड", "កំណត់ត្រាទាំងអស់", "บันทึกทั้งหมด"],
+  "{n}건 · 수정·삭제 가능": [
+    "{n} mục · có thể sửa/xóa",
+    "{n} वटा · सच्याउन/मेटाउन मिल्छ",
+    "{n} · អាចកែ/លុប",
+    "{n} รายการ · แก้/ลบได้"
+  ],
+  "교배·임신": ["Phối · mang thai", "बाली · गर्भ", "បង្កាត់ · មានផ្ទៃពោះ", "ผสม · ตั้งท้อง"],
+  "분만·이유": ["Đẻ · cai sữa", "ब्याउने · छुटाउने", "កើត · ផ្តាច់ដោះ", "คลอด · หย่านม"],
+  "이동·기타": ["Chuyển · khác", "सार्ने · अन्य", "ផ្លាស់ · ផ្សេងៗ", "ย้าย · อื่นๆ"],
+  "모돈 목록": ["Danh sách nái", "माउ सूची", "បញ្ជីមេ", "รายชื่อแม่พันธุ์"],
+  "모돈 현황판": ["Bảng nái", "माउ बोर्ड", "ផ្ទាំងមេ", "บอร์ดแม่พันธุ์"],
+  "후보돈 현황판": ["Bảng hậu bị", "बच्चा माउ बोर्ड", "ផ្ទាំងមេថ្មី", "บอร์ดสาว"],
+  "후보돈 · 임신 확인 시 모돈 편입": [
+    "Hậu bị · thành nái khi xác nhận mang thai",
+    "बच्चा माउ · गर्भ पक्का भए माउ",
+    "មេថ្មី · ក្លាយជាមេពេលមានផ្ទៃពោះ",
+    "สาว · เป็นแม่พันธุ์เมื่อยืนยันท้อง"
+  ],
+  "품종 미입력": ["Chưa nhập giống", "जात छैन", "មិនទាន់បញ្ចូលពូជ", "ยังไม่ใส่สายพันธุ์"],
+  "이유 예정": ["Dự kiến cai sữa", "छुटाउने मिति", "គ្រោងផ្តាច់ដោះ", "กำหนดหย่านม"],
+  "교배 마감": ["Hạn phối", "बाली अन्तिम", "ផុតកំណត់បង្កាត់", "กำหนดผสม"],
+  "BCS 변화": ["Thay đổi BCS", "BCS परिवर्तन", "ការប្រែប្រួល BCS", "การเปลี่ยนแปลง BCS"],
+  "초록 띠: 적정 3~3.5": [
+    "Dải xanh: phù hợp 3~3.5",
+    "हरियो पट्टी: उपयुक्त 3~3.5",
+    "ឆ្នូតបៃតង៖ សមរម្យ 3~3.5",
+    "แถบเขียว: เหมาะสม 3~3.5"
+  ],
+  통로: ["Lối đi", "बाटो", "ផ្លូវដើរ", "ทางเดิน"],
+  입구: ["Lối vào", "प्रवेश", "ច្រកចូល", "ทางเข้า"],
+  접기: ["Thu gọn", "बन्द", "បង្រួម", "ย่อ"],
+  펼치기: ["Mở rộng", "खोल्नुहोस्", "ពង្រីក", "ขยาย"],
+  "발정동기화 (레규메이트)": [
+    "Đồng bộ động dục (Regumate)",
+    "राँकी सिंक (रेगुमेट)",
+    "សមកាលកំដៅ (Regumate)",
+    "เหนี่ยวนำการเป็นสัด (Regumate)"
+  ],
+  "동기화 시작": ["Bắt đầu đồng bộ", "सिंक सुरु", "ចាប់ផ្តើមសមកាល", "เริ่มเหนี่ยวนำ"],
+  "진행 중인 동기화 그룹이 없습니다. 후보돈 여러 두를 한 번에 발정 오게 할 때 씁니다.": [
+    "Không có nhóm đồng bộ đang chạy. Dùng khi muốn nhiều hậu bị động dục cùng lúc.",
+    "चलिरहेको सिंक समूह छैन। धेरै बच्चा माउलाई एकैपटक राँकी ल्याउन प्रयोग गर्नुहोस्।",
+    "គ្មានក្រុមសមកាលកំពុងដំណើរការ។ ប្រើពេលចង់ឱ្យមេថ្មីច្រើនក្បាលមានកំដៅព្រមគ្នា។",
+    "ไม่มีกลุ่มเหนี่ยวนำที่กำลังทำ ใช้เมื่อต้องการให้สาวหลายตัวเป็นสัดพร้อมกัน"
+  ],
+  "다음 발정 예상": ["Dự kiến động dục", "अर्को राँकी", "គ្រោងកំដៅបន្ទាប់", "คาดเป็นสัดครั้งต่อไป"]
+});
+// 모돈 상세 임신·재발·공태 버튼 알림 (밤 점검 2026-12-27)
+Object.assign(TR, {
+  "{id}번 {v} 기록": ["Đã ghi {v} cho {id}", "{id} — {v} लेखियो", "បានកត់ត្រា {v} សម្រាប់ {id}", "บันทึก {v} ของ {id} แล้ว"],
+  "모돈으로 편입": ["Đã thành nái", "माउमा सामेल", "ក្លាយជាមេ", "เข้าเป็นแม่พันธุ์"]
 });
 /* ================= v0.3 · 목록·계정·권한 ================= */
 const SEMENS = ["듀록 정액", "요크셔 정액", "랜드레이스 정액", "자연교배"],
