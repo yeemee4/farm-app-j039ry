@@ -97,7 +97,7 @@ function vSowCard(s) {
           ? half(
               ...c.ret
                 .slice(0, 2)
-                .map(x => `<b class="sc-r">${md(x.d)}</b>${x.k !== "재발" ? `<small>${x.k}</small>` : ""}`)
+                .map(x => `<b class="sc-r">${md(x.d)}</b>${x.k !== "재발" ? `<small>${t(x.k)}</small>` : ""}`)
             )
           : ""
     ],
@@ -116,8 +116,8 @@ function vSowCard(s) {
       c => {
         if (!c.far) return "";
         const d = c.far.data,
-          t = (+d.live || 0) + (+d.still || 0) + (+d.mum || 0);
-        return `<b>${t}</b>${t !== +d.live ? `<small>실${d.live}</small>` : ""}`;
+          tot = (+d.live || 0) + (+d.still || 0) + (+d.mum || 0);
+        return `<b>${tot}</b>${tot !== +d.live ? `<small>${t("실")}${d.live}</small>` : ""}`;
       }
     ],
     ["포유개시두수", c => (c.far ? `<b>${(+c.far.data.live || 0) + c.fo}</b>` : "")],
@@ -127,7 +127,7 @@ function vSowCard(s) {
   ];
   const colH = p => {
     const pre = p <= base;
-    return `<th class="${p === cur ? "cur" : ""}${gc(p)}">${p}산${pre ? `<small>${t("이전")}</small>` : p === cur ? `<small>${t("지금")}</small>` : ""}</th>`;
+    return `<th class="${p === cur ? "cur" : ""}${gc(p)}">${p}${t("산")}${pre ? `<small>${t("이전")}</small>` : p === cur ? `<small>${t("지금")}</small>` : ""}</th>`;
   };
   const hd = `<div class="sc-hd">
     <div class="sc-t">${t("모돈현황판")}</div>
@@ -161,7 +161,7 @@ function vSow() {
   const head = html.slice(0, cut);
   if (m !== "card") return head + seg + html.slice(cut);
   const i = statusOf(s),
-    loc = `<div class="sc-now"><span class="stage ${i.cls}">${i.label}</span><span>${esc(i.sub || "")}</span><span>· ${esc(s.loc || "")}${s.stall ? " " + esc(s.stall) : ""}</span></div>`;
+    loc = `<div class="sc-now"><span class="stage ${i.cls}">${i.label}</span><span>${esc(i.sub || "")}</span><span>· ${esc(t(s.loc || ""))}${s.stall ? " " + esc(s.stall) : ""}</span></div>`;
   const ed = ui.pe ? "" : `<button class="act" type="button" data-a="scEdit">${t("카드 정보 수정")}</button>`;
   const form = ui.pe
     ? `<div class="cullbox"><h4>${t("카드 정보 수정")}</h4>
