@@ -42,6 +42,7 @@ function can(x, r) {
   return R !== "worker"; // delete · cull · assign
 }
 const navLabel = k =>
+  (ROOKIE && k === "sows" && t("모돈 현황판")) || // 신입 직원용 화면(75)
   (state.labels && state.labels.nav && state.labels.nav[k]) ||
   t(k === "more" ? "더보기" : NAV.find(n => n[0] === k)[1]);
 

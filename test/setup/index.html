@@ -1216,7 +1216,7 @@ const ICON_POLY={"BCS": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0
 const BUILD_TAGS=true;
 const MODE="setup";
 const ENV="test";
-const BUILD_AT="12-31 00:49";
+const BUILD_AT="12-31 00:52";
 /* ================= 농장 설정 (비담농장) =================
    농장마다 다른 값은 모두 여기. 피드백으로 바뀌는 값은 이 파일만 고친다. */
 const APP_VER = "v1.0";
@@ -10426,6 +10426,7 @@ const tf = (s, o) => t(s).replace(/\{(\w+)\}/g, (m, k) => (o && o[k] != null ? o
 // 새 문구는 여기에만 추가: "한국어":[베트남어, 네팔어, 캄보디아어, 태국어]
 Object.assign(TR, {
   // 신입 직원용 화면 (2026-12-30 · 초안)
+  "모돈 현황판": ["Bảng nái", "माउ बोर्ड", "ក្តារមេជ្រូក", "บอร์ดแม่สุกร"],
   "나에게 맡긴 일": ["Việc giao cho tôi", "मलाई दिइएको काम", "ការងារប្រគល់ឱ្យខ្ញុំ", "งานที่มอบให้ฉัน"],
   "오늘 나에게 맡긴 일이 없습니다.": [
     "Hôm nay không có việc giao cho tôi.",
@@ -12281,6 +12282,7 @@ function can(x, r) {
   return R !== "worker"; // delete · cull · assign
 }
 const navLabel = k =>
+  (ROOKIE && k === "sows" && t("모돈 현황판")) || // 신입 직원용 화면(75)
   (state.labels && state.labels.nav && state.labels.nav[k]) ||
   t(k === "more" ? "더보기" : NAV.find(n => n[0] === k)[1]);
 
@@ -15768,12 +15770,12 @@ Object.assign(A, {
 });
 /* ================= 신입 직원용 화면 (대표 요청 2026-12-30) =================
    더보기 › 신입 직원용 화면 = 이 휴대폰만 쉬운 화면으로(localStorage, 동기화 안 함) · 앱을 다시 열어도 그대로
-   홈·할 일·현황판·배치도(보기만) · 오늘 입력은 ROOKIE_Q 만 · 끄기는 대표·팀장 계정만 (go·openInput·renderTabs·vHome·클릭(32)에서 확인)
+   홈·할 일·모돈 현황판(종이 카드, 보기만)·배치도(보기만) · 오늘 입력은 ROOKIE_Q 만 · 끄기는 대표·팀장 계정만 (go·openInput·renderTabs·vHome·클릭(32)에서 확인)
    홈: 나에게 맡긴 일 → 입력 6종 → 모돈 번호 찾기(보기만) → 오늘 내가 한 일 → 인계 메모 → 다른 할 일 */
 const ROOKIE_KEY = KEY + "-rookie",
-  ROOKIE_NAV = ["home", "todo", "board"],
-  ROOKIE_TABS = ["home", "todo", "board", "barnmap", "input", "morning", "feedchk"],
-  ROOKIE_BLOCK = ["bmMove", "stallPut", "gfOv", "gfOvClr", "bcsSave", "bcsList"], // 배치도는 보기만
+  ROOKIE_NAV = ["home", "todo", "sows"],
+  ROOKIE_TABS = ["home", "todo", "sows", "sow", "barnmap", "input", "morning", "feedchk"],
+  ROOKIE_BLOCK = ["bmMove", "stallPut", "gfOv", "gfOvClr", "bcsSave", "bcsList", "sowAdd", "loc", "peOpen", "scEdit"], // 배치도·모돈 현황판은 보기만
   ROOKIE_Q = ["폐사", "이동", "사료", "특이사항", "소독", "분뇨"],
   ROOKIE_NO = "신입 직원용 화면에서는 쓸 수 없어요";
 let ROOKIE = (() => {
@@ -15818,7 +15820,7 @@ function vRookieHome() {
           .slice(0, 6)
           .map(s => {
             const i = statusOf(s);
-            return `<div class="setrow"><span><b>${esc(s.id)}</b> · ${esc(t(s.loc))}${s.stall ? ` ${esc(s.stall)}${t("번")}` : ""}</span><span class="sow-meta">${esc(i.label || "")}${i.sub ? " · " + esc(i.sub) : ""}</span></div>`;
+            return `<div class="setrow" data-a="sowd" data-v="${esc(s.id)}" style="cursor:pointer"><span><b>${esc(s.id)}</b> · ${esc(t(s.loc))}${s.stall ? ` ${esc(s.stall)}${t("번")}` : ""}</span><span class="sow-meta">${esc(i.label || "")}${i.sub ? " · " + esc(i.sub) : ""} ›</span></div>`;
           })
           .join("")
       : `<div class="empty">${t("찾는 모돈이 없습니다.")}</div>`;
@@ -16685,7 +16687,7 @@ function vSow() {
   const s = state.sows.find(x => x.id === ui.sowId),
     html = vSowApp();
   if (!s) return html;
-  const m = sowViewMode(),
+  const m = ROOKIE ? "card" : sowViewMode(), // 신입 직원용 화면 = 현장 카드만, 보기만(75)
     seg = `<div class="seg sc-seg" role="group" aria-label="${t("보기")}"><button type="button" class="${m === "app" ? "on" : ""}" data-a="sowView" data-v="app">${t("앱 보기")}</button><button type="button" class="${m === "card" ? "on" : ""}" data-a="sowView" data-v="card">📋 ${t("현장 카드")}</button></div>`;
   const cut = html.indexOf('<div class="inputgrid">');
   if (cut < 0) return html;
@@ -16693,6 +16695,7 @@ function vSow() {
   if (m !== "card") return head + seg + html.slice(cut);
   const i = statusOf(s),
     loc = `<div class="sc-now"><span class="stage ${i.cls}">${i.label}</span><span>${esc(i.sub || "")}</span><span>· ${esc(s.loc || "")}${s.stall ? " " + esc(s.stall) : ""}</span></div>`;
+  if (ROOKIE) return head + loc + vSowCard(s);
   const ed = ui.pe ? "" : `<button class="act" type="button" data-a="scEdit">${t("카드 정보 수정")}</button>`;
   const form = ui.pe
     ? `<div class="cullbox"><h4>${t("카드 정보 수정")}</h4>

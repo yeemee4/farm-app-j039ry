@@ -154,7 +154,7 @@ function vSow() {
   const s = state.sows.find(x => x.id === ui.sowId),
     html = vSowApp();
   if (!s) return html;
-  const m = sowViewMode(),
+  const m = ROOKIE ? "card" : sowViewMode(), // 신입 직원용 화면 = 현장 카드만, 보기만(75)
     seg = `<div class="seg sc-seg" role="group" aria-label="${t("보기")}"><button type="button" class="${m === "app" ? "on" : ""}" data-a="sowView" data-v="app">${t("앱 보기")}</button><button type="button" class="${m === "card" ? "on" : ""}" data-a="sowView" data-v="card">📋 ${t("현장 카드")}</button></div>`;
   const cut = html.indexOf('<div class="inputgrid">');
   if (cut < 0) return html;
@@ -162,6 +162,7 @@ function vSow() {
   if (m !== "card") return head + seg + html.slice(cut);
   const i = statusOf(s),
     loc = `<div class="sc-now"><span class="stage ${i.cls}">${i.label}</span><span>${esc(i.sub || "")}</span><span>· ${esc(s.loc || "")}${s.stall ? " " + esc(s.stall) : ""}</span></div>`;
+  if (ROOKIE) return head + loc + vSowCard(s);
   const ed = ui.pe ? "" : `<button class="act" type="button" data-a="scEdit">${t("카드 정보 수정")}</button>`;
   const form = ui.pe
     ? `<div class="cullbox"><h4>${t("카드 정보 수정")}</h4>

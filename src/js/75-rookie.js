@@ -1,11 +1,11 @@
 /* ================= 신입 직원용 화면 (대표 요청 2026-12-30) =================
    더보기 › 신입 직원용 화면 = 이 휴대폰만 쉬운 화면으로(localStorage, 동기화 안 함) · 앱을 다시 열어도 그대로
-   홈·할 일·현황판·배치도(보기만) · 오늘 입력은 ROOKIE_Q 만 · 끄기는 대표·팀장 계정만 (go·openInput·renderTabs·vHome·클릭(32)에서 확인)
+   홈·할 일·모돈 현황판(종이 카드, 보기만)·배치도(보기만) · 오늘 입력은 ROOKIE_Q 만 · 끄기는 대표·팀장 계정만 (go·openInput·renderTabs·vHome·클릭(32)에서 확인)
    홈: 나에게 맡긴 일 → 입력 6종 → 모돈 번호 찾기(보기만) → 오늘 내가 한 일 → 인계 메모 → 다른 할 일 */
 const ROOKIE_KEY = KEY + "-rookie",
-  ROOKIE_NAV = ["home", "todo", "board"],
-  ROOKIE_TABS = ["home", "todo", "board", "barnmap", "input", "morning", "feedchk"],
-  ROOKIE_BLOCK = ["bmMove", "stallPut", "gfOv", "gfOvClr", "bcsSave", "bcsList"], // 배치도는 보기만
+  ROOKIE_NAV = ["home", "todo", "sows"],
+  ROOKIE_TABS = ["home", "todo", "sows", "sow", "barnmap", "input", "morning", "feedchk"],
+  ROOKIE_BLOCK = ["bmMove", "stallPut", "gfOv", "gfOvClr", "bcsSave", "bcsList", "sowAdd", "loc", "peOpen", "scEdit"], // 배치도·모돈 현황판은 보기만
   ROOKIE_Q = ["폐사", "이동", "사료", "특이사항", "소독", "분뇨"],
   ROOKIE_NO = "신입 직원용 화면에서는 쓸 수 없어요";
 let ROOKIE = (() => {
@@ -50,7 +50,7 @@ function vRookieHome() {
           .slice(0, 6)
           .map(s => {
             const i = statusOf(s);
-            return `<div class="setrow"><span><b>${esc(s.id)}</b> · ${esc(t(s.loc))}${s.stall ? ` ${esc(s.stall)}${t("번")}` : ""}</span><span class="sow-meta">${esc(i.label || "")}${i.sub ? " · " + esc(i.sub) : ""}</span></div>`;
+            return `<div class="setrow" data-a="sowd" data-v="${esc(s.id)}" style="cursor:pointer"><span><b>${esc(s.id)}</b> · ${esc(t(s.loc))}${s.stall ? ` ${esc(s.stall)}${t("번")}` : ""}</span><span class="sow-meta">${esc(i.label || "")}${i.sub ? " · " + esc(i.sub) : ""} ›</span></div>`;
           })
           .join("")
       : `<div class="empty">${t("찾는 모돈이 없습니다.")}</div>`;
