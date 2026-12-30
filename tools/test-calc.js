@@ -355,6 +355,22 @@ t("빈 용량: 같은 규격 저장해도 실제 가득 6.5t · 다른 규격은
 // ---------- 15. 구간별 급여 판정 경계 (47f: −20% 이하 부족 · −10% 이하 부족 주의 · +15% 이상 과다 · 그 사이 적정) ----------
 t("급여 판정: 80% 부족 · 90% 부족 주의 · 115% 과다 (경계 포함)", () => [0.79, 0.8, 0.85, 0.9, 0.95, 1.14, 1.15].map(r => devJudge(r)[1]), ["부족", "부족", "부족 주의", "부족 주의", "적정", "적정", "과다"]);
 
+// ---------- 19. 모돈을 정해 ‘이유 입력’을 열면 이유두수 기본값 = 지금 키우는 수 (30 openInput · 고를 때와 같음) ----------
+// 실산 12 → 2두 양자 보냄 → 1두 폐사 = 9
+t("이유 입력 기본값: 모돈을 정해 열어도 양자·폐사 뒤 지금 수(9)", () => {
+  state.sows = [{ id: "A", baseParity: 2, loc: "분만사" }, { id: "B", baseParity: 2, loc: "분만사" }];
+  state.records = [];
+  const a = (ty, d, x) => addRecord(ty, addDays(TODAY, -d), x);
+  a("교배", 140, { sow: "A", round: "1차" }); a("분만", 25, { sow: "A", live: 12, still: 0, mum: 0 });
+  a("교배", 140, { sow: "B", round: "1차" }); a("분만", 25, { sow: "B", live: 10, still: 0, mum: 0 });
+  a("양자", 24, { sow: "A", to: "B", n: 2 }); a("폐사", 20, { barn: "분만사", stage: "포유자돈", n: 1, sow: "A" });
+  MEMO = {}; SIDX = null;
+  openInput("이유", { sow: "A" });
+  const n = ui.in.fv.n;
+  tab = "home"; ui.in = null;
+  return n;
+}, 9);
+
 (async () => {
   const b = await chromium.launch(), ctx = await b.newContext({ timezoneId: "Asia/Seoul", locale: "ko-KR" }), p = await ctx.newPage();
   let fail = 0;

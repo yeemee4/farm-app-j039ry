@@ -205,6 +205,11 @@ function openInput(type, opt = {}) {
   if (opt.vname) I0.fv.name = opt.vname;
   if (opt.round) I0.fv.round = opt.round;
   if (opt.fv) Object.assign(I0.fv, opt.fv);
+  // 모돈을 정해 열 때(모돈 상세·할 일 ‘이유 입력’)도 고를 때와 같이 이유두수 기본값 = 지금 키우는 수(실산 ± 양자 − 포유 중 폐사) (밤 점검 2026-12-30)
+  if (type === "이유" && opt.sow && !(opt.fv && opt.fv.n != null)) {
+    const g = weanGuess(opt.sow);
+    if (g != null) I0.fv.n = g;
+  }
   if (type === "돈군백신") bvDefault();
   if (type === "약품" && !I0.fv.name) {
     I0.fv.name = itemNames(I0.fv.kind)[0] || "";
