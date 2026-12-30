@@ -139,7 +139,7 @@ function summary(r) {
     case "레규급여":
       return `${t("레규메이트 급여")} ${d.day}${t("일째")} · ${d.n}${t("두")} · ${d.ml}mL · ${d.time}${d.off ? " ⚠" : ""}`;
     case "폐사":
-      return `${t(d.barn)} ${t(d.stage)} ${t("폐사")} ${d.n}${t("두")} · ${t(d.cause)}${d.sow ? ` · ${d.sow}${t("의 복")}` : ""}`;
+      return `${t(d.barn)} ${t(d.stage)} ${t("폐사")} ${d.n}${t("두")} · ${t(d.cause)}${d.sow ? ` · ${d.sow}${t("의 복")}` : ""}${headLedger().who[r.id] ? ` → ${bName(headLedger().who[r.id])}` : ""}`;
     case "교배":
       return `${d.sow} ${t("교배")} (${t(d.round)}) · ${d.semen}`;
     case "임신확인":

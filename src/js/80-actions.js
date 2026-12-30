@@ -344,7 +344,7 @@ Object.assign(A, {
     }
     const k = weekStart(d);
     state.mbatches = (state.mbatches || []).filter(m => m.k !== k);
-    state.mbatches.push({ k, age: Math.floor(diff(k, TODAY) / 7), n, litters: l || 0 });
+    state.mbatches.push({ k, age: Math.floor(diff(k, TODAY) / 7), n, litters: l || 0, at: TODAY });
     save();
     render();
     toast(`${bName(k)} 등록`);

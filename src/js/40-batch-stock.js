@@ -32,7 +32,8 @@ function stagePlan(ageW) {
   }
   return "출하";
 }
-function bHeads(b, ageW) {
+// 짐작 두수(단계별 손실률) — 기록이 없는 나이·앞으로의 계획용
+function bHeadsEst(b, ageW) {
   let n = b.live,
     a = ageW;
   state.cfg.stage.forEach(([nm, len], i) => {
@@ -41,6 +42,68 @@ function bHeads(b, ageW) {
     a -= len;
   });
   return Math.round(n);
+}
+// 실제 두수 장부(대표 2026-12-30): 시작 두수(n0, d0) − 폐사 ± 실사 맞춤
+// 폐사는 돈사별 기록 → 그날 그 돈사에 있는 돈군 중 가장 늦게 들어온(어린) 돈군에서 뺌 · 실사는 장부와 차이를 같은 순서로 맞춤
+// 모돈·웅돈 폐사, 돈군 없는 돈사(교배·임신사)는 빼지 않음 · 출하는 지금처럼 출하 나이에 돈군이 끝남
+function headLedger() {
+  return memo("hledger", () => {
+    const B = batches().filter(b => b.n0 > 0),
+      H = {},
+      ev = {},
+      who = {},
+      isBarn = x => state.cfg.stage.some(([n]) => n === x);
+    B.forEach(b => {
+      H[b.k] = b.n0;
+      ev[b.k] = [];
+    });
+    const inBarn = (barn, D) =>
+      B.filter(b => b.d0 <= D && diff(b.k, D) >= 0 && stagePlan(Math.floor(diff(b.k, D) / 7)) === barn).sort((a, b) =>
+        b.k.localeCompare(a.k)
+      );
+    const E = [
+      ...recsOf("폐사")
+        .filter(r => r.data && isBarn(r.data.barn) && r.data.stage !== "모돈" && r.data.stage !== "웅돈")
+        .map(r => ({ r, o: 0 })),
+      ...recsOf("실사")
+        .filter(r => r.data && isBarn(r.data.barn))
+        .map(r => ({ r, o: 1 }))
+    ].sort((a, b) => a.r.workDate.localeCompare(b.r.workDate) || a.o - b.o);
+    E.forEach(({ r, o }) => {
+      const d = r.workDate,
+        C = inBarn(r.data.barn, d);
+      if (!C.length) return;
+      if (!o) {
+        const b = C.find(x => H[x.k] > 0) || C[0],
+          n = Math.min(+r.data.n || 0, H[b.k]);
+        H[b.k] -= n;
+        ev[b.k].push([d, -n]);
+        who[r.id] = b.k;
+      } else {
+        let delta = (+r.data.n || 0) - C.reduce((s, b) => s + H[b.k], 0);
+        for (const b of C) {
+          if (!delta) break;
+          const x = delta > 0 ? delta : Math.max(delta, -H[b.k]);
+          H[b.k] += x;
+          ev[b.k].push([d, x]);
+          delta -= x;
+        }
+      }
+    });
+    const z = {};
+    B.forEach(b => (z[b.k] = [b.n0, b.d0]));
+    return { ev, who, z };
+  });
+}
+function bHeads(b, ageW) {
+  const L = headLedger(),
+    z = L.z[b.k];
+  if (!z || b.live !== b.live0) return bHeadsEst(b, ageW); // 장부 없음 · 계획용으로 두수를 바꾼 돈군
+  const cur = bAge(b),
+    dAt = ageW >= cur ? REF : addDays(b.k, ageW * 7 + 6);
+  if (dAt < z[1]) return bHeadsEst(b, ageW); // 등록 전 나이 → 짐작
+  const n = z[0] + L.ev[b.k].filter(e => e[0] <= dAt).reduce((s, e) => s + e[1], 0);
+  return Math.max(0, Math.round(ageW > cur ? (n * survF(ageW)) / survF(cur) : n));
 }
 function bVax(b, p) {
   const due = addDays(b.k, p.day),

@@ -163,14 +163,17 @@ function batches() {
       const k = weekStart(f.workDate);
       (g[k] = g[k] || { k, f: [] }).f.push(f);
     });
-  const out = Object.values(g).map(b => ({ ...b, live: b.f.reduce((s, f) => s + f.data.live, 0) }));
+  // n0·d0 = 실제 두수 장부의 시작(분만 주 실산 · 초기 등록 두수와 그 날) · live0 = 짐작 계산과 구분(headLedger, 40)
+  const out = Object.values(g).map(b => {
+    const live = b.f.reduce((s, f) => s + f.data.live, 0);
+    return { ...b, live, live0: live, n0: live, d0: b.k };
+  });
   (state.mbatches || []).forEach(m => {
-    const live = Math.round(m.n / survF(m.age));
+    const live = Math.round(m.n / survF(m.age)),
+      d0 = m.at || addDays(m.k, m.age * 7);
     const ex = out.find(b => b.k === m.k);
-    if (ex) {
-      ex.live = live;
-      ex.fixed = m.n;
-    } else out.push({ k: m.k, f: [], live, manual: true, litters: m.litters || 0, n0: m.n });
+    if (ex) Object.assign(ex, { live, live0: live, fixed: m.n, n0: m.n, d0 });
+    else out.push({ k: m.k, f: [], live, live0: live, manual: true, litters: m.litters || 0, n0: m.n, d0 });
   });
   return out.sort((a, b) => b.k.localeCompare(a.k));
 }

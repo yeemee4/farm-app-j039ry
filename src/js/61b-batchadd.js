@@ -82,7 +82,7 @@ function baCommit() {
     const tot = baPenSum(kk),
       m = (state.mbatches || []).find(x => x.k === kk);
     state.mbatches = (state.mbatches || []).filter(x => x.k !== kk);
-    if (tot) state.mbatches.push({ ...(m || {}), k: kk, age: Math.floor(diff(kk, TODAY) / 7), n: tot });
+    if (tot) state.mbatches.push({ ...(m || {}), k: kk, age: Math.floor(diff(kk, TODAY) / 7), n: tot, at: TODAY });
   };
   fix(k);
   if (old && old !== k) fix(old);
