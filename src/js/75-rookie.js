@@ -1,9 +1,11 @@
 /* ================= 신입 직원용 화면 (대표 요청 2026-12-30) =================
    더보기 › 신입 직원용 화면 = 이 휴대폰만 쉬운 화면으로(localStorage, 동기화 안 함) · 앱을 다시 열어도 그대로
-   홈·할 일 탭만, 오늘 입력은 ROOKIE_Q 만 · 끄기는 대표·팀장 계정만 (go·openInput·renderTabs·vHome 에서 확인) */
+   홈·할 일·현황판·배치도(보기만) · 오늘 입력은 ROOKIE_Q 만 · 끄기는 대표·팀장 계정만 (go·openInput·renderTabs·vHome·클릭(32)에서 확인)
+   홈: 나에게 맡긴 일 → 입력 6종 → 모돈 번호 찾기(보기만) → 오늘 내가 한 일 → 인계 메모 → 다른 할 일 */
 const ROOKIE_KEY = KEY + "-rookie",
-  ROOKIE_NAV = ["home", "todo"],
-  ROOKIE_TABS = ["home", "todo", "input", "morning", "feedchk"],
+  ROOKIE_NAV = ["home", "todo", "board"],
+  ROOKIE_TABS = ["home", "todo", "board", "barnmap", "input", "morning", "feedchk"],
+  ROOKIE_BLOCK = ["bmMove", "stallPut", "gfOv", "gfOvClr", "bcsSave", "bcsList"], // 배치도는 보기만
   ROOKIE_Q = ["폐사", "이동", "사료", "특이사항", "소독", "분뇨"],
   ROOKIE_NO = "신입 직원용 화면에서는 쓸 수 없어요";
 let ROOKIE = (() => {
@@ -21,21 +23,57 @@ function rookieSet(on) {
   } catch (e) {}
 }
 function vRookieHome() {
-  const todos = sortTodos(buildTodos().filter(x => x.k !== "am"));
+  const m = me() || {},
+    A2 = state.assign || {},
+    all = sortTodos(buildTodos().filter(x => x.k !== "am")),
+    mine = all.filter(x => A2[TODAY + "|" + x.k] === m.name),
+    rest = all.filter(x => A2[TODAY + "|" + x.k] !== m.name),
+    q = ui.rkQ || "",
+    found = q ? activeSows().filter(s => s.id.replace(/\D/g, "").includes(q.replace(/\D/g, ""))) : [],
+    myRecs = state.records
+      .filter(r => r.workDate === TODAY && r.user === state.user)
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   let h = `<div class="banner info"><b>🔰</b><span>${t("신입 직원용 화면")}</span><button type="button" class="act" data-a="rookieOff">${t("끄기")}</button><button type="button" class="act" data-a="logout">${t("로그아웃")}</button></div>`;
   h += questGauge(buildTodos()) + amHomeCard();
+  h += `<div class="sec-t">${t("나에게 맡긴 일")}</div>`;
+  h += mine.length ? mine.map(todoBtn).join("") : `<div class="empty">${t("오늘 나에게 맡긴 일이 없습니다.")}</div>`;
   h += `<div class="sec-t">${t("오늘 입력")}</div><div class="qgrid">${ROOKIE_Q.filter(
     q => QUICK.includes(q) && !(state.labels.hide || {})[q]
   )
     .map(quickBtn)
     .join("")}</div>`;
-  h += `<div class="sec-t">${t("오늘 할 일")} <button type="button" data-a="tab" data-v="todo">${t("전체 보기")} ›</button></div>`;
-  h += todos.length
-    ? todos.slice(0, 6).map(todoBtn).join("")
-    : `<div class="empty">${t("오늘 할 일이 없습니다.")}</div>`;
+  h += `<button class="act" type="button" data-a="tab" data-v="barnmap" style="width:100%;padding:12px;margin-top:8px">🗺 ${t("돈사 배치도 보기")}</button>`;
+  h += `<div class="sec-t">${t("모돈 번호 찾기")}</div><div class="panel"><div class="row2"><input type="text" id="rkQ" inputmode="numeric" value="${esc(q)}" placeholder="${t("번호 (예: 6-001 또는 001)")}" aria-label="${t("모돈 번호 찾기")}"><button class="act pri" type="button" data-a="rkFind">${t("찾기")}</button></div>`;
+  if (q)
+    h += found.length
+      ? found
+          .slice(0, 6)
+          .map(s => {
+            const i = statusOf(s);
+            return `<div class="setrow"><span><b>${esc(s.id)}</b> · ${esc(t(s.loc))}${s.stall ? ` ${esc(s.stall)}${t("번")}` : ""}</span><span class="sow-meta">${esc(i.label || "")}${i.sub ? " · " + esc(i.sub) : ""}</span></div>`;
+          })
+          .join("")
+      : `<div class="empty">${t("찾는 모돈이 없습니다.")}</div>`;
+  h += `</div>`;
+  h += `<div class="sec-t">${t("오늘 내가 한 일")}</div>`;
+  h += myRecs.length
+    ? `<div class="panel">${myRecs
+        .map(
+          r =>
+            `<div class="setrow"><span>${icon(r.type, 1)} ${esc(summary(r))} <small class="sow-meta">${kTime(r.createdAt)}</small></span>${ROOKIE_Q.includes(r.type) && EDITABLE(r.type) && can("edit", r) ? `<button class="sbtn" type="button" data-a="editRec" data-v="${r.id}">${t("수정")}</button>` : ""}</div>`
+        )
+        .join("")}</div>`
+    : `<div class="empty">${t("오늘 입력한 기록이 없습니다.")}</div>`;
+  h += `<div class="sec-t">${t("인계 메모")}</div>` + hoBox();
+  h += `<div class="sec-t">${t("다른 할 일")} <button type="button" data-a="tab" data-v="todo">${t("전체 보기")} ›</button></div>`;
+  h += rest.length ? rest.slice(0, 6).map(todoBtn).join("") : `<div class="empty">${t("오늘 할 일이 없습니다.")}</div>`;
   return h;
 }
 Object.assign(A, {
+  rkFind: () => {
+    ui.rkQ = ($("#rkQ") || {}).value || "";
+    render();
+  },
   rookieOn: () => {
     if (!confirm(t("신입 직원용 화면을 켤까요? 이 휴대폰은 끄기 전까지 계속 이 화면으로 열립니다."))) return;
     rookieSet(true);

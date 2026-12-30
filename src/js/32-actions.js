@@ -296,6 +296,7 @@ document.addEventListener("click", e => {
   const el = e.target.closest("[data-a]");
   if (!el) return;
   if (el.tagName === "INPUT") return;
+  if (ROOKIE && ROOKIE_BLOCK.includes(el.dataset.a)) return toast(rookieNo()); // 신입 직원용 화면: 배치도 보기만
   const fn = A[el.dataset.a];
   if (fn) fn(el.dataset.v, el, e);
 });

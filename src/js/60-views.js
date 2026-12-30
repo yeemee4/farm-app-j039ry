@@ -1,15 +1,14 @@
 /* ================= v0.3 · 화면 (번역 적용) ================= */
 function renderTabs() {
   const cur = tab === "input" ? (ui.prev === "sow" ? "sows" : ui.prev) : tab === "sow" ? "sows" : tab,
-    curM = MNAV.includes(cur) ? cur : "more";
+    mnav = ROOKIE ? ROOKIE_NAV : MNAV, // 신입 직원용 화면: 홈·할 일·현황판만
+    curM = mnav.includes(cur) ? cur : ROOKIE ? "home" : "more";
   const btn = (k, on) => {
     const b = navBadge(k);
     return `<button type="button" data-a="tab" data-v="${k}" class="${on ? "on" : ""}" aria-current="${on ? "page" : "false"}"><svg viewBox="0 0 24 24">${ICONS[k]}</svg>${esc(navLabel(k))}${b ? `<span class="badge">${b}</span>` : ""}</button>`;
   };
-  const ok = k => !ROOKIE || ROOKIE_NAV.includes(k); // 신입 직원용 화면: 홈·할 일만
-  $("#tabsM").innerHTML = MNAV.filter(ok)
-    .map(k => btn(k, curM === k))
-    .join("");
+  const ok = k => !ROOKIE || ROOKIE_NAV.includes(k);
+  $("#tabsM").innerHTML = mnav.map(k => btn(k, curM === k)).join("");
   $("#tabsD").innerHTML = NAV.filter(([k]) => ok(k))
     .map(([k]) => btn(k, cur === k))
     .join("");
