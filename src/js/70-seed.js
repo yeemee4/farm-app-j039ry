@@ -44,16 +44,39 @@ const FARM_LISTS = () => ({
   cull: mkList(["번식장애(재발·공태)", "산자수 저조", "지제·다리 불량", "노산", "질병", "기타"])
 });
 // 예시 기록 만들기. 농장마다 다른 숫자는 FARM.seed(05·06) — 없으면 비담 값
-const SEED0 = { fw: 4, live: [10, 14], stillP: 0.45, mumP: 0.15, loss: 0.06, retP: 0.12, openP: 0.05, bpMax: 5, wmi: [4, 8], days: 548, takeover: true, forward: false, mateWk: 15, warm: 300, lateP: 0.1, giltWait: [18, 26], cullPar: 7, cullP: 0.06, users: ["대표", "조성훈 팀장", "Nguyen", "Ram", "Sokha", "Somchai"], pig: [0.02, 0.015, 0.015, 0.015], feedIn: 1, prev: { far: 16, frate: 84, live: 12, wean: 10.9, psy: 24, msy: 21, surv: 89 } };
+const SEED0 = {
+  fw: 4,
+  live: [10, 14],
+  stillP: 0.45,
+  mumP: 0.15,
+  loss: 0.06,
+  retP: 0.12,
+  openP: 0.05,
+  bpMax: 5,
+  wmi: [4, 8],
+  days: 548,
+  takeover: true,
+  forward: false,
+  mateWk: 15,
+  warm: 300,
+  lateP: 0.1,
+  giltWait: [18, 26],
+  cullPar: 7,
+  cullP: 0.06,
+  users: ["대표", "조성훈 팀장", "Nguyen", "Ram", "Sokha", "Somchai"],
+  pig: [0.02, 0.015, 0.015, 0.015],
+  feedIn: 1,
+  prev: { far: 16, frate: 84, live: 12, wean: 10.9, psy: 24, msy: 21, surv: 89 }
+};
 function seedFarm() {
   const S = { ...SEED0, ...(FARM.seed || {}) },
-    q = n => Math.max(1, Math.round((n * S.fw) / 4));   // 비담(주 4복) 기준 두수를 이 농장 규모로
+    q = n => Math.max(1, Math.round((n * S.fw) / 4)); // 비담(주 4복) 기준 두수를 이 농장 규모로
   let r = 5;
   const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647,
     ri = (a, b) => a + Math.floor(rnd() * (b - a + 1)),
     pick = a => a[ri(0, a.length - 1)];
   const H0 = addDays(TODAY, -S.days),
-    TAKE = S.takeover ? addDays(TODAY, -14) : TODAY,   // 비담: 2주 전 인수 · 계속 키우는 농장은 오늘까지
+    TAKE = S.takeover ? addDays(TODAY, -14) : TODAY, // 비담: 2주 전 인수 · 계속 키우는 농장은 오늘까지
     G = CFG.gest,
     wk0 = weekStart(TODAY),
     recs = [],
@@ -151,24 +174,46 @@ function seedFarm() {
   // 앞으로 돌려 만들기(시연 농장 FARM.seed.forward): 300두를 과거부터 하루씩 교배→임신→분만→이유→재교배, 늙거나 탈난 모돈은 도태·후보돈으로 채움 → 달마다 성적이 고르게
   const simForward = () => {
     // 주간 배치: 매주 화요일 앞뒤로 교배 목표(S.mateWk)만큼 — 이유·재발·공태로 돌아온 모돈 먼저, 모자라면 후보돈(처음 21주는 기존 모돈 입식)
-    const T = S.mateWk, L0 = weekStart(addDays(H0, -S.warm)), due = {}, st = {}, culled = {};
-    const wk = d => weekStart(d), dueAt = (w, id) => (due[w] = due[w] || []).push(id);
+    const T = S.mateWk,
+      L0 = weekStart(addDays(H0, -S.warm)),
+      due = {},
+      st = {},
+      culled = {};
+    const wk = d => weekStart(d),
+      dueAt = (w, id) => (due[w] = due[w] || []).push(id);
     const newSow = (w, n) => {
-      const id = mk("교배사"), old = n < 21;   // 처음 21주: 기존 모돈(산차 0~5) · 그 뒤: 후보돈 도입
+      const id = mk("교배사"),
+        old = n < 21; // 처음 21주: 기존 모돈(산차 0~5) · 그 뒤: 후보돈 도입
       st[id] = { par: old ? ri(0, S.bpMax) : 0 };
-      if (!old) add("도입", addDays(w, -ri(S.giltWait[0], S.giltWait[1])), { sow: id, breed: FARM.breed, kind: "후보돈" });
+      if (!old)
+        add("도입", addDays(w, -ri(S.giltWait[0], S.giltWait[1])), { sow: id, breed: FARM.breed, kind: "후보돈" });
       return id;
     };
     for (let w = L0, n = 0; w <= TODAY; w = addDays(w, 7), n++) {
       const L = (due[w] || []).splice(0);
       while (L.length < T) L.push(newSow(w, n));
       // 재발·공태는 주마다 정해진 비율만큼(무작위로 몰리지 않게)
-      const nR = Math.floor(L.length * S.retP + rnd()), nO = Math.floor(L.length * S.openP + rnd()), ord = L.map(() => rnd()), rank = L.map((_, i) => ord.filter(v => v < ord[i]).length);
+      const nR = Math.floor(L.length * S.retP + rnd()),
+        nO = Math.floor(L.length * S.openP + rnd()),
+        ord = L.map(() => rnd()),
+        rank = L.map((_, i) => ord.filter(v => v < ord[i]).length);
       L.forEach((id, li) => {
-        const d = addDays(w, ri(0, 5)), o = st[id], x = rank[li] < nR ? 0 : rank[li] < nR + nO ? S.retP : 1;   // 월~토에 고루
+        const d = addDays(w, ri(0, 5)),
+          o = st[id],
+          x = rank[li] < nR ? 0 : rank[li] < nR + nO ? S.retP : 1; // 월~토에 고루
         if (d > TODAY) return;
-        if (x < S.retP) { mate(id, d, false); add("임신확인", addDays(d, ri(19, 23)), { sow: id, result: "재발" }); dueAt(addDays(w, 21), id); return }
-        if (x < S.retP + S.openP) { mate(id, d, false); add("임신확인", addDays(d, 28), { sow: id, result: "공태" }); dueAt(addDays(w, 42), id); return }
+        if (x < S.retP) {
+          mate(id, d, false);
+          add("임신확인", addDays(d, ri(19, 23)), { sow: id, result: "재발" });
+          dueAt(addDays(w, 21), id);
+          return;
+        }
+        if (x < S.retP + S.openP) {
+          mate(id, d, false);
+          add("임신확인", addDays(d, 28), { sow: id, result: "공태" });
+          dueAt(addDays(w, 42), id);
+          return;
+        }
         mate(id, d, true);
         const F = addDays(d, G + ri(-1, 1));
         if (F > TODAY) return;
@@ -178,20 +223,37 @@ function seedFarm() {
         if (W > TODAY) return;
         if ((o.par >= S.cullPar && rnd() < 0.6) || rnd() < S.cullP) {
           const cd = addDays(W, ri(1, 5));
-          add("도태", cd, { sow: id, reason: o.par >= S.cullPar ? "고산차" : pick(["번식 장애", "지제", "산자수 낮음"]) });
+          add("도태", cd, {
+            sow: id,
+            reason: o.par >= S.cullPar ? "고산차" : pick(["번식 장애", "지제", "산자수 낮음"])
+          });
           culled[id] = cd;
-        } else dueAt(wk(addDays(W, 5 + (rnd() < S.lateP ? 7 * ri(1, 3) : 0))), id);   // 일부는 발정이 늦게 옴(1~3주)
+        } else dueAt(wk(addDays(W, 5 + (rnd() < S.lateP ? 7 * ri(1, 3) : 0))), id); // 일부는 발정이 늦게 옴(1~3주)
       });
     }
     // 기록 시작 전에 도태된 모돈은 목록에서 뺌 · 산차: 기록 시작 전 분만은 baseParity · 지금 있는 곳: 오늘 상태로
     for (let i = sows.length - 1; i >= 0; i--) if (culled[sows[i].id] && culled[sows[i].id] < H0) sows.splice(i, 1);
     sows.forEach(s => {
       s.baseParity = st[s.id].par - recs.filter(r => r.type === "분만" && r.data.sow === s.id).length;
-      const R = recs.filter(r => r.data && r.data.sow === s.id && r.type !== "BCS" && r.type !== "백신").sort((a, b) => a.workDate.localeCompare(b.workDate)),
-        last = R[R.length - 1], m = R.filter(r => r.type === "교배").pop();
+      const R = recs
+          .filter(r => r.data && r.data.sow === s.id && r.type !== "BCS" && r.type !== "백신")
+          .sort((a, b) => a.workDate.localeCompare(b.workDate)),
+        last = R[R.length - 1],
+        m = R.filter(r => r.type === "교배").pop();
       if (!last) return;
       const g = m ? diff(m.workDate, TODAY) : 0;
-      s.loc = last.type === "분만" ? "분만사" : last.type === "이유" || last.type === "도입" || last.type === "도태" ? "교배사" : g >= 107 ? "분만사" : g >= 65 ? "임신사 2동" : g >= 28 ? "임신사 1동" : "교배사";
+      s.loc =
+        last.type === "분만"
+          ? "분만사"
+          : last.type === "이유" || last.type === "도입" || last.type === "도태"
+            ? "교배사"
+            : g >= 107
+              ? "분만사"
+              : g >= 65
+                ? "임신사 2동"
+                : g >= 28
+                  ? "임신사 1동"
+                  : "교배사";
     });
   };
   if (S.forward) simForward();
@@ -310,13 +372,16 @@ function seedFarm() {
         }
       }
       if (!old) return;
-      if (!S.takeover) {   // 계속 키우는 농장: 주 2~3회 나눠 출하(아직 출하 전이면 그대로 둠)
+      if (!S.takeover) {
+        // 계속 키우는 농장: 주 2~3회 나눠 출하(아직 출하 전이면 그대로 둠)
         const parts = [0.4, 0.35, 0.25];
         let left = n;
         parts.forEach((f, pi) => {
-          const sd = addDays(k, SH * 7 + pi * 3 + ri(0, 1)), m = pi === 2 ? left : Math.round(n * f);
+          const sd = addDays(k, SH * 7 + pi * 3 + ri(0, 1)),
+            m = pi === 2 ? left : Math.round(n * f);
           left -= m;
-          if (sd <= TODAY && m > 0) add("출하", sd, { barn: fb, n: m, kg: ri(113, 119), dest: rnd() < 0.8 ? "○○도축장" : "△△공판장" });
+          if (sd <= TODAY && m > 0)
+            add("출하", sd, { barn: fb, n: m, kg: ri(113, 119), dest: rnd() < 0.8 ? "○○도축장" : "△△공판장" });
         });
         return;
       }
@@ -338,24 +403,34 @@ function seedFarm() {
       const n = Math.round(S.fw * wean * surv * (0.97 + rnd() * 0.06));
       [0.4, 0.35, 0.25].forEach((f, pi) => {
         const sd = addDays(k, SH * 7 + pi * 3 + ri(0, 1));
-        if (sd >= H0 && sd <= TODAY) add("출하", sd, { barn: "육성비육사", n: Math.round(n * f), kg: ri(113, 119), dest: rnd() < 0.8 ? "○○도축장" : "△△공판장" });
+        if (sd >= H0 && sd <= TODAY)
+          add("출하", sd, {
+            barn: "육성비육사",
+            n: Math.round(n * f),
+            kg: ri(113, 119),
+            dest: rnd() < 0.8 ? "○○도축장" : "△△공판장"
+          });
       });
     }
   }
   Object.entries(bulk).forEach(([barn, v]) =>
     add("출하", TAKE, { barn, n: v.n, kg: Math.round(v.w / v.n), dest: "△△공판장 (인수 시 일괄 판매)", bulk: true })
   );
-  if (S.takeover) add("특이사항", TAKE, {
-    barn: "육성비육사",
-    text: "농장 인수 · 전 주인이 육성·비육돈 일괄 판매. 육성비육사 비어 있음"
-  });
+  if (S.takeover)
+    add("특이사항", TAKE, {
+      barn: "육성비육사",
+      text: "농장 인수 · 전 주인이 육성·비육돈 일괄 판매. 육성비육사 비어 있음"
+    });
   // 폐사 기록 (같은 날·돈사·단계·원인은 한 건으로)
   Object.entries(deaths).forEach(([k, n]) => {
     const [wd, barn, stage, cause] = k.split("|");
     add("폐사", wd, { barn, stage, n, cause });
   });
   // 사료 입고 · 약품
-  const FK = [...FARM.feed.bins.map(b => [b.feed, 3000 * S.feedIn, 7000 * S.feedIn]), ...FARM.feed.bags.map(b => [b.feed, 200 * S.feedIn, 600 * S.feedIn])];
+  const FK = [
+    ...FARM.feed.bins.map(b => [b.feed, 3000 * S.feedIn, 7000 * S.feedIn]),
+    ...FARM.feed.bags.map(b => [b.feed, 200 * S.feedIn, 600 * S.feedIn])
+  ];
   for (let d = S.days; d >= 11; d -= ri(2, 4)) {
     const f = pick(FK);
     add("사료", addDays(TODAY, -d), { kind: f[0], mode: "입고", kg: Math.round(ri(f[1], f[2]) / 100) * 100 });
@@ -404,7 +479,7 @@ function seedFarm() {
     assign: {},
     lists: FARM_LISTS(),
     startDate: H0,
-    batchCut: S.takeover ? cut : null,   // 비담: 인수 전 돈군은 현재 두수에서 뺌
+    batchCut: S.takeover ? cut : null, // 비담: 인수 전 돈군은 현재 두수에서 뺌
     takeover: TAKE,
     ...B,
     mbatches: [4, 5, 6, 7, 8, 9, 10, 11].map(w => ({

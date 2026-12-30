@@ -6,8 +6,13 @@ function renderTabs() {
     const b = navBadge(k);
     return `<button type="button" data-a="tab" data-v="${k}" class="${on ? "on" : ""}" aria-current="${on ? "page" : "false"}"><svg viewBox="0 0 24 24">${ICONS[k]}</svg>${esc(navLabel(k))}${b ? `<span class="badge">${b}</span>` : ""}</button>`;
   };
-  $("#tabsM").innerHTML = MNAV.map(k => btn(k, curM === k)).join("");
-  $("#tabsD").innerHTML = NAV.map(([k]) => btn(k, cur === k)).join("");
+  const ok = k => !ROOKIE || ROOKIE_NAV.includes(k); // 신입 직원용 화면: 홈·할 일만
+  $("#tabsM").innerHTML = MNAV.filter(ok)
+    .map(k => btn(k, curM === k))
+    .join("");
+  $("#tabsD").innerHTML = NAV.filter(([k]) => ok(k))
+    .map(([k]) => btn(k, cur === k))
+    .join("");
 }
 // 화면 그리기 = 그리기 전(BEFORE_RENDER) → drawView → 뒤처리(AFTER_RENDER, 등록한 파일 순서대로). 기능 파일은 render 를 감싸지 말고 여기에 등록
 const BEFORE_RENDER = [],
@@ -48,6 +53,7 @@ function drawView() {
   const h1 = $(".hd h1");
   if (h1 && h1.firstChild && h1.firstChild.nodeType === 3) h1.firstChild.textContent = FARM.name + " "; // 시연 농장 이름도
   $("#whoName").textContent = `${m.name} · ${t(ROLE[m.role])}`;
+  if (ROOKIE && !ROOKIE_TABS.includes(tab)) tab = "home"; // 신입 직원용 화면: 다른 화면으로 새지 않게
   renderTabs();
   const v = $("#view");
   v.className = "v-" + tab;
@@ -88,7 +94,26 @@ function drawView() {
 }
 const missCount = day =>
   day < (state.startDate || "") ? 0 : DAILY.filter(t2 => dayStatus(day, t2).s === "miss").length;
+// 홈 ‘오늘 입력’ 버튼 하나 (신입 직원용 화면도 같이 씀)
+function quickBtn(q) {
+  let cls = "",
+    cnt = "";
+  if (q === "사료") {
+    const left = fcLeft().length;
+    return `<button class="qbtn ${left && nowHM() >= feedCheckBy() ? "miss" : ""}${iconStyle() === "pic" && ICON_IMG[q] ? " pic" : " qx"}${left ? "" : " zero"}" type="button" data-a="tab" data-v="feedchk">${icon(q)}<span class="qlb">${esc(t("사료 점검"))}</span><span class="cnt">${left || "✓"}</span></button>`;
+  }
+  if (DAILY.includes(q)) {
+    const s = dayStatus(TODAY, q);
+    cls = s.s === "miss" ? "miss" : s.s === "zero" ? "zero" : "";
+    cnt = s.s === "ok" ? s.n : s.s === "zero" ? "0" : "";
+  } else {
+    const n = state.records.filter(r => r.type === q && r.workDate === TODAY).length;
+    cnt = n || "";
+  }
+  return `<button class="qbtn ${cls}${iconStyle() === "pic" && ICON_IMG[q] ? " pic" : " qx"}" type="button" data-a="input" data-v="${q}">${icon(q)}<span class="qlb">${esc(L(q))}</span><span class="cnt">${cnt}</span></button>`;
+}
 function vHome() {
+  if (ROOKIE) return vRookieHome();
   const yMiss = missCount(addDays(TODAY, -1));
   let h = "";
   if (!storageOK)
@@ -119,23 +144,7 @@ function vHome() {
     `</div>`;
   h += amHomeCard();
   h += `<div class="sec-t">${t("오늘 입력")}</div><div class="qgrid">${QUICK.filter(q => !(state.labels.hide || {})[q])
-    .map(q => {
-      let cls = "",
-        cnt = "";
-      if (q === "사료") {
-        const left = fcLeft().length;
-        return `<button class="qbtn ${left && nowHM() >= feedCheckBy() ? "miss" : ""}${iconStyle() === "pic" && ICON_IMG[q] ? " pic" : " qx"}${left ? "" : " zero"}" type="button" data-a="tab" data-v="feedchk">${icon(q)}<span class="qlb">${esc(t("사료 점검"))}</span><span class="cnt">${left || "✓"}</span></button>`;
-      }
-      if (DAILY.includes(q)) {
-        const s = dayStatus(TODAY, q);
-        cls = s.s === "miss" ? "miss" : s.s === "zero" ? "zero" : "";
-        cnt = s.s === "ok" ? s.n : s.s === "zero" ? "0" : "";
-      } else {
-        const n = state.records.filter(r => r.type === q && r.workDate === TODAY).length;
-        cnt = n || "";
-      }
-      return `<button class="qbtn ${cls}${iconStyle() === "pic" && ICON_IMG[q] ? " pic" : " qx"}" type="button" data-a="input" data-v="${q}">${icon(q)}<span class="qlb">${esc(L(q))}</span><span class="cnt">${cnt}</span></button>`;
-    })
+    .map(quickBtn)
     .join("")}</div>`;
   h += `<div class="note">${t("빨간 테두리: 오늘 아직 입력하지 않은 매일 기록 · 파란 0: ‘오늘 없음’으로 확인함")}</div>`;
   h += `</div><div>`;

@@ -313,11 +313,11 @@ Object.assign(A, {
     const D = amDay(TODAY),
       left = FARM.morning.route.filter(r => !D[r.barn]);
     if (!left.length) {
-      setTimeout(feedOrderPop, 250) /* 아침 점검 끝 → 주말·휴일 앞날이면 사료 주문 팝업(82) */;
+      setTimeout(feedOrderPop, 250); /* 아침 점검 끝 → 주말·휴일 앞날이면 사료 주문 팝업(82) */
       return;
     }
     if (!confirm(`${left.map(r => t(r.barn)).join(", ")} — ${t("모두 이상 없음으로 저장할까요?")}`)) {
-      setTimeout(feedOrderPop, 250) /* 아침 점검 끝 → 주말·휴일 앞날이면 사료 주문 팝업(82) */;
+      setTimeout(feedOrderPop, 250); /* 아침 점검 끝 → 주말·휴일 앞날이면 사료 주문 팝업(82) */
       return;
     }
     left.forEach(
