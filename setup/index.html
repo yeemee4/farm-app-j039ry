@@ -1216,7 +1216,7 @@ const ICON_POLY={"BCS": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0
 const BUILD_TAGS=true;
 const MODE="setup";
 const ENV="prod";
-const BUILD_AT="12-23 08:54";
+const BUILD_AT="12-31 00:26";
 /* ================= 농장 설정 (비담농장) =================
    농장마다 다른 값은 모두 여기. 피드백으로 바뀌는 값은 이 파일만 고친다. */
 const APP_VER = "v1.0";
@@ -19489,7 +19489,7 @@ Object.assign(A, {
   }
 });
 /* ================= 입장 키 (링크를 받은 사람만) ================= */
-const GATE = "cbfad02f9ed2a8d1e08d8f74f5303e9eb93637d47f82ab6f1c15871cf8dd0481";
+const GATE = "56603710bc1f84a8bcae25a8925e3f5a36f23fc215dd290c6bc1d7d22e3f040b";
 async function sha(x) {
   const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(x));
   return [...new Uint8Array(b)].map(v => v.toString(16).padStart(2, "0")).join("");
