@@ -395,6 +395,22 @@ t("산차 구성: 후보·2산 = 어린 축 2 · 3산 = 중심 1 · 7·9산 = �
   return [D.tot, D.g.young, D.g.core, D.g.old, D.c["8+"].length];
 }, [5, 2, 1, 2, 1]);
 
+// ---------- 19. 모돈을 정해 ‘이유 입력’을 열면 이유두수 기본값 = 지금 키우는 수 (30 openInput · 고를 때와 같음) ----------
+// 실산 12 → 2두 양자 보냄 → 1두 폐사 = 9
+t("이유 입력 기본값: 모돈을 정해 열어도 양자·폐사 뒤 지금 수(9)", () => {
+  state.sows = [{ id: "A", baseParity: 2, loc: "분만사" }, { id: "B", baseParity: 2, loc: "분만사" }];
+  state.records = [];
+  const a = (ty, d, x) => addRecord(ty, addDays(TODAY, -d), x);
+  a("교배", 140, { sow: "A", round: "1차" }); a("분만", 25, { sow: "A", live: 12, still: 0, mum: 0 });
+  a("교배", 140, { sow: "B", round: "1차" }); a("분만", 25, { sow: "B", live: 10, still: 0, mum: 0 });
+  a("양자", 24, { sow: "A", to: "B", n: 2 }); a("폐사", 20, { barn: "분만사", stage: "포유자돈", n: 1, sow: "A" });
+  MEMO = {}; SIDX = null;
+  openInput("이유", { sow: "A" });
+  const n = ui.in.fv.n;
+  tab = "home"; ui.in = null;
+  return n;
+}, 9);
+
 (async () => {
   const b = await chromium.launch(), ctx = await b.newContext({ timezoneId: "Asia/Seoul", locale: "ko-KR" }), p = await ctx.newPage();
   let fail = 0;
