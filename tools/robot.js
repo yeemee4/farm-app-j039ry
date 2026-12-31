@@ -11,8 +11,12 @@ const GATE = fs.readFileSync(PAGE, "utf8").match(/const GATE\s*=\s*"([0-9a-f]{64
   await p.addInitScript(g => { localStorage.setItem("farm-gate", g); window.confirm = () => true; }, GATE);
   await p.goto("file://" + PAGE); await p.waitForTimeout(1500);
   const r = await p.evaluate(async ({ URL, PIN, NAME }) => {
+    // 로봇은 알림 계획(alarm§…)만 올림 · 그 밖의 것(예시 데이터 등)은 절대 서버로 안 보냄 (2027-01-01: 가짜 아침 점검·처치 체크가 올라갔던 것)
+    const call0 = syCall; let cut = 0;
+    syCall = q => { if (q.a === "push") { const rows = q.rows.filter(r => r.k === "key" && String(r.id).startsWith("alarm" + SUBK)); cut += q.rows.length - rows.length; q = { ...q, rows } } return call0(q) };
     SY.url = URL; sySave();
     await A.syJoin();                                   // 서버 계정 받기 (이 브라우저 예시 데이터는 버림)
+    SYNC_MUTE = true; makeState("empty", state); SYNC_MUTE = false;   // 예시 데이터 비우기(알림도 실제 기록으로만 계산)
     const a = state.accounts.find(x => x.name === NAME); if (!a) return { err: "계정 없음: " + NAME };
     const L = await syCall({ a: "login", acc: a.id, ph: pinHash(a.id, PIN), farm: syFarm() }); if (!L.ok) return { err: "로그인 실패: " + L.err };
     SY.token = L.token; SY.acc = a.id; ME = a.id; sySave();
@@ -20,7 +24,7 @@ const GATE = fs.readFileSync(PAGE, "utf8").match(/const GATE\s*=\s*"([0-9a-f]{64
     for (let i = 0; i < 30 && !WX; i++) { try { wxLoad(); } catch (e) {} await new Promise(r => setTimeout(r, 500)); }   // 날씨 예보 받기(경고에 필요)
     state.alarm = state.alarm || {}; state.alarm.plan = alarmPlan(); state.alarm.robot = new Date().toISOString(); save();
     syDiff(); await syFlush();
-    return { wx: !!WX, recs: state.records.length, plan: state.alarm.plan.length, left: syPending(), err: SYST.err || "" };
+    return { wx: !!WX, recs: state.records.length, plan: state.alarm.plan.length, left: syPending(), cut, err: SYST.err || "" };
   }, { URL, PIN, NAME });
   console.log(JSON.stringify(r)); await b.close(); process.exit(r.err ? 1 : 0);
 })();
