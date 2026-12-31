@@ -73,7 +73,13 @@ function statusOf0(s) {
     cls,
     heat = false,
     d = 0;
-  if (st.stage === "후보") {
+  if (st.stage === "후보" && s.baseParity > 0 && !s.gilt) {
+    // 경산돈인데 앱에 번식 기록이 아직 없음(산차만 넣음, 대표 2026-12-31) → 후보돈이 아니라 발정 대기
+    key = "발정대기";
+    label = t("발정 대기");
+    sub = `${s.baseParity}${t("산")} · ${t("기록 없음")}`;
+    cls = "c-wean";
+  } else if (st.stage === "후보") {
     d = s.intro ? diff(s.intro, REF) : 0;
     key = "후보";
     label = t("후보돈");
