@@ -317,6 +317,7 @@ function openTodo(k) {
       else
         acts = `<div class="acts"><button class="act pri" type="button" data-a="input" data-v="${x.act}" data-sow="${it.s.id}"${it.vx ? ` data-vname="${esc(it.vx.name)}"` : ""}${x.k === "mate2" ? ` data-round="2차"` : ""}>${esc(L(x.act))} ${t("입력")}</button></div>`;
       return sowCard(it.s, {
+        noDid: true, // 아래 이유 줄에 이미 나옴
         noLoc: true,
         cls: log ? "done" : "",
         acts:
@@ -375,7 +376,7 @@ function sowCard(s, opts = {}) {
   return `<div class="sow ${opts.cls || ""} ${i.key === "도태됨" ? "culled" : ""}">
     <div class="sow-top"><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">${opts.noLink ? `<span class="sow-no">${s.id}</span>` : `<button type="button" class="sow-no" data-a="sowd" data-v="${s.id}" aria-label="${s.id}">${s.id}<span class="chev">›</span></button>`}<span class="sow-meta">${i.gilt ? t("후보돈") : i.parity + t("산")}</span></div>
       <span class="tags">${i.heat ? `<span class="heat">${t("발정 관찰")}</span>` : ""}${s.cullPlan && i.key !== "도태됨" ? `<span class="ptag">${t("도태 예정")}</span>` : ""}<span class="stage ${i.cls}">${i.label}</span></span></div>
-    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><span class="sow-sub">${i.sub}</span><span class="sow-loc">${t(s.loc)}</span></div>
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><span class="sow-sub ${sowNextTxt(s, i)[1] ? "late" : ""}">${sowNextTxt(s, i)[0]}</span><span class="sow-loc">${t(s.loc)}</span></div>${opts.noDid ? "" : sowDid(s, i)}
     ${opts.noLoc || i.key === "도태됨" ? "" : `<div class="seg" role="group" aria-label="${s.id}">${SOW_LOCS.map(l => `<button type="button" class="${s.loc === l ? "on" : ""}" data-a="loc" data-v="${l}" data-sow="${s.id}">${t(l)}</button>`).join("")}</div>`}
     ${opts.acts || ""}
   </div>`;

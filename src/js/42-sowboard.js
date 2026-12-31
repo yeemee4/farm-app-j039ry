@@ -70,7 +70,7 @@ function vSowApp() {
   // 왼쪽
   let L = `<div class="panel">
     <div class="sow-top"><span class="sow-meta">${i.gilt ? "후보돈 · 임신 확인 시 모돈 편입" : i.parity + "산"} · ${esc(s.breed || "품종 미입력")}</span><span class="tags">${i.heat ? `<span class="heat">발정 관찰</span>` : ""}${s.cullPlan && !culled ? `<span class="ptag">도태 예정</span>` : ""}<span class="stage ${i.cls}">${i.label}</span></span></div>
-    <div class="sow-sub" style="font-size:22px">${sowNextTxt(s, i)[0]}</div>${sowNextTxt(s, i)[0] !== i.sub ? `<div class="sow-meta">${i.sub}</div>` : ""}
+    <div class="sow-sub ${sowNextTxt(s, i)[1] ? "late" : ""}" style="font-size:22px">${sowNextTxt(s, i)[0]}</div>${sowDid(s, i)}
     <div class="kv">
       <div><small>현재 산차</small><b>${i.gilt ? "0" : i.parity}</b></div>
       <div><small>도입</small><b style="font-size:14px">${s.intro ? kDate(s.intro) : "-"}</b></div>

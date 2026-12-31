@@ -50,7 +50,7 @@ function vRookieHome() {
           .slice(0, 6)
           .map(s => {
             const i = statusOf(s);
-            return `<div class="setrow" data-a="sowd" data-v="${esc(s.id)}" style="cursor:pointer"><span><b>${esc(s.id)}</b> · ${esc(t(s.loc))}${s.stall ? ` ${esc(s.stall)}${t("번")}` : ""}</span><span class="sow-meta">${esc(i.label || "")}${i.sub ? " · " + esc(i.sub) : ""} ›</span></div>`;
+            return `<div class="setrow" data-a="sowd" data-v="${esc(s.id)}" style="cursor:pointer"><span><b>${esc(s.id)}</b> · ${esc(t(s.loc))}${s.stall ? ` ${esc(s.stall)}${t("번")}` : ""}</span><span style="text-align:right"><b>${esc(sowNextTxt(s, i)[0])}</b>${sowDid(s, i)}</span></div>`;
           })
           .join("")
       : `<div class="empty">${t("찾는 모돈이 없습니다.")}</div>`;

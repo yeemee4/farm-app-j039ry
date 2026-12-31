@@ -611,7 +611,7 @@ function openStall(b, sid) {
     b2 = lastBCS ? lastBCS(s.id, TODAY) : null;
   $("#sheetRoot").innerHTML =
     `<div class="scrim" data-a="scrim"><div class="sheet" role="dialog" aria-modal="true"><div class="sh-hd"><h2>${esc(t(b))} ${sid} · ${s.id}</h2><button class="x" type="button" data-a="closeSheet">${t("닫기")}</button></div><div class="sh-bd">
-    <div class="sow-top"><b>${esc(i.label)}</b><span class="sow-meta">${esc(i.sub || "")} · ${i.gilt ? t("후보") : i.parity + t("산")} · BCS ${b2 ? b2.score : "-"}</span></div>
+    <div class="sow-top"><b>${esc(sowNextTxt(s, i)[0])}</b><span class="sow-meta">${esc(i.label)}${sowNextTxt(s, i)[0] !== i.sub ? " · " + esc(i.sub || "") : ""} · ${i.gilt ? t("후보") : i.parity + t("산")} · BCS ${b2 ? b2.score : "-"}</span></div>
     ${
       g
         ? `<div class="panel gf-ov"><div class="setrow"><span><b>${t("오늘 급여")}</b> <small class="sow-meta">${esc(g.why.join(" · "))}</small></span><div class="stepper"><button type="button" data-a="gfOv" data-v="${s.id}" data-k="-0.1" aria-label="−">−</button><input type="number" value="${g.kg.toFixed(1)}" readonly aria-label="kg"><button type="button" data-a="gfOv" data-v="${s.id}" data-k="0.1" aria-label="+">+</button></div></div>

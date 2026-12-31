@@ -72,6 +72,8 @@ function sowNextTxt(s, i) {
   if (n > 0) return [`${t(x[0])} D−${n}`, false];
   return late > 0 ? [`${t(x[0])} +${late}${t("일 지남")}`, true] : [`${t("오늘")} ${t(x[0])}`, false];
 }
+// 할 일은 크게(sowNextTxt), 했던 일은 작게(대표 2026-12-31). 같은 글이면 안 씀
+const sowDid = (s, i) => (i.sub && sowNextTxt(s, i)[0] !== i.sub ? `<div class="sow-meta">${i.sub}</div>` : "");
 function sowTile(s, i) {
   const [nx, late] = sowNextTxt(s, i);
   return `<button type="button" class="stile ${i.key === "도태됨" ? "culled" : ""}" data-a="sowd" data-v="${s.id}"><span class="st-top"><b>${s.id}</b><span class="stage ${i.cls}">${i.label}</span></span><span class="st-sub ${late ? "late" : ""}">${nx}</span><span class="st-meta">${nx !== i.sub && i.since ? i.sub + " · " : ""}${i.gilt ? t("후보돈") : i.parity + t("산")} · ${esc(t(s.loc))}${i.heat ? ` · <em>${t("발정 관찰")}</em>` : ""}${reguNow()[s.id] ? ` · <em>${t("레규")} ${reguNow()[s.id]}${t("일째")}</em>` : ""}${s.cullPlan && i.key !== "도태됨" ? ` · <em>${t("도태 예정")}</em>` : ""}${ui.sf === "도태후보" ? `<br><em>${esc(cullWhy(s) || "")}</em>` : ""}</span></button>`;

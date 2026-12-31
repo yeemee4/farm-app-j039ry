@@ -161,7 +161,7 @@ function vSow() {
   const head = html.slice(0, cut);
   if (m !== "card") return head + seg + html.slice(cut);
   const i = statusOf(s),
-    loc = `<div class="sc-now"><span class="stage ${i.cls}">${i.label}</span><span>${esc(i.sub || "")}</span><span>· ${esc(s.loc || "")}${s.stall ? " " + esc(s.stall) : ""}</span></div>`;
+    loc = `<div class="sc-now"><span class="stage ${i.cls}">${i.label}</span><b>${esc(sowNextTxt(s, i)[0])}</b>${sowNextTxt(s, i)[0] !== i.sub ? `<span>${esc(i.sub || "")}</span>` : ""}<span>· ${esc(s.loc || "")}${s.stall ? " " + esc(s.stall) : ""}</span></div>`;
   if (ROOKIE) return head + loc + vSowCard(s);
   const ed = ui.pe ? "" : `<button class="act" type="button" data-a="scEdit">${t("카드 정보 수정")}</button>`;
   const form = ui.pe
