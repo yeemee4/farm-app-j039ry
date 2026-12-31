@@ -21,6 +21,18 @@ try {
     if (!have.has(name)) state.items.push({ id: "i" + ++n + "x", name, cat, unit, par, withdraw });
   });
 }
+// 마이코·글레서 7·14일 → 설명서 기준 14·28일(대표 2026-12-31) · 한 번만, 대표가 따로 바꾼 값은 그대로
+if (state.cfg && state.cfg.prog && !state.cfg.progV) {
+  const P = state.cfg.prog,
+    a = P.find(p => p.name === "마이코·글레서 1차"),
+    b = P.find(p => p.name === "마이코·글레서 2차");
+  if (a && b && a.day === 7 && b.day === 14) {
+    a.day = 14;
+    b.day = 28;
+  }
+  state.cfg.progV = 1;
+  save();
+}
 syncLists();
 state.cfgSt = state.cfgSt || { ...CFG.st };
 state.tasks = state.tasks || [];

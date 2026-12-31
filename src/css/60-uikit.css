@@ -357,3 +357,4 @@ body.sa-padon{padding-bottom:250px}
 .wk-how{background:var(--bg);border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:15px;line-height:1.5;word-break:keep-all}
 .wk-day.on{outline:2px solid var(--accent)}.wk-day>div{margin-top:4px;word-break:keep-all}
 .wk-t small{display:block}.wk-t small.wk-who{color:var(--ink);font-size:14px;font-weight:700}
+.wk-off{margin-top:6px;font-size:14px;font-weight:700;color:var(--muted)}

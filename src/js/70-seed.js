@@ -15,6 +15,7 @@ function baseState() {
     cfg: {
       stage: FARM.stage.map(x => x.slice()),
       prog: FARM.vax.piglet.map(p => ({ ...p })),
+      progV: 1,
       semenPerSow: FARM.semen.perSow,
       deadOne: 3,
       deadDay: 3

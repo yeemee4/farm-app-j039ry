@@ -1,9 +1,9 @@
 /* ================= 요일표 (대표 요청 2026-12-31) =================
    ‘오늘은 목요일, 이유하는 날입니다’ — 비슷한 일을 요일로 묶어 훈련. 요일은 FARM.week(05) ← state.wk(대표가 요일표 화면에서 바꿈)
    날짜 계산은 여기 한 곳: weanOn·mateOn·litOn·bvaxOn·moveinOn·moveSteps (할 일·달력·현황판이 같이 씀)
- 아래쪽: 정시 수정 호르몬 주사(state.tai, 대표가 수의사와 간격을 맞춘 뒤 켬) */
+ 아래쪽: 정시 수정 호르몬 주사(state.tai, 설명서 기준, 기본 켜짐) */
 const WK_NAMES = ["월", "화", "수", "목", "금", "토", "일"];
-const wkD = k => (state.wk || {})[k] || FARM.week[k];
+const wkD = k => (state.wk || {})[k] || FARM.week[k] || []; // horm 은 요일 없이 주사 날에만
 const wkNo = d => diff(weekStart(d), d) + 1;
 // d 부터 그날 포함, 그 일을 하는 가장 가까운 요일
 function wkOn(k, d) {
@@ -16,7 +16,7 @@ const mateOn = w => {
   return P ? P.ai.date : wkOn("mate", addDays(w, CFG.weanMateLimit - 1));
 };
 const moveinOn = due => addDays(weekStart(due), -7 + wkD("movein")[0] - 1); // 분만 예정 전주
-const bvaxOn = (k, p) => wkOn(p.day <= 21 ? "vaxA" : "vaxB", addDays(k, p.day));
+const bvaxOn = (k, p) => wkOn(p.day <= 28 ? "vaxA" : "vaxB", addDays(k, p.day));
 // 새끼 처치: 2~3일째 안에 처치 요일이 있으면 그날, 없으면 3일째(포세리스를 3일령 안에)
 function litOn(f, v) {
   const x = wkOn("lit", addDays(f, v.day - 1));
@@ -86,6 +86,14 @@ const WK_JOBS = [
     how: "웅돈을 붙여 발정을 확인하고, 가만히 서 있는 모돈부터 교배합니다. 교배한 지 3주 된 모돈은 다시 발정이 왔는지 봅니다."
   },
   {
+    k: "horm",
+    n: "호르몬 주사",
+    say: "호르몬 주사 놓는 날",
+    boss: 1,
+    kinds: ["horm"],
+    how: "할 일에 나온 약·모돈·시각을 확인하고 놓습니다. 배란 유도 주사를 놓은 모돈은 적힌 시각에 한 번 교배합니다."
+  },
+  {
     k: "lit",
     n: "새끼 처치",
     say: "새끼 처치하는 날",
@@ -98,7 +106,7 @@ const WK_JOBS = [
     say: "젖먹이 백신 놓는 날",
     both: 1, // 대표와 직원이 같이
     kinds: ["bvax"],
-    pick: it => it.v.p.day <= 21,
+    pick: it => it.v.p.day <= 28,
     how: "할 일에 나온 백신 이름과 두수를 확인하고 놓습니다. 한 돈방이 끝나면 주사침을 바꿉니다."
   },
   {
@@ -123,7 +131,7 @@ const WK_JOBS = [
     say: "분만 유도제 놓는 날",
     boss: 1,
     kinds: ["induce"],
-    how: "임신 113일이 지난 모돈만 목록에 나옵니다. 목록에 없는 모돈은 놓지 않고 자연 분만을 기다립니다. 약과 양은 수의사 처방대로 합니다."
+    how: "임신 113일이 지난 모돈만 목록에 나옵니다. 목록에 없는 모돈은 놓지 않고 자연 분만을 기다립니다. 약과 양은 약 설명서대로 합니다."
   },
   {
     k: "books",
@@ -153,7 +161,7 @@ const WK_JOBS = [
     n: "큰 새끼·모돈 백신",
     say: "큰 새끼·모돈 백신 놓는 날",
     kinds: ["bvax", "svax"],
-    pick: it => !it.b || it.v.p.day > 21,
+    pick: it => !it.b || it.v.p.day > 28,
     how: "할 일에 나온 백신 이름과 두수를 확인하고 놓습니다. 한 돈방이 끝나면 주사침을 바꿉니다."
   },
   {
@@ -174,6 +182,13 @@ const wkOne = ["move", "movein", "wean", "induce"]; // 요일이 하나뿐인 �
 const wkWho = j => (j.boss ? t("대표") : j.both ? t("같이") : "");
 const wkJobs = () => WK_JOBS.filter(j => !j.boss || can("admin"));
 const wkKey = k => `wk|${TODAY}|${k}`;
+// 쉬는 사람 (요일 번호)
+const wkOff = d =>
+  FARM.off.staff.includes(d)
+    ? t("직원 쉬는 날 · 기본 관리는 대표가 합니다")
+    : FARM.off.boss.includes(d)
+      ? t("대표 쉬는 날")
+      : "";
 // 오늘 그 일의 상태: 남은 할 일 묶음 · 남은 개수 · 했는지
 function wkState(j) {
   let left = 0,
@@ -211,7 +226,7 @@ function dayCard() {
       st = s.done
         ? `<span class="wk-ok">✓ ${t("했어요")}${s.lg ? ` · ${esc(s.lg.user)}` : ""}</span>`
         : s.left
-          ? `<span>${t("남은 일")} ${s.left}${on ? "" : ` · ${t("밀린 일")}`}</span>`
+          ? `<span>${t("남은 일")} ${s.left}${on || !wkD(j.k).length ? "" : ` · ${t("밀린 일")}`}</span>`
           : s.manual
             ? `<span>${t("아직")}</span>`
             : `<span>${t("오늘 대상 없음")}</span>`,
@@ -222,6 +237,7 @@ function dayCard() {
           : "";
     return `<div class="wk-row ${s.done ? "done" : ""}"><b class="wk-n">${i + 1}</b><div class="wk-t"><b>${t(j.n)}${wkWho(j) ? ` <i class="wk-b">${wkWho(j)}</i>` : ""}</b><small>${st}</small>${s.who.length ? `<small class="wk-who">${esc(s.who.slice(0, 5).join(", "))}${s.who.length > 5 ? " …" : ""}</small>` : ""}</div><button class="act" type="button" data-a="wkHow" data-v="${j.k}" aria-expanded="${op}">${t("방법")}</button>${go}</div>${op ? `<div class="wk-how">${t(j.how)}</div>` : ""}`;
   }).join("");
+  if (wkOff(wd)) h += `<div class="wk-off">🌙 ${wkOff(wd)}</div>`;
   return h + `<div class="note">${t("매일: 아침 점검 · 사료 확인 · 폐사 확인")}</div></div>`;
 }
 function vWeek() {
@@ -229,24 +245,26 @@ function vWeek() {
   let h = `<div class="pagehd"><button class="back" type="button" data-a="tab" data-v="home">‹ ${t("홈")}</button><h2>${t("요일표")}</h2></div>`;
   h += WK_NAMES.map((n, i) => {
     const J = WK_JOBS.filter(j => wkD(j.k).includes(i + 1));
-    return `<div class="panel wk-day ${i + 1 === wd ? "on" : ""}"><b>${t(n + "요일")}${i + 1 === wd ? ` · ${t("오늘")}` : ""}</b><div>${J.map(j => t(j.n) + (wkWho(j) ? `(${wkWho(j)})` : "")).join(" · ") || t("기본 관리만 하는 날")}</div></div>`;
+    return `<div class="panel wk-day ${i + 1 === wd ? "on" : ""}"><b>${t(n + "요일")}${i + 1 === wd ? ` · ${t("오늘")}` : ""}</b><div>${J.map(j => t(j.n) + (wkWho(j) ? `(${wkWho(j)})` : "")).join(" · ") || t("기본 관리만 하는 날")}</div>${wkOff(i + 1) ? `<div class="wk-off">🌙 ${wkOff(i + 1)}</div>` : ""}</div>`;
   }).join("");
   h += `<div class="note">${t("매일: 아침 점검 · 사료 확인 · 폐사 확인")}</div>`;
   if (can("admin") && !ROOKIE)
     h +=
       `<div class="sec-t">${t("요일 바꾸기")}</div><div class="panel">` +
-      WK_JOBS.map(
-        j =>
-          `<div class="f"><span class="lb">${t(j.n)}</span><div class="chipwrap">${WK_NAMES.map((n, i) => `<button type="button" class="chip wrap ${wkD(j.k).includes(i + 1) ? "on" : ""}" data-a="wkSet" data-v="${j.k}" data-k="${i + 1}">${t(n)}</button>`).join("")}</div></div>`
-      ).join("") +
+      WK_JOBS.filter(j => wkD(j.k).length)
+        .map(
+          j =>
+            `<div class="f"><span class="lb">${t(j.n)}</span><div class="chipwrap">${WK_NAMES.map((n, i) => `<button type="button" class="chip wrap ${wkD(j.k).includes(i + 1) ? "on" : ""}" data-a="wkSet" data-v="${j.k}" data-k="${i + 1}">${t(n)}</button>`).join("")}</div></div>`
+        )
+        .join("") +
       `</div>`;
   return h;
 }
 
 // ---- 정시 수정 호르몬 주사 ----
 // 유럽 허가 설명서(포셉탈 4µg/mL) 기준: 2.5mL · 이유 83~89시간 뒤 / 레규메이트 마지막 급여 115~120시간 뒤 → 30~33시간 뒤 한 번 수정
-// PG600(5mL)은 이유 뒤 발정이 안 온 모돈에게만 — 다음 백신 요일(금)에, 3~7일 뒤 발정
-const TAI0 = { on: false, since: "", drug: "포셉탈", ml: 2.5, weanAt: "16:00" },
+// 레규메이트 뒤 사용은 설명서가 후보돈만이라 그룹이 모두 후보돈일 때만 · PG600(5mL)은 이유 뒤 발정이 안 온 모돈에게만 — 이유 7일 뒤(대표 쉬는 금요일 전날), 3~7일 뒤 발정
+const TAI0 = { on: true, since: "2026-12-31", drug: "포셉탈", ml: 2.5, weanAt: "16:00" },
   TAI_H = { wean: 88, regu: 118, ai: 30.5 };
 const taiCfg = () => ({ ...TAI0, ...(state.tai || {}) });
 const taiFor = day => {
@@ -267,7 +285,8 @@ function taiPlan(d, hm, h) {
 }
 const taiWean = w => taiPlan(w, taiCfg().weanAt, TAI_H.wean);
 function taiRegu(d) {
-  if (!taiCfg().on) return null;
+  if (!taiCfg().on || !(d.sows || []).length || !d.sows.every(x => (state.sows.find(s => s.id === x) || {}).gilt))
+    return null;
   const end = addDays(d.start, d.days - 1),
     f = recsOf("레규급여").find(
       r => r.workDate === end && r.data.time && reguGroups().some(g => g.id === r.data.batch && g.data === d)
@@ -309,7 +328,7 @@ function hormPlan() {
     const i = statusOf(s);
     if (i.stage !== "이유" || s.cullPlan || inG.has(s.id)) return;
     (W[i.since] = W[i.since] || []).push(s.id);
-    const on = wkOn("vaxB", addDays(i.since, 7));
+    const on = addDays(i.since, 7);
     if (on >= C.since) (no[on] = no[on] || []).push(s.id);
   });
   Object.entries(W).forEach(([d, a]) => put("wean|" + d, `${t("이유")} ${kDate(d)}`, taiWean(d), a.sort()));
@@ -327,7 +346,7 @@ function hormTodos() {
     if (lg && localDateOf(lg.at) !== TODAY) return;
     it.push({
       hz: p,
-      label: `${p.title} · ${kDate(p.on)}${p.time ? " " + p.time : ""}${p.ai ? ` → ${t("교배")} ${kDate(p.ai.date)} ${p.ai.time} ${t("한 번")}` : ""}${late ? ` · ${t("하루 지남 · 수의사에게 물어보세요")}` : ""}`,
+      label: `${p.title} · ${kDate(p.on)}${p.time ? " " + p.time : ""}${p.ai ? ` → ${t("교배")} ${kDate(p.ai.date)} ${p.ai.time} ${t("한 번")}` : ""}${late ? ` · ${t("시각 지남")}` : ""}`,
       sev: late ? "bad" : "warn"
     });
   });
@@ -337,11 +356,11 @@ function vTaiSet() {
   const C = taiCfg(),
     P = hrsOn(TODAY, C.weanAt, TAI_H.wean),
     Q = hrsOn(P.date, P.time, TAI_H.ai);
-  return `<div class="sec-t">${t("정시 수정 호르몬 주사")}</div><div class="panel"><div class="setrow"><span><b>${t("주사 할 일 띄우기")}</b><br><small class="sow-meta">${t("약을 준비하고 수의사와 확인한 뒤 켜세요.")}</small></span><button class="act ${C.on ? "pri" : ""}" type="button" data-a="taiTog">${C.on ? t("켜짐") : t("꺼짐")}</button></div>
+  return `<div class="sec-t">${t("정시 수정 호르몬 주사")}</div><div class="panel"><div class="setrow"><span><b>${t("주사 할 일 띄우기")}</b><br><small class="sow-meta">${t("약 설명서 기준입니다. 약이 없으면 끄세요.")}</small></span><button class="act ${C.on ? "pri" : ""}" type="button" data-a="taiTog">${C.on ? t("켜짐") : t("꺼짐")}</button></div>
     <div class="setrow"><span>${t("배란 유도 약")}</span><input type="text" value="${esc(C.drug)}" data-tai="drug" aria-label="${t("배란 유도 약")}" style="width:150px"></div>
     <div class="setrow"><span>${t("모돈을 떼는 시각 (이유)")}</span><input type="time" value="${C.weanAt}" data-tai="weanAt" aria-label="${t("모돈을 떼는 시각 (이유)")}"></div>
     <div class="note">${t("이유")}: ${diff(TODAY, P.date)}${t("일 뒤")} ${P.time} ${t("주사")} ${C.ml}mL → ${diff(TODAY, Q.date)}${t("일 뒤")} ${Q.time} ${t("수정")} ${t("한 번")}</div>
-    <div class="note">${t("유럽 설명서 기준: 이유 83~89시간 뒤, 레규메이트 마지막 급여 115~120시간 뒤에 주사하고 30~33시간 뒤 한 번 수정합니다. 국내 제품 설명서와 다르면 그쪽을 따르세요.")}</div>
+    <div class="note">${t("유럽 설명서 기준: 이유 83~89시간 뒤, 후보돈은 레규메이트 마지막 급여 115~120시간 뒤에 주사하고 30~33시간 뒤 한 번 수정합니다. 국내 제품 설명서와 다르면 그쪽을 따르세요.")}</div>
     <div class="note">${t("PG600은 이유 뒤 발정이 안 온 모돈에게만 놓습니다.")}</div></div>`;
 }
 document.addEventListener("change", e => {
@@ -383,13 +402,7 @@ Object.assign(A, {
   taiTog: () => {
     if (!can("admin")) return;
     const C = taiCfg();
-    if (
-      !C.on &&
-      !confirm(
-        t("약을 준비하고 수의사와 확인했나요? 켜면 오늘부터 주사 할 일이 뜨고 교배는 정해진 시각 한 번으로 바뀝니다.")
-      )
-    )
-      return;
+    if (!C.on && !confirm(t("켜면 오늘부터 주사 할 일이 뜨고 교배는 정해진 시각 한 번으로 바뀝니다. 켤까요?"))) return;
     state.tai = { ...(state.tai || {}), on: !C.on, since: C.on ? C.since : TODAY };
     save();
     render();
