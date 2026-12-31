@@ -411,6 +411,25 @@ t("이유 입력 기본값: 모돈을 정해 열어도 양자·폐사 뒤 지금
   return n;
 }, 9);
 
+// ---------- 20. 돈군 두수 장부 (40 headLedger · bHeads: 시작 두수 − 폐사 ± 실사, 폐사는 그 돈사에서 가장 늦게 들어온 돈군에서) ----------
+// A: 10/12 주 분만 실산 20(10+10) · B: 10/26 주 분만 실산 12 — 둘 다 분만사(3주령·1주령)
+// 10/20 분만사 폐사 1 → 그날 분만사엔 A 만 → A 19 / 10/28 분만사 폐사 2 → 가장 늦게 들어온 B → B 10
+// 10/29 모돈 폐사 1·교배사 폐사 1 → 돈군에서 안 뺌 / 10/30 분만사 실사 27 → 장부 29 와 차이 −2 를 B 부터 → B 8
+t("돈군 두수 장부: A 20−1 = 19 · B 12−2−2(실사) = 8 · 모돈·교배사 폐사는 안 뺌", () => {
+  state.sows = [{ id: "S1", baseParity: 2, loc: "분만사" }, { id: "S2", baseParity: 2, loc: "분만사" }, { id: "S3", baseParity: 2, loc: "분만사" }];
+  state.records = []; state.mbatches = [];
+  const a = (ty, d, x) => addRecord(ty, d, x);
+  a("분만", "2026-10-12", { sow: "S1", live: 10, still: 0, mum: 0 }); a("분만", "2026-10-13", { sow: "S2", live: 10, still: 0, mum: 0 });
+  a("분만", "2026-10-27", { sow: "S3", live: 12, still: 0, mum: 0 });
+  a("폐사", "2026-10-20", { barn: "분만사", stage: "포유자돈", n: 1 });
+  a("폐사", "2026-10-28", { barn: "분만사", stage: "포유자돈", n: 2 });
+  a("폐사", "2026-10-29", { barn: "분만사", stage: "모돈", n: 1 }); a("폐사", "2026-10-29", { barn: "교배사", stage: "모돈", n: 1 });
+  a("실사", "2026-10-30", { barn: "분만사", n: 27 });
+  MEMO = {}; SIDX = null;
+  const B = batches(), A = B.find(b => b.k === "2026-10-12"), Bb = B.find(b => b.k === "2026-10-26");
+  return [bAge(A), bHeads(A, bAge(A)), bAge(Bb), bHeads(Bb, bAge(Bb))];
+}, [3, 19, 1, 8]);
+
 (async () => {
   const b = await chromium.launch(), ctx = await b.newContext({ timezoneId: "Asia/Seoul", locale: "ko-KR" }), p = await ctx.newPage();
   let fail = 0;
