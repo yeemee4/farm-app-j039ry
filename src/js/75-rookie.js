@@ -5,7 +5,20 @@
 const ROOKIE_KEY = KEY + "-rookie",
   ROOKIE_NAV = ["home", "todo", "sows"],
   ROOKIE_TABS = ["home", "todo", "sows", "sow", "barnmap", "input", "morning", "feedchk", "week"],
-  ROOKIE_BLOCK = ["bmMove", "stallPut", "gfOv", "gfOvClr", "bcsSave", "bcsList", "sowAdd", "loc", "peOpen", "scEdit"], // 배치도·모돈 현황판은 보기만
+  ROOKIE_BLOCK = [
+    "bmMove",
+    "stallPut",
+    "gfOv",
+    "gfOvClr",
+    "bcsSave",
+    "bcsList",
+    "sowAdd",
+    "loc",
+    "peOpen",
+    "scEdit",
+    "chk",
+    "vaxAll"
+  ], // 배치도·모돈 현황판은 보기만 · 할 일 시트의 임신확인·백신 한꺼번에도 입력 6종 밖이라 막음(밤 점검 2027-01-01)
   ROOKIE_Q = ["폐사", "이동", "사료", "특이사항", "소독", "분뇨"],
   ROOKIE_NO = "신입 직원용 화면에서는 쓸 수 없어요";
 let ROOKIE = (() => {
