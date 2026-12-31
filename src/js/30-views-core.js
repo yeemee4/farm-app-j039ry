@@ -145,7 +145,15 @@ function toggleTodo(el) {
   } else {
     const log = state.todoLog[key];
     if (log) {
-      state.records = state.records.filter(r => r.id !== log.rec);
+      // 두 휴대폰이 같은 때 체크하면 조치 기록이 둘 생김(체크는 하나로 합쳐짐) → 풀 때 같은 날·같은 할 일 조치 기록을 모두 지움 (밤 점검 2026-12-28)
+      const lr = state.records.find(r => r.id === log.rec),
+        day = lr ? lr.workDate : localDateOf(log.at),
+        same = r =>
+          r.type === "조치" &&
+          r.workDate === day &&
+          r.data.task === el.dataset.tdt &&
+          r.data.target === el.dataset.tdtarget;
+      state.records = state.records.filter(r => r.id !== log.rec && !same(r));
       ui.memo[key] = log.memo;
     }
     delete state.todoLog[key];

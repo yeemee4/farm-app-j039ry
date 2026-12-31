@@ -199,9 +199,9 @@ document.addEventListener("change", e => {
 });
 // 주사침 재고: 모돈 백신 기록 n두 → n/sowPer 개, 돈군 백신 → 두수/penHeads 개
 function needleUse(it, r) {
-  const S = supCfg();
-  if (it.name === "주사침(모돈용)" && r.type === "백신") return 1 / S.sowPer;
-  if (it.name === "주사침(자돈용)" && r.type === "돈군백신") return (r.data.n || 0) / S.penHeads;
+  // 기록마다 불리므로 종류부터 보고 설정은 필요할 때만 읽음(밤 점검 2026-12-29 · 결과 같음)
+  if (it.name === "주사침(모돈용)" && r.type === "백신") return 1 / supCfg().sowPer;
+  if (it.name === "주사침(자돈용)" && r.type === "돈군백신") return (r.data.n || 0) / supCfg().penHeads;
   return 0;
 }
 // 홈 맨 위: 오늘의 퀘스트 반원 게이지

@@ -47,8 +47,7 @@ function sowAnchor(s) {
 // 임신 사료 빈이 둘 이상이면(FARM.feed.gestSplit) 임신 일수로 어느 빈에서 먹는지 나눔 · 없으면 "임신모돈" 하나
 const gestBinFeed = p => ((FARM.feed.gestSplit || []).find(x => p < x.to) || { feed: "임신모돈" }).feed;
 // 임신·공태·후보는 임신돈 급여 기준(47g gCfg)을 따름
-function sowNeed(a, day, I) {
-  const C = gCfg();
+function sowNeed(a, day, I, C = gCfg()) {
   if (a.open) return a.gilt ? C.gilt : C.flush;
   const p = (((a.pos0 + diff(a.at, day)) % FP_CYC) + FP_CYC) % FP_CYC;
   if (p < 115) {
@@ -100,6 +99,7 @@ function feedPlanDays0(H, S0) {
     if (ex) ex.extra = n;
     else bs.push({ k, b: { k, live: 0, f: [] }, extra: n });
   });
+  const GC = gCfg(); // 모돈×날짜마다 다시 만들지 않게(밤 점검 2026-12-29 · 결과 같음)
   for (let i = 0; i < H; i++) {
     const d = addDays(S0, i),
       u = {},
@@ -107,7 +107,7 @@ function feedPlanDays0(H, S0) {
         if (n > 0) u[f] = (u[f] || 0) + n;
       };
     sows.forEach(([s, a]) => {
-      const r = sowNeed(a, d, I);
+      const r = sowNeed(a, d, I, GC);
       if (Array.isArray(r)) add(r[1], r[0]);
       else add(gestBinFeed(0), r);
     });

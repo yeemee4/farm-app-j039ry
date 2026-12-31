@@ -13,8 +13,8 @@ function npdSegs() {
   if (NPDX && NPDX.key === key) return NPDX.m;
   const m = {};
   state.sows.forEach(s => {
-    const asc = state.records
-        .filter(r => r.data && r.data.sow === s.id)
+    const asc = recsOfSow(s.id)
+        .slice()
         .sort((a, b) => a.workDate.localeCompare(b.workDate)),
       cyc = sowCycles(s.id),
       cull = culledRec(s.id);

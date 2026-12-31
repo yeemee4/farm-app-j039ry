@@ -173,6 +173,13 @@ const recsOf = ty =>
     state.records.forEach(r => (m[r.type] = m[r.type] || []).push(r));
     return m;
   })[ty] || [];
+// 모돈별 기록(data.sow, 순서 그대로) — 모돈마다 기록 전체를 거르지 않게(npdSegs·sowCycles · 밤 점검 2026-12-25)
+const recsOfSow = id =>
+  memo("bySow", () => {
+    const m = {};
+    state.records.forEach(r => r.data && r.data.sow && (m[r.data.sow] = m[r.data.sow] || []).push(r));
+    return m;
+  })[id] || [];
 const AFTER_SAVE = []; // 저장 뒤 할 일(90 동기화 등) — save 를 감싸지 말고 여기에 등록
 let SAVE_N = 0; // 저장 횟수(아래 탭 숫자 기억 navBadge 가 씀)
 function save() {

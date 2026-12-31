@@ -31,6 +31,8 @@ function breedStats(days = 90) {
       if (r.type === "이유") lastW = r.workDate;
       if (r.type === "교배") {
         if (last && diff(last.d, r.workDate) <= 3) return;
+        // 판정 없이 다시 교배했으면 앞 교배는 사고(재발을 안 적고 재교배만 한 경우 · 밤 점검 2026-12-24)
+        if (last && !last.res) last.res = "사고";
         last = { d: r.workDate, semen: r.data.semen || "-", res: null };
         if (r.workDate >= from && diff(r.workDate, TODAY) >= 25) M.push(last);
         if (lastW && r.workDate >= from && diff(lastW, r.workDate) <= 60) ret.push(diff(lastW, r.workDate));
@@ -176,15 +178,10 @@ function reguTodos() {
       .map(b => ({
         rg: b.r.id,
         label: `${b.day}/${b.d.days}${t("일째")} · ${b.d.sows.length}${t("두")} · ${t("1두")} ${b.d.ml}mL · ${b.d.at}${b.miss.length ? ` · ${t("빠진 날")} ${b.miss.length}${t("일")}` : ""}`,
-        sev: b.miss.length || nowHM() > addMin(b.d.at, reguCfg().late) ? "bad" : "warn"
+        sev: b.miss.length || diff0(nowHM(), b.d.at) > reguCfg().late ? "bad" : "warn" // 자정 넘김 없이 분으로(23:30 + 60분이 00:30 이 돼 하루 종일 빨강이던 것)
       }));
   } catch (e) {}
   return [{ k: "regu", t: "레규메이트 급여 (발정동기화)", items: it, act: null }];
-}
-function addMin(hm, m) {
-  const [h, mm] = hm.split(":").map(Number),
-    x = h * 60 + mm + m;
-  return `${String(Math.floor(x / 60) % 24).padStart(2, "0")}:${String(x % 60).padStart(2, "0")}`;
 }
 const sd = x => +x.slice(5, 7) + "/" + +x.slice(8); // 1/4
 function vRegu() {
