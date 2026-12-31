@@ -1229,7 +1229,7 @@ const ICON_POLY={"BCS": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0
 const BUILD_TAGS=true;
 const MODE="setup";
 const ENV="prod";
-const BUILD_AT="12-31 20:26";
+const BUILD_AT="12-31 20:39";
 /* ================= 농장 설정 (비담농장) =================
    농장마다 다른 값은 모두 여기. 피드백으로 바뀌는 값은 이 파일만 고친다. */
 const APP_VER = "v1.0";
@@ -1268,6 +1268,9 @@ const FARM = {
     wash: [5],
     clean: [6]
   },
+  // 격주 백신(대표 2026-12-31): 백신 주·쉬는 주가 번갈아. week = 백신 주 하나의 월요일(분만 예정 4/12·4/26·5/10 주와 같은 짝)
+  // log = 이 날(월요일)부터 태어난 새끼는 두 주치를 한 돈군(약 100두)으로 묶음 · 그 전 돈군은 이름 그대로, 백신 날만 같이
+  vaxBi: { on: true, week: "2027-01-04", log: [{ from: "2027-01-11", on: true, week: "2027-01-04" }] },
   off: { staff: [7], boss: [5] }, // 쉬는 요일: 직원 일요일 · 대표 금요일(대표 2026-12-31)
   induceDay: 113, // 분만 유도제는 이 임신 일수부터만(대표 2026-12-31)
   weanDay: 28,
@@ -3873,7 +3876,8 @@ function bAgo(k) {
   return n <= 0 ? t("이번 주") : n + (LANG === "ko" ? "" : " ") + t("주 전");
 }
 const shipAge = () => state.cfg.stage.reduce((s, x) => s + x[1], 0);
-const bAge = b => Math.floor(diff(b.k, REF) / 7);
+const bAgeAt = (k, d) => Math.max(diff(k, d) < -7 ? -1 : 0, Math.floor(diff(k, d) / 7)); // 두 주를 묶은 돈군은 첫 주에 열쇠보다 일주일 먼저 시작 → 0주령
+const bAge = b => bAgeAt(b.k, REF);
 function stagePlan(ageW) {
   let a = 0;
   for (const [n, w] of state.cfg.stage) {
@@ -3908,7 +3912,7 @@ function headLedger() {
       ev[b.k] = [];
     });
     const inBarn = (barn, D) =>
-      B.filter(b => b.d0 <= D && diff(b.k, D) >= 0 && stagePlan(Math.floor(diff(b.k, D) / 7)) === barn).sort((a, b) =>
+      B.filter(b => b.d0 <= D && diff(b.k, D) >= -7 && stagePlan(bAgeAt(b.k, D)) === barn).sort((a, b) =>
         b.k.localeCompare(a.k)
       );
     const E = [
@@ -7556,7 +7560,7 @@ function feedPlanDays0(H, S0) {
     if (a.open || a.pos0 !== 0) return;
     const F = addDays(a.at, 115);
     if (F >= S0 && diff(S0, F) <= H) {
-      const k = weekStart(F);
+      const k = batchKey(F);
       born[k] = (born[k] || 0) + lv;
     }
   });
@@ -12503,6 +12507,32 @@ Object.assign(TR, {
   ],
   "대표 쉬는 날": ["Chủ trại nghỉ", "मालिकको बिदा", "ម្ចាស់សម្រាក", "เจ้าของหยุด"]
 });
+Object.assign(TR, {
+  "이번 주는 백신 놓는 주": ["Tuần này tiêm vắc-xin", "यो हप्ता खोप लगाउने हप्ता", "សប្តាហ៍នេះចាក់វ៉ាក់សាំង", "สัปดาห์นี้ฉีดวัคซีน"],
+  "이번 주는 백신 쉬는 주": ["Tuần này không tiêm vắc-xin", "यो हप्ता खोप छैन", "សប្តាហ៍នេះមិនចាក់វ៉ាក់សាំង", "สัปดาห์นี้ไม่ฉีดวัคซีน"],
+  "다음 백신 주": ["Tuần tiêm tiếp theo", "अर्को खोप हप्ता", "សប្តាហ៍ចាក់បន្ទាប់", "สัปดาห์ฉีดวัคซีนถัดไป"],
+  "백신 주기": ["Chu kỳ vắc-xin", "खोप चक्र", "វដ្តវ៉ាក់សាំង", "รอบวัคซีน"],
+  매주: ["Hằng tuần", "हरेक हप्ता", "រៀងរាល់សប្តាហ៍", "ทุกสัปดาห์"],
+  "격주 · 이번 주부터": [
+    "2 tuần/lần · từ tuần này",
+    "२ हप्तामा १ पटक · यो हप्तादेखि",
+    "២សប្តាហ៍ម្តង · ពីសប្តាហ៍នេះ",
+    "ทุก 2 สัปดาห์ · เริ่มสัปดาห์นี้"
+  ],
+  "격주 · 다음 주부터": [
+    "2 tuần/lần · từ tuần sau",
+    "२ हप्तामा १ पटक · अर्को हप्तादेखि",
+    "២សប្តាហ៍ម្តង · ពីសប្តាហ៍ក្រោយ",
+    "ทุก 2 สัปดาห์ · เริ่มสัปดาห์หน้า"
+  ],
+  "두 주에 태어난 새끼를 한 돈군(약 100두)으로 묶어 같은 날 놓습니다. 모돈 백신은 분만에 너무 가까워지면 일주일 당깁니다.":
+    [
+      "Gộp heo con sinh trong 2 tuần thành một đàn (khoảng 100 con) và tiêm cùng ngày. Vắc-xin nái nếu quá sát ngày đẻ thì tiêm sớm 1 tuần.",
+      "२ हप्तामा जन्मेका पाठालाई एउटै समूह (करिब १००) बनाई एकै दिन खोप लगाइन्छ। माउको खोप ब्याउने दिन धेरै नजिक भए १ हप्ता अघि लगाइन्छ।",
+      "ដាក់កូនជ្រូកកើតក្នុង២សប្តាហ៍ជាក្រុមតែមួយ (ប្រហែល១០០ក្បាល) ហើយចាក់ថ្ងៃតែមួយ។ វ៉ាក់សាំងមេជ្រូក បើជិតថ្ងៃកើតពេក ចាក់មុន១សប្តាហ៍។",
+      "รวมลูกหมูที่เกิดใน 2 สัปดาห์เป็นฝูงเดียว (ราว 100 ตัว) ฉีดวันเดียวกัน วัคซีนแม่หมูถ้าใกล้คลอดเกินไปให้ฉีดเร็วขึ้น 1 สัปดาห์"
+    ]
+});
 /* ================= v0.3 · 목록·계정·권한 ================= */
 const SEMENS = ["듀록 정액", "요크셔 정액", "랜드레이스 정액", "자연교배"],
   DESTS = ["○○도축장", "△△공판장"];
@@ -13537,9 +13567,9 @@ function baPenSum(k) {
 function baInfo() {
   const W = ui.ba,
     born = baDate(W.d.born),
-    age = born ? Math.floor(diff(weekStart(born), TODAY) / 7) : null,
+    age = born ? bAgeAt(batchKey(born), TODAY) : null,
     plan = age != null ? stagePlan(age) : "";
-  return `${born ? `${kDate(born)} · ${age}${t("주령")} · ${esc(bName(weekStart(born)))} · ${t("계획")} ${esc(t(plan))}${plan !== W.b ? ` <b class="dv-warn">(${t("지금 방과 다름")})</b>` : ""}` : `<span class="sow-meta">${t("태어난 날을 넣으면 계산됩니다")}</span>`}`;
+  return `${born ? `${kDate(born)} · ${age}${t("주령")} · ${esc(bName(batchKey(born)))} · ${t("계획")} ${esc(t(plan))}${plan !== W.b ? ` <b class="dv-warn">(${t("지금 방과 다름")})</b>` : ""}` : `<span class="sow-meta">${t("태어난 날을 넣으면 계산됩니다")}</span>`}`;
 }
 function vBatchAdd() {
   const W = ui.ba,
@@ -13589,7 +13619,7 @@ function baCommit() {
     toast(t("태어난 날과 이 방 두수를 넣어 주세요"));
     return false;
   }
-  const k = weekStart(born),
+  const k = batchKey(born),
     pk = W.b + "|" + W.pen,
     old = (state.penOf || {})[pk];
   state.penOf = state.penOf || {};
@@ -13600,7 +13630,7 @@ function baCommit() {
     const tot = baPenSum(kk),
       m = (state.mbatches || []).find(x => x.k === kk);
     state.mbatches = (state.mbatches || []).filter(x => x.k !== kk);
-    if (tot) state.mbatches.push({ ...(m || {}), k: kk, age: Math.floor(diff(kk, TODAY) / 7), n: tot, at: TODAY });
+    if (tot) state.mbatches.push({ ...(m || {}), k: kk, age: bAgeAt(kk, TODAY), n: tot, at: TODAY });
   };
   fix(k);
   if (old && old !== k) fix(old);
@@ -13878,13 +13908,13 @@ function batches() {
   recsOf("분만")
     .slice()
     .forEach(f => {
-      const k = weekStart(f.workDate);
+      const k = batchKey(f.workDate);
       (g[k] = g[k] || { k, f: [] }).f.push(f);
     });
   // n0·d0 = 실제 두수 장부의 시작(분만 주 실산 · 초기 등록 두수와 그 날) · live0 = 짐작 계산과 구분(headLedger, 40)
   const out = Object.values(g).map(b => {
     const live = b.f.reduce((s, f) => s + f.data.live, 0);
-    return { ...b, live, live0: live, n0: live, d0: b.k };
+    return { ...b, live, live0: live, n0: live, d0: b.f.map(f => weekStart(f.workDate)).sort()[0] };
   });
   (state.mbatches || []).forEach(m => {
     const live = Math.round(m.n / survF(m.age)),
@@ -16172,13 +16202,33 @@ const mateOn = w => {
   return P ? P.ai.date : wkOn("mate", addDays(w, CFG.weanMateLimit - 1));
 };
 const moveinOn = due => addDays(weekStart(due), -7 + wkD("movein")[0] - 1); // 분만 예정 전주
-const bvaxOn = (k, p) => wkOn(p.day <= 28 ? "vaxA" : "vaxB", addDays(k, p.day));
+// 격주 백신(대표 2026-12-31): 돈군을 미루고 당겨 두 주치 약 100두를 한 번에. 어린 쪽 주에 맞추고, 쉬는 주에 걸리면 일주일 뒤로(1·2차 간격 14일 그대로)
+const vaxBi = () => ({ ...FARM.vaxBi, ...((state.wk || {}).bi || {}) });
+const vaxWeek = d => !vaxBi().on || diff(weekStart(vaxBi().week), weekStart(d)) % 14 === 0; // 백신 놓는 주인지
+// 태어난 날 → 돈군 열쇠(월요일). 묶는 기간이면 앞 주는 뒤 주 돈군에 합침. 주기를 바꿔도 이미 태어난 돈군은 그대로(log)
+function batchKey(d) {
+  const k = weekStart(d),
+    r = (vaxBi().log || []).filter(x => x.from <= k).pop();
+  return r && r.on && diff(weekStart(r.week), k) % 14 ? addDays(k, 7) : k;
+}
+function bvaxOn(k, p) {
+  const d = wkOn(p.day <= 28 ? "vaxA" : "vaxB", addDays(k, p.day + (vaxWeek(k) ? 0 : 7)));
+  return vaxWeek(d) ? d : addDays(d, 7);
+}
 // 새끼 처치: 2~3일째 안에 처치 요일이 있으면 그날, 없으면 3일째(포세리스를 3일령 안에)
 function litOn(f, v) {
   const x = wkOn("lit", addDays(f, v.day - 1));
   return x <= addDays(f, v.day) ? x : addDays(f, v.day);
 }
-const lateOn = (due, v) => wkOn("vaxB", addDays(due, -v.wk * 7 - 3)); // 분만 전 모돈 백신: 정한 주에서 가장 가까운 백신 요일
+// 분만 전 모돈 백신: 매주면 정한 주에서 가장 가까운 백신 요일.
+// 격주면 분만 주에서 세고, 미뤘을 때 마지막(2주 전) 백신이 분만에 너무 붙는 모돈은 미루지 않고 일주일 당김
+function lateOn(due, v) {
+  if (!vaxBi().on) return wkOn("vaxB", addDays(due, -v.wk * 7 - 3));
+  const on = w => addDays(weekStart(due), -w * 7 + wkD("vaxB")[0] - 1),
+    d = on(v.wk);
+  if (vaxWeek(d)) return d;
+  return addDays(d, vaxWeek(on(Math.min(...FARM.vax.late.map(x => x.wk)))) ? 7 : -7);
+}
 // 분만 유도제: 정한 요일에 임신 113일이 지난 모돈만 · 대표에게만 보임(대표 2026-12-31)
 function induceTodos() {
   const it = [];
@@ -16334,6 +16384,7 @@ const WK_JOBS = [
     how: "씻어서 말린 자리와 통로를 소독합니다. 끝나면 소독 기록을 넣습니다."
   }
 ];
+const wkRun = (k, d) => !["vaxA", "vaxB"].includes(k) || vaxWeek(d); // 백신 쉬는 주에는 백신 일이 없음
 const wkOne = ["move", "movein", "wean", "induce"]; // 요일이 하나뿐인 일
 const wkWho = j => (j.boss ? t("대표") : j.both ? t("같이") : "");
 const wkJobs = () => WK_JOBS.filter(j => !j.boss || can("admin"));
@@ -16370,7 +16421,7 @@ function wkState(j) {
 function dayCard() {
   const wd = wkNo(TODAY),
     J = wkJobs()
-      .map(j => ({ j, s: wkState(j), on: wkD(j.k).includes(wd) }))
+      .map(j => ({ j, s: wkState(j), on: wkD(j.k).includes(wd) && wkRun(j.k, TODAY) }))
       .filter(x => x.on || x.s.left)
       .sort((a, b) => b.on - a.on),
     main = J.filter(x => x.on);
@@ -16399,14 +16450,27 @@ function dayCard() {
 function vWeek() {
   const wd = wkNo(TODAY);
   let h = `<div class="pagehd"><button class="back" type="button" data-a="tab" data-v="home">‹ ${t("홈")}</button><h2>${t("요일표")}</h2></div>`;
+  if (vaxBi().on)
+    h += `<div class="panel wk-day"><b>${t(vaxWeek(TODAY) ? "이번 주는 백신 놓는 주" : "이번 주는 백신 쉬는 주")}</b><div>${t("다음 백신 주")}: ${kDate(addDays(weekStart(TODAY), vaxWeek(TODAY) ? 14 : 7))}~</div></div>`;
   h += WK_NAMES.map((n, i) => {
-    const J = WK_JOBS.filter(j => wkD(j.k).includes(i + 1));
+    const J = WK_JOBS.filter(j => wkD(j.k).includes(i + 1) && wkRun(j.k, TODAY));
     return `<div class="panel wk-day ${i + 1 === wd ? "on" : ""}"><b>${t(n + "요일")}${i + 1 === wd ? ` · ${t("오늘")}` : ""}</b><div>${J.map(j => t(j.n) + (wkWho(j) ? `(${wkWho(j)})` : "")).join(" · ") || t("기본 관리만 하는 날")}</div>${wkOff(i + 1) ? `<div class="wk-off">🌙 ${wkOff(i + 1)}</div>` : ""}</div>`;
   }).join("");
   h += `<div class="note">${t("매일: 아침 점검 · 사료 확인 · 폐사 확인")}</div>`;
   if (can("admin") && !ROOKIE)
     h +=
-      `<div class="sec-t">${t("요일 바꾸기")}</div><div class="panel">` +
+      `<div class="sec-t">${t("백신 주기")}</div><div class="panel"><div class="chipwrap">${[
+        ["", "매주"],
+        ["0", "격주 · 이번 주부터"],
+        ["7", "격주 · 다음 주부터"]
+      ]
+        .map(
+          ([v, n]) =>
+            `<button type="button" class="chip wrap ${(vaxBi().on ? (vaxWeek(TODAY) ? "0" : "7") : "") === v ? "on" : ""}" data-a="wkBi" data-v="${v}">${t(n)}</button>`
+        )
+        .join(
+          ""
+        )}</div><div class="note">${t("두 주에 태어난 새끼를 한 돈군(약 100두)으로 묶어 같은 날 놓습니다. 모돈 백신은 분만에 너무 가까워지면 일주일 당깁니다.")}</div></div><div class="sec-t">${t("요일 바꾸기")}</div><div class="panel">` +
       WK_JOBS.filter(j => wkD(j.k).length)
         .map(
           j =>
@@ -16548,6 +16612,15 @@ Object.assign(A, {
       nx = wkOne.includes(v) ? [d] : cur.includes(d) ? cur.filter(x => x !== d) : [...cur, d].sort();
     if (!nx.length) return toast(t("요일을 하나는 골라야 합니다"));
     state.wk = { ...(state.wk || {}), [v]: nx };
+    save();
+    render();
+  },
+  wkBi: v => {
+    if (!can("admin")) return;
+    const from = addDays(weekStart(TODAY), 7),
+      bi = v === "" ? { on: false, week: vaxBi().week } : { on: true, week: addDays(weekStart(TODAY), +v) };
+    const log = [...(vaxBi().log || []).filter(x => x.from < from), { from, ...bi }];
+    state.wk = { ...(state.wk || {}), bi: { ...bi, log } };
     save();
     render();
   },
@@ -16908,9 +16981,9 @@ Object.assign(A, {
       toast("날짜와 두수를 입력하세요");
       return;
     }
-    const k = weekStart(d);
+    const k = batchKey(d);
     state.mbatches = (state.mbatches || []).filter(m => m.k !== k);
-    state.mbatches.push({ k, age: Math.floor(diff(k, TODAY) / 7), n, litters: l || 0, at: TODAY });
+    state.mbatches.push({ k, age: bAgeAt(k, TODAY), n, litters: l || 0, at: TODAY });
     save();
     render();
     toast(`${bName(k)} 등록`);
