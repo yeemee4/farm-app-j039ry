@@ -2030,3 +2030,7 @@ Object.assign(TR, {
     ]
 });
 Object.assign(TR, { "레규 중": ["Đang ăn Regu", "रेगु खाँदै", "កំពុងស៊ី Regu", "กำลังกิน Regu"] });
+Object.assign(TR, {
+  임신검정: ["Khám thai", "गर्भ जाँच", "ពិនិត្យផ្ទៃពោះ", "ตรวจท้อง"],
+  "레규 끝": ["Hết Regu", "रेगु सकिने", "ចប់ Regu", "จบ Regu"]
+});

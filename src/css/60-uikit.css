@@ -71,7 +71,7 @@ input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and
 .stile{display:grid;gap:4px;text-align:left;background:var(--surface);border:1.5px solid var(--line);border-radius:12px;padding:10px 11px;min-width:0}
 .stile .st-top{display:flex;justify-content:space-between;align-items:center;gap:6px}.stile b{font-family:var(--mono);font-size:17px;color:var(--accent)}
 .stile .stage{font-size:11.5px;padding:2px 7px;white-space:nowrap}
-.stile .st-sub{font-weight:800;font-size:16px}.stile .st-meta{font-size:12px;color:var(--muted)}.stile em{font-style:normal;color:var(--amber);font-weight:700}
+.stile .st-sub{font-weight:800;font-size:16px}.stile .st-sub.late{color:var(--red)}.stile .st-meta{font-size:12px;color:var(--muted)}.stile em{font-style:normal;color:var(--amber);font-weight:700}
 .stile.culled{opacity:.6}
 /* 퀘스트 · 준비물 */
 .quest{background:var(--surface);border:1.5px solid var(--line);border-radius:12px;padding:10px 14px;display:grid;gap:7px}
