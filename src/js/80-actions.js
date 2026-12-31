@@ -342,9 +342,9 @@ Object.assign(A, {
       toast("날짜와 두수를 입력하세요");
       return;
     }
-    const k = weekStart(d);
+    const k = batchKey(d);
     state.mbatches = (state.mbatches || []).filter(m => m.k !== k);
-    state.mbatches.push({ k, age: Math.floor(diff(k, TODAY) / 7), n, litters: l || 0, at: TODAY });
+    state.mbatches.push({ k, age: bAgeAt(k, TODAY), n, litters: l || 0, at: TODAY });
     save();
     render();
     toast(`${bName(k)} 등록`);

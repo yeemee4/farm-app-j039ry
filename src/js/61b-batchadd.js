@@ -19,9 +19,9 @@ function baPenSum(k) {
 function baInfo() {
   const W = ui.ba,
     born = baDate(W.d.born),
-    age = born ? Math.floor(diff(weekStart(born), TODAY) / 7) : null,
+    age = born ? bAgeAt(batchKey(born), TODAY) : null,
     plan = age != null ? stagePlan(age) : "";
-  return `${born ? `${kDate(born)} · ${age}${t("주령")} · ${esc(bName(weekStart(born)))} · ${t("계획")} ${esc(t(plan))}${plan !== W.b ? ` <b class="dv-warn">(${t("지금 방과 다름")})</b>` : ""}` : `<span class="sow-meta">${t("태어난 날을 넣으면 계산됩니다")}</span>`}`;
+  return `${born ? `${kDate(born)} · ${age}${t("주령")} · ${esc(bName(batchKey(born)))} · ${t("계획")} ${esc(t(plan))}${plan !== W.b ? ` <b class="dv-warn">(${t("지금 방과 다름")})</b>` : ""}` : `<span class="sow-meta">${t("태어난 날을 넣으면 계산됩니다")}</span>`}`;
 }
 function vBatchAdd() {
   const W = ui.ba,
@@ -71,7 +71,7 @@ function baCommit() {
     toast(t("태어난 날과 이 방 두수를 넣어 주세요"));
     return false;
   }
-  const k = weekStart(born),
+  const k = batchKey(born),
     pk = W.b + "|" + W.pen,
     old = (state.penOf || {})[pk];
   state.penOf = state.penOf || {};
@@ -82,7 +82,7 @@ function baCommit() {
     const tot = baPenSum(kk),
       m = (state.mbatches || []).find(x => x.k === kk);
     state.mbatches = (state.mbatches || []).filter(x => x.k !== kk);
-    if (tot) state.mbatches.push({ ...(m || {}), k: kk, age: Math.floor(diff(kk, TODAY) / 7), n: tot, at: TODAY });
+    if (tot) state.mbatches.push({ ...(m || {}), k: kk, age: bAgeAt(kk, TODAY), n: tot, at: TODAY });
   };
   fix(k);
   if (old && old !== k) fix(old);

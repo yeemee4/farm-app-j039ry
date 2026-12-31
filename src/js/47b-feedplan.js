@@ -91,7 +91,7 @@ function feedPlanDays0(H, S0) {
     if (a.open || a.pos0 !== 0) return;
     const F = addDays(a.at, 115);
     if (F >= S0 && diff(S0, F) <= H) {
-      const k = weekStart(F);
+      const k = batchKey(F);
       born[k] = (born[k] || 0) + lv;
     }
   });

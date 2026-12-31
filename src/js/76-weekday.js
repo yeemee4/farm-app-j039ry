@@ -16,13 +16,33 @@ const mateOn = w => {
   return P ? P.ai.date : wkOn("mate", addDays(w, CFG.weanMateLimit - 1));
 };
 const moveinOn = due => addDays(weekStart(due), -7 + wkD("movein")[0] - 1); // 분만 예정 전주
-const bvaxOn = (k, p) => wkOn(p.day <= 28 ? "vaxA" : "vaxB", addDays(k, p.day));
+// 격주 백신(대표 2026-12-31): 돈군을 미루고 당겨 두 주치 약 100두를 한 번에. 어린 쪽 주에 맞추고, 쉬는 주에 걸리면 일주일 뒤로(1·2차 간격 14일 그대로)
+const vaxBi = () => ({ ...FARM.vaxBi, ...((state.wk || {}).bi || {}) });
+const vaxWeek = d => !vaxBi().on || diff(weekStart(vaxBi().week), weekStart(d)) % 14 === 0; // 백신 놓는 주인지
+// 태어난 날 → 돈군 열쇠(월요일). 묶는 기간이면 앞 주는 뒤 주 돈군에 합침. 주기를 바꿔도 이미 태어난 돈군은 그대로(log)
+function batchKey(d) {
+  const k = weekStart(d),
+    r = (vaxBi().log || []).filter(x => x.from <= k).pop();
+  return r && r.on && diff(weekStart(r.week), k) % 14 ? addDays(k, 7) : k;
+}
+function bvaxOn(k, p) {
+  const d = wkOn(p.day <= 28 ? "vaxA" : "vaxB", addDays(k, p.day + (vaxWeek(k) ? 0 : 7)));
+  return vaxWeek(d) ? d : addDays(d, 7);
+}
 // 새끼 처치: 2~3일째 안에 처치 요일이 있으면 그날, 없으면 3일째(포세리스를 3일령 안에)
 function litOn(f, v) {
   const x = wkOn("lit", addDays(f, v.day - 1));
   return x <= addDays(f, v.day) ? x : addDays(f, v.day);
 }
-const lateOn = (due, v) => wkOn("vaxB", addDays(due, -v.wk * 7 - 3)); // 분만 전 모돈 백신: 정한 주에서 가장 가까운 백신 요일
+// 분만 전 모돈 백신: 매주면 정한 주에서 가장 가까운 백신 요일.
+// 격주면 분만 주에서 세고, 미뤘을 때 마지막(2주 전) 백신이 분만에 너무 붙는 모돈은 미루지 않고 일주일 당김
+function lateOn(due, v) {
+  if (!vaxBi().on) return wkOn("vaxB", addDays(due, -v.wk * 7 - 3));
+  const on = w => addDays(weekStart(due), -w * 7 + wkD("vaxB")[0] - 1),
+    d = on(v.wk);
+  if (vaxWeek(d)) return d;
+  return addDays(d, vaxWeek(on(Math.min(...FARM.vax.late.map(x => x.wk)))) ? 7 : -7);
+}
 // 분만 유도제: 정한 요일에 임신 113일이 지난 모돈만 · 대표에게만 보임(대표 2026-12-31)
 function induceTodos() {
   const it = [];
@@ -178,6 +198,7 @@ const WK_JOBS = [
     how: "씻어서 말린 자리와 통로를 소독합니다. 끝나면 소독 기록을 넣습니다."
   }
 ];
+const wkRun = (k, d) => !["vaxA", "vaxB"].includes(k) || vaxWeek(d); // 백신 쉬는 주에는 백신 일이 없음
 const wkOne = ["move", "movein", "wean", "induce"]; // 요일이 하나뿐인 일
 const wkWho = j => (j.boss ? t("대표") : j.both ? t("같이") : "");
 const wkJobs = () => WK_JOBS.filter(j => !j.boss || can("admin"));
@@ -214,7 +235,7 @@ function wkState(j) {
 function dayCard() {
   const wd = wkNo(TODAY),
     J = wkJobs()
-      .map(j => ({ j, s: wkState(j), on: wkD(j.k).includes(wd) }))
+      .map(j => ({ j, s: wkState(j), on: wkD(j.k).includes(wd) && wkRun(j.k, TODAY) }))
       .filter(x => x.on || x.s.left)
       .sort((a, b) => b.on - a.on),
     main = J.filter(x => x.on);
@@ -243,14 +264,27 @@ function dayCard() {
 function vWeek() {
   const wd = wkNo(TODAY);
   let h = `<div class="pagehd"><button class="back" type="button" data-a="tab" data-v="home">‹ ${t("홈")}</button><h2>${t("요일표")}</h2></div>`;
+  if (vaxBi().on)
+    h += `<div class="panel wk-day"><b>${t(vaxWeek(TODAY) ? "이번 주는 백신 놓는 주" : "이번 주는 백신 쉬는 주")}</b><div>${t("다음 백신 주")}: ${kDate(addDays(weekStart(TODAY), vaxWeek(TODAY) ? 14 : 7))}~</div></div>`;
   h += WK_NAMES.map((n, i) => {
-    const J = WK_JOBS.filter(j => wkD(j.k).includes(i + 1));
+    const J = WK_JOBS.filter(j => wkD(j.k).includes(i + 1) && wkRun(j.k, TODAY));
     return `<div class="panel wk-day ${i + 1 === wd ? "on" : ""}"><b>${t(n + "요일")}${i + 1 === wd ? ` · ${t("오늘")}` : ""}</b><div>${J.map(j => t(j.n) + (wkWho(j) ? `(${wkWho(j)})` : "")).join(" · ") || t("기본 관리만 하는 날")}</div>${wkOff(i + 1) ? `<div class="wk-off">🌙 ${wkOff(i + 1)}</div>` : ""}</div>`;
   }).join("");
   h += `<div class="note">${t("매일: 아침 점검 · 사료 확인 · 폐사 확인")}</div>`;
   if (can("admin") && !ROOKIE)
     h +=
-      `<div class="sec-t">${t("요일 바꾸기")}</div><div class="panel">` +
+      `<div class="sec-t">${t("백신 주기")}</div><div class="panel"><div class="chipwrap">${[
+        ["", "매주"],
+        ["0", "격주 · 이번 주부터"],
+        ["7", "격주 · 다음 주부터"]
+      ]
+        .map(
+          ([v, n]) =>
+            `<button type="button" class="chip wrap ${(vaxBi().on ? (vaxWeek(TODAY) ? "0" : "7") : "") === v ? "on" : ""}" data-a="wkBi" data-v="${v}">${t(n)}</button>`
+        )
+        .join(
+          ""
+        )}</div><div class="note">${t("두 주에 태어난 새끼를 한 돈군(약 100두)으로 묶어 같은 날 놓습니다. 모돈 백신은 분만에 너무 가까워지면 일주일 당깁니다.")}</div></div><div class="sec-t">${t("요일 바꾸기")}</div><div class="panel">` +
       WK_JOBS.filter(j => wkD(j.k).length)
         .map(
           j =>
@@ -392,6 +426,15 @@ Object.assign(A, {
       nx = wkOne.includes(v) ? [d] : cur.includes(d) ? cur.filter(x => x !== d) : [...cur, d].sort();
     if (!nx.length) return toast(t("요일을 하나는 골라야 합니다"));
     state.wk = { ...(state.wk || {}), [v]: nx };
+    save();
+    render();
+  },
+  wkBi: v => {
+    if (!can("admin")) return;
+    const from = addDays(weekStart(TODAY), 7),
+      bi = v === "" ? { on: false, week: vaxBi().week } : { on: true, week: addDays(weekStart(TODAY), +v) };
+    const log = [...(vaxBi().log || []).filter(x => x.from < from), { from, ...bi }];
+    state.wk = { ...(state.wk || {}), bi: { ...bi, log } };
     save();
     render();
   },

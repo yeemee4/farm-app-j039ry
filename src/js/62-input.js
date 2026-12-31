@@ -160,13 +160,13 @@ function batches() {
   recsOf("분만")
     .slice()
     .forEach(f => {
-      const k = weekStart(f.workDate);
+      const k = batchKey(f.workDate);
       (g[k] = g[k] || { k, f: [] }).f.push(f);
     });
   // n0·d0 = 실제 두수 장부의 시작(분만 주 실산 · 초기 등록 두수와 그 날) · live0 = 짐작 계산과 구분(headLedger, 40)
   const out = Object.values(g).map(b => {
     const live = b.f.reduce((s, f) => s + f.data.live, 0);
-    return { ...b, live, live0: live, n0: live, d0: b.k };
+    return { ...b, live, live0: live, n0: live, d0: b.f.map(f => weekStart(f.workDate)).sort()[0] };
   });
   (state.mbatches || []).forEach(m => {
     const live = Math.round(m.n / survF(m.age)),

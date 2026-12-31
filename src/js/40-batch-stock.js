@@ -23,7 +23,8 @@ function bAgo(k) {
   return n <= 0 ? t("이번 주") : n + (LANG === "ko" ? "" : " ") + t("주 전");
 }
 const shipAge = () => state.cfg.stage.reduce((s, x) => s + x[1], 0);
-const bAge = b => Math.floor(diff(b.k, REF) / 7);
+const bAgeAt = (k, d) => Math.max(diff(k, d) < -7 ? -1 : 0, Math.floor(diff(k, d) / 7)); // 두 주를 묶은 돈군은 첫 주에 열쇠보다 일주일 먼저 시작 → 0주령
+const bAge = b => bAgeAt(b.k, REF);
 function stagePlan(ageW) {
   let a = 0;
   for (const [n, w] of state.cfg.stage) {
@@ -58,7 +59,7 @@ function headLedger() {
       ev[b.k] = [];
     });
     const inBarn = (barn, D) =>
-      B.filter(b => b.d0 <= D && diff(b.k, D) >= 0 && stagePlan(Math.floor(diff(b.k, D) / 7)) === barn).sort((a, b) =>
+      B.filter(b => b.d0 <= D && diff(b.k, D) >= -7 && stagePlan(bAgeAt(b.k, D)) === barn).sort((a, b) =>
         b.k.localeCompare(a.k)
       );
     const E = [
