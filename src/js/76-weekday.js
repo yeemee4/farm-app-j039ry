@@ -96,6 +96,7 @@ const WK_JOBS = [
     k: "vaxA",
     n: "젖먹이 백신",
     say: "젖먹이 백신 놓는 날",
+    both: 1, // 대표와 직원이 같이
     kinds: ["bvax"],
     pick: it => it.v.p.day <= 21,
     how: "할 일에 나온 백신 이름과 두수를 확인하고 놓습니다. 한 돈방이 끝나면 주사침을 바꿉니다."
@@ -112,6 +113,7 @@ const WK_JOBS = [
     k: "movein",
     n: "분만사 입식",
     say: "분만사 입식하는 날",
+    both: 1,
     kinds: ["movein"],
     how: "다음 주에 분만할 모돈을 깨끗이 씻고 말린 분만틀로 옮깁니다. 물이 나오는지 확인합니다."
   },
@@ -169,6 +171,7 @@ const WK_JOBS = [
   }
 ];
 const wkOne = ["move", "movein", "wean", "induce"]; // 요일이 하나뿐인 일
+const wkWho = j => (j.boss ? t("대표") : j.both ? t("같이") : "");
 const wkJobs = () => WK_JOBS.filter(j => !j.boss || can("admin"));
 const wkKey = k => `wk|${TODAY}|${k}`;
 // 오늘 그 일의 상태: 남은 할 일 묶음 · 남은 개수 · 했는지
@@ -217,7 +220,7 @@ function dayCard() {
         : s.manual
           ? `<button class="act ${s.lg ? "" : "pri"}" type="button" data-a="wkDone" data-v="${j.k}">${s.lg ? t("취소") : t("했어요")}</button>`
           : "";
-    return `<div class="wk-row ${s.done ? "done" : ""}"><b class="wk-n">${i + 1}</b><div class="wk-t"><b>${t(j.n)}${j.boss ? ` <i class="wk-b">${t("대표")}</i>` : ""}</b><small>${st}</small>${s.who.length ? `<small class="wk-who">${esc(s.who.slice(0, 5).join(", "))}${s.who.length > 5 ? " …" : ""}</small>` : ""}</div><button class="act" type="button" data-a="wkHow" data-v="${j.k}" aria-expanded="${op}">${t("방법")}</button>${go}</div>${op ? `<div class="wk-how">${t(j.how)}</div>` : ""}`;
+    return `<div class="wk-row ${s.done ? "done" : ""}"><b class="wk-n">${i + 1}</b><div class="wk-t"><b>${t(j.n)}${wkWho(j) ? ` <i class="wk-b">${wkWho(j)}</i>` : ""}</b><small>${st}</small>${s.who.length ? `<small class="wk-who">${esc(s.who.slice(0, 5).join(", "))}${s.who.length > 5 ? " …" : ""}</small>` : ""}</div><button class="act" type="button" data-a="wkHow" data-v="${j.k}" aria-expanded="${op}">${t("방법")}</button>${go}</div>${op ? `<div class="wk-how">${t(j.how)}</div>` : ""}`;
   }).join("");
   return h + `<div class="note">${t("매일: 아침 점검 · 사료 확인 · 폐사 확인")}</div></div>`;
 }
@@ -226,7 +229,7 @@ function vWeek() {
   let h = `<div class="pagehd"><button class="back" type="button" data-a="tab" data-v="home">‹ ${t("홈")}</button><h2>${t("요일표")}</h2></div>`;
   h += WK_NAMES.map((n, i) => {
     const J = WK_JOBS.filter(j => wkD(j.k).includes(i + 1));
-    return `<div class="panel wk-day ${i + 1 === wd ? "on" : ""}"><b>${t(n + "요일")}${i + 1 === wd ? ` · ${t("오늘")}` : ""}</b><div>${J.map(j => t(j.n) + (j.boss ? `(${t("대표")})` : "")).join(" · ") || t("기본 관리만 하는 날")}</div></div>`;
+    return `<div class="panel wk-day ${i + 1 === wd ? "on" : ""}"><b>${t(n + "요일")}${i + 1 === wd ? ` · ${t("오늘")}` : ""}</b><div>${J.map(j => t(j.n) + (wkWho(j) ? `(${wkWho(j)})` : "")).join(" · ") || t("기본 관리만 하는 날")}</div></div>`;
   }).join("");
   h += `<div class="note">${t("매일: 아침 점검 · 사료 확인 · 폐사 확인")}</div>`;
   if (can("admin") && !ROOKIE)
