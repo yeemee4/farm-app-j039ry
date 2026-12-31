@@ -116,11 +116,20 @@ function stalls() {
 
 /* ================= 할 일 ================= */
 const tdKey = (k, target) =>
-  k === "task" || k === "lit" || k === "annual" || k === "feedchg" || k === "handover" || k === "bcsdue"
+  k === "task" ||
+  k === "move" ||
+  k === "horm" ||
+  k === "lit" ||
+  k === "annual" ||
+  k === "feedchg" ||
+  k === "handover" ||
+  k === "bcsdue"
     ? `${k}|${target}`
     : `${TODAY}|${k}|${target}`;
 const tdLog = key => (state.todoLog || {})[key];
 function itemTarget(it) {
+  if (it.hz) return it.hz.key;
+  if (it.mv) return it.mv.key;
   return it.rgm
     ? "rgm|" + it.rgm
     : it.rg
@@ -162,6 +171,8 @@ function itemTarget(it) {
                                         : it.r.id;
 }
 function tdName(it) {
+  if (it.hz) return it.hz.name;
+  if (it.mv) return `${bName(it.mv.b.k)} → ${it.mv.to}`;
   return it.rgm
     ? t("정시 교배")
     : it.rg
@@ -209,8 +220,13 @@ function buildTodos0() {
   const g = { mate: [], remate: [], ret: [], preg: [], movein: [], farrow: [], wean: [], withdraw: [], cull: [] };
   activeSows().forEach(s => {
     const i = statusOf(s);
-    if (i.stage === "이유" && i.d >= CFG.weanMateLimit - 1 && i.d < state.cfgSt.weanNoMate)
-      g.mate.push({ s, i, label: `${t("이유")} D+${i.d}`, sev: i.d > CFG.weanMateLimit ? "bad" : "warn" });
+    if (i.stage === "이유" && REF >= mateOn(i.since) && i.d < state.cfgSt.weanNoMate)
+      g.mate.push({
+        s,
+        i,
+        label: `${t("이유")} D+${i.d}${taiWean(i.since) ? ` · ${taiWean(i.since).ai.time} ${t("한 번")}` : ""}`,
+        sev: REF > addDays(mateOn(i.since), 1) ? "bad" : "warn"
+      });
     if (i.key === "후보" && i.d >= 7 && i.d < state.cfgSt.giltNoMate)
       g.mate.push({ s, i, label: `${t("후보돈")} · ${t("도입")} ${i.d}${t("일째")}`, sev: "ok" });
     if (i.stage === "재교배") g.remate.push({ s, i, label: `${t(i.lastResult)} ${kDate(i.since)}`, sev: "warn" });
@@ -226,7 +242,7 @@ function buildTodos0() {
     }
     if (i.stage === "임신") {
       const due = addDays(i.mate, CFG.gest);
-      if (i.d >= CFG.gest - CFG.farrowIn && s.loc !== "분만사")
+      if (REF >= moveinOn(due) && s.loc !== "분만사")
         g.movein.push({ s, i, label: `${t("분만 예정")} ${kDate(due)}`, sev: i.d >= CFG.gest - 3 ? "bad" : "warn" });
       if (i.d >= CFG.gest - 2 && i.d < state.cfgSt.gestOver)
         g.farrow.push({
@@ -241,8 +257,8 @@ function buildTodos0() {
           sev: i.d > CFG.gest + 1 ? "bad" : "warn"
         });
     }
-    if (i.stage === "포유" && !weanSkip(s) && i.d >= CFG.weanDay && i.d < state.cfgSt.farrowNoWean)
-      g.wean.push({ s, i, label: `${t("포유")} ${i.d}${t("일")}`, sev: i.d > CFG.weanDay + 3 ? "bad" : "ok" });
+    if (i.stage === "포유" && !weanSkip(s) && REF >= weanOn(i.farrow) && i.d < state.cfgSt.farrowNoWean)
+      g.wean.push({ s, i, label: `${t("포유")} ${i.d}${t("일")}`, sev: REF > weanOn(i.farrow) ? "bad" : "ok" });
     if (s.cullPlan && s.cullPlan.date <= addDays(REF, 7))
       g.cull.push({
         s,

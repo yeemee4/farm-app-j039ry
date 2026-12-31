@@ -4,7 +4,7 @@
    홈: 나에게 맡긴 일 → 입력 6종 → 모돈 번호 찾기(보기만) → 오늘 내가 한 일 → 인계 메모 → 다른 할 일 */
 const ROOKIE_KEY = KEY + "-rookie",
   ROOKIE_NAV = ["home", "todo", "sows"],
-  ROOKIE_TABS = ["home", "todo", "sows", "sow", "barnmap", "input", "morning", "feedchk"],
+  ROOKIE_TABS = ["home", "todo", "sows", "sow", "barnmap", "input", "morning", "feedchk", "week"],
   ROOKIE_BLOCK = ["bmMove", "stallPut", "gfOv", "gfOvClr", "bcsSave", "bcsList", "sowAdd", "loc", "peOpen", "scEdit"], // 배치도·모돈 현황판은 보기만
   ROOKIE_Q = ["폐사", "이동", "사료", "특이사항", "소독", "분뇨"],
   ROOKIE_NO = "신입 직원용 화면에서는 쓸 수 없어요";
@@ -34,7 +34,7 @@ function vRookieHome() {
       .filter(r => r.workDate === TODAY && r.user === state.user)
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   let h = `<div class="banner info"><b>🔰</b><span>${t("신입 직원용 화면")}</span><button type="button" class="act" data-a="rookieOff">${t("끄기")}</button><button type="button" class="act" data-a="logout">${t("로그아웃")}</button></div>`;
-  h += questGauge(buildTodos()) + amHomeCard();
+  h += dayCard() + questGauge(buildTodos()) + amHomeCard();
   h += `<div class="sec-t">${t("나에게 맡긴 일")}</div>`;
   h += mine.length ? mine.map(todoBtn).join("") : `<div class="empty">${t("오늘 나에게 맡긴 일이 없습니다.")}</div>`;
   h += `<div class="sec-t">${t("오늘 입력")}</div><div class="qgrid">${ROOKIE_Q.filter(

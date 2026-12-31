@@ -141,7 +141,7 @@ function stallLook(s, b) {
   if (c === "lact") {
     const d = diff(st.farrow, TODAY);
     ph = `${t("포유")} ${d}${t("일")}`;
-    nx = `${t("이유")} ${D(CFG.weanDay - d)}`;
+    nx = `${t("이유")} ${D(diff(TODAY, weanOn(st.farrow)))}`;
   } else if (c === "due") {
     const gd = diff(st.mate, TODAY);
     ph = `${t("분만")} ${D(115 - gd)}`;

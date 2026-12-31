@@ -345,3 +345,15 @@ body.sa-padon{padding-bottom:250px}
 
 /* 저장 실패 경고 토스트 (30 toast) */
 .toast.bad{background:var(--red);color:#fff}
+
+/* 요일표 (76) */
+.wk-say{font-size:20px;font-weight:800;line-height:1.35;margin-bottom:6px;word-break:keep-all}
+.wk-row{display:flex;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--line)}
+.wk-row .act{flex:none;min-height:44px}
+.wk-n{flex:none;width:26px;height:26px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-size:14px}
+.wk-t{flex:1;min-width:0;word-break:keep-all}.wk-t b{display:block;font-size:16px}.wk-t small{color:var(--muted);font-size:13px}
+.wk-row.done .wk-t b{color:var(--muted)}.wk-t small .wk-ok{color:var(--accent);font-weight:700}
+.wk-b{font-style:normal;font-size:12px;color:var(--accent)}
+.wk-how{background:var(--bg);border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:15px;line-height:1.5;word-break:keep-all}
+.wk-day.on{outline:2px solid var(--accent)}.wk-day>div{margin-top:4px;word-break:keep-all}
+.wk-t small{display:block}.wk-t small.wk-who{color:var(--ink);font-size:14px;font-weight:700}

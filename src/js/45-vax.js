@@ -29,8 +29,9 @@ function vaxTodos() {
     // 복별 처치 (포유 중)
     if (i.stage === "포유")
       FARM.vax.litter.forEach(v => {
-        const d = diff(i.farrow, REF);
-        if (d < v.day) return;
+        const d = diff(i.farrow, REF),
+          on = litOn(i.farrow, v);
+        if (REF < on) return;
         const key = `${s.id}|${i.farrow}|${v.day}`,
           lg = tdLog(tdKey("lit", key));
         if (lg && localDateOf(lg.at) !== TODAY) return;
@@ -40,15 +41,15 @@ function vaxTodos() {
           lit: key,
           name: v.name,
           label: `${v.name} · ${t("분만")} ${kDate(i.farrow)} (${d}${t("일령")})`,
-          sev: d > v.day + 1 ? "bad" : "warn"
+          sev: REF > addDays(on, 1) ? "bad" : "warn"
         });
       });
     // 임신 말기 (분만 예정일 기준)
     if (i.stage === "임신" || (i.stage === "교배" && i.d >= FARM.pregDays[0])) {
       const due = addDays(i.mate, CFG.gest);
       FARM.vax.late.forEach(v => {
-        const on = addDays(due, -v.wk * 7);
-        if (REF < addDays(on, -2) || sowVaxDone(s.id, v.name, i.mate)) return;
+        const on = lateOn(due, v);
+        if (REF < on || sowVaxDone(s.id, v.name, i.mate)) return;
         svax.push({
           s,
           i,
@@ -91,7 +92,7 @@ function vaxTodos() {
     )
   );
   return [
-    { k: "lit", t: "복별 처치 (1일·3일)", items: lit, act: null },
+    { k: "lit", t: "복별 처치 (3일째)", items: lit, act: null },
     { k: "svax", t: "모돈·후보돈 백신", items: svax, act: "백신" },
     { k: "annual", t: "연간 일괄 백신", items: ann, act: null }
   ];

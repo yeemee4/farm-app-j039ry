@@ -128,7 +128,7 @@ function bHeads(b, ageW) {
   return Math.max(0, Math.round(ageW > cur ? (n * survF(ageW)) / survF(cur) : n));
 }
 function bVax(b, p) {
-  const due = addDays(b.k, p.day),
+  const due = bvaxOn(b.k, p),
     need = bHeads(b, Math.floor(p.day / 7)),
     recs = recsOf("돈군백신").filter(r => r.data.batch === b.k && r.data.vax === p.name),
     done = recs.reduce((s, r) => s + r.data.n, 0);
@@ -288,6 +288,9 @@ function extraTodos() {
     ...hoTodos(),
     ...binEmptyTodos(),
     ...reguTodos(),
-    ...reguMateTodos()
+    ...reguMateTodos(),
+    ...moveTodos(),
+    ...induceTodos(),
+    ...hormTodos()
   ];
 }

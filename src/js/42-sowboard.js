@@ -50,8 +50,8 @@ function vSowApp() {
   if (!culled) {
     if (i.stage === "교배") sch.push(["재발 확인", addDays(i.mate, 21)], ["임신진단", addDays(i.mate, 28)]);
     if (i.stage === "교배" || i.stage === "임신")
-      sch.push(["분만사 입식", addDays(i.mate, CFG.gest - CFG.farrowIn)], ["분만 예정", addDays(i.mate, CFG.gest)]);
-    if (i.stage === "포유") sch.push(["이유 예정", addDays(i.farrow, CFG.weanDay)]);
+      sch.push(["분만사 입식", moveinOn(addDays(i.mate, CFG.gest))], ["분만 예정", addDays(i.mate, CFG.gest)]);
+    if (i.stage === "포유") sch.push(["이유 예정", weanOn(i.farrow)]);
     if (i.stage === "이유") sch.push(["교배 마감", addDays(i.since, CFG.weanMateLimit)]);
     if (i.stage === "재교배") sch.push(["다음 발정 예상", addDays(i.since, 21)]);
   }

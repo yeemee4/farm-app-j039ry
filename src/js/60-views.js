@@ -73,6 +73,7 @@ function drawView() {
     morning: vMorning,
     count: vCount,
     cal: vCal,
+    week: vWeek,
     feedset: vFeedSet,
     feedchk: vFeedCheck,
     gfeed: vGestFeed,
@@ -120,7 +121,7 @@ function vHome() {
   h += closeBanner();
   if (false)
     h += `<button class="banner" type="button" data-a="goClose" data-v="${addDays(TODAY, -1)}"><b>${t("어제 미입력")} ${yMiss}</b><span>${t("눌러서 입력하거나 ‘없음’으로 마감하세요")} ›</span></button>`;
-  h += wxHome() + questGauge(buildTodos());
+  h += dayCard() + wxHome() + questGauge(buildTodos());
   const c = statusCounts();
   h += `<div class="homegrid"><div>`;
   h +=
@@ -167,6 +168,8 @@ function vHome() {
 }
 function itemShort(it) {
   if (it.rgm || it.rg) return it.label.split(" · ")[0];
+  if (it.hz) return it.hz.name;
+  if (it.mv) return `${bName(it.mv.b.k).replace(" 돈군", "")} → ${t(it.mv.to)}`;
   const x = it.emp
     ? t(it.emp.name.replace(" 빈", ""))
     : it.fdv
@@ -262,6 +265,10 @@ function openTodo(k) {
         return `<div class="sow ${log ? "done" : ""}"><div class="sow-top"><b>${bName(it.b.k)} · ${it.v.p.name}</b><span class="dd" style="color:${it.sev === "bad" ? "var(--red)" : "var(--amber)"}">${VST[it.v.st][1]}</span></div><div class="sow-meta">${bAge(it.b)}w · ${t(stagePlan(bAge(it.b)))} · ${it.v.done}/${it.v.need}${t("두")}</div><div class="prog-bar"><i style="width:${Math.min(100, (it.v.done / it.v.need) * 100)}%"></i></div><div class="acts"><button class="act pri" type="button" data-a="input" data-v="돈군백신" data-batch="${it.b.k}" data-vax="${it.v.p.name}">${t("접종 기록")}</button></div>${ck}</div>`;
       if (it.item)
         return `<div class="sow ${log ? "done" : ""}"><div class="sow-top"><b>${esc(it.item.name)}</b><span class="dstate ds-wait">${t("재고 부족")}</span></div><div class="sow-meta">${t(it.item.cat)} · ${it.label}</div><div class="acts"><button class="act pri" type="button" data-a="input" data-v="재고" data-item="${it.item.id}">${t("입고 기록")}</button></div>${ck}</div>`;
+      if (it.hz)
+        return `<div class="sow ${log ? "done" : ""}"><div class="sow-top"><b>💉 ${esc(it.hz.name)}</b><span class="dd">${it.hz.sows.length}${t("두")}</span></div><div class="sow-meta">${esc(it.label)}</div><div class="sow-meta">${it.hz.sows.map(esc).join(", ")}</div>${ck}</div>`;
+      if (it.mv)
+        return `<div class="sow ${log ? "done" : ""}"><div class="sow-top"><b>${bName(it.mv.b.k)} · ${t(it.mv.from)} → ${t(it.mv.to)}</b></div><div class="sow-meta">${esc(it.label)}</div><div class="acts"><button class="act pri" type="button" data-a="mvIn" data-v="${esc(it.mv.key)}">${t("이동 기록")}</button></div>${ck}</div>`;
       if (it.rgm)
         return `<div class="sow"><div class="sow-top"><b>${t("정시 교배")}</b></div><div class="sow-meta">${esc(it.label)}</div><div class="acts"><button class="act pri" type="button" data-a="rgmOpen" data-v="${esc(it.rgm)}">${t("교배 기록")}</button></div></div>`;
       if (it.rg)

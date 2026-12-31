@@ -81,30 +81,47 @@ function calEvents() {
     if (i.stage === "임신" || i.stage === "교배") {
       const due = addDays(i.mate, CFG.gest);
       if (due >= w0 && due <= end) add(due, "분만", s.id);
+      const iu = wkOn("induce", addDays(i.mate, FARM.induceDay));
+      if (can("admin") && iu <= addDays(due, 1) && iu >= w0 && iu <= end) add(iu, "분만 유도제", s.id);
+      const mi = moveinOn(due);
+      if (mi >= w0 && mi <= end && s.loc !== "분만사") add(mi, "분만사 입식", s.id);
       const rc = addDays(i.mate, FARM.pregDays[0]);
       if (i.stage === "교배" && rc >= w0 && rc <= end) add(rc, "임신확인", s.id);
       FARM.vax.late.forEach(v => {
-        const d = addDays(due, -v.wk * 7);
+        const d = lateOn(due, v);
         if (d >= w0 && d <= end && !sowVaxDone(s.id, v.name, i.mate))
           add(d, "백신", s.id + " " + v.name.split(" (")[0]);
       });
     }
     if (i.stage === "포유") {
-      const d = addDays(i.farrow, CFG.weanDay);
+      const d = weanOn(i.farrow);
       if (d >= w0 && d <= end) add(d, "이유", s.id);
+      FARM.vax.litter.forEach(v => {
+        const l = litOn(i.farrow, v);
+        if (l >= w0 && l <= end && !tdLog(tdKey("lit", `${s.id}|${i.farrow}|${v.day}`))) add(l, "새끼 처치", s.id);
+      });
     }
     if (i.stage === "이유") {
-      const d = addDays(i.since, 4);
+      const d = mateOn(i.since);
       if (d >= w0 && d <= end) add(d, "교배", s.id);
     }
   });
   liveBatches().forEach(b =>
     state.cfg.prog.forEach(p => {
-      const d = addDays(b.k, p.day),
+      const d = bvaxOn(b.k, p),
         v = bVax(b, p);
       if (d >= w0 && d <= end && v.st !== "done") add(d, "돈군백신", bName(b.k).replace(" 돈군", "") + " " + p.name);
     })
   );
+  liveBatches().forEach(b =>
+    moveSteps(b.k).forEach(m => {
+      if (m.on >= w0 && m.on <= end) add(m.on, "돈군 옮기기", `${bName(b.k).replace(" 돈군", "")} → ${m.to}`);
+    })
+  );
+  hormPlan().forEach(h => {
+    if (h.on >= w0 && h.on <= end)
+      add(h.on, "호르몬 주사", `${h.name}${h.time ? " " + h.time : ""} ${h.sows.length}두`);
+  });
   [y => y].forEach(() =>
     FARM.vax.annual.forEach(v =>
       v.when.forEach(([m, w, r]) => {

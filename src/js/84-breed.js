@@ -9,7 +9,7 @@ const BR_STAGES = [
   ["분만임박", "분만 임박"],
   ["포유", "포유"]
 ];
-const BR_TODO = ["regumate", "regu", "mate2", "mate", "remate", "ret", "movein", "farrow", "wean", "order"];
+const BR_TODO = ["regumate", "regu", "horm", "mate2", "mate", "remate", "ret", "movein", "farrow", "wean", "order"];
 const BR_EV = ["교배", "임신확인", "분만", "이유"];
 // 최근 90일 성적: 첫 교배(같은 발정 3일 안은 하나) → 결과(임신·재발·공태·유산) · 재귀일수 · 정액별
 function breedStats(days = 90) {
@@ -182,6 +182,7 @@ function addMin(hm, m) {
     x = h * 60 + mm + m;
   return `${String(Math.floor(x / 60) % 24).padStart(2, "0")}:${String(x % 60).padStart(2, "0")}`;
 }
+const sd = x => +x.slice(5, 7) + "/" + +x.slice(8); // 1/4
 function vRegu() {
   const B = reguBatches(),
     C = reguCfg();
@@ -232,7 +233,9 @@ function vRegu() {
       })
       .join("")}</div>`;
   if (can("admin"))
-    h += `<div class="setrow"><span>${t("정시 교배 시각")} (${t("4·5일째")})</span><span class="row2" style="gap:6px;flex:none"><input type="time" value="${MT.mateAm}" data-rgset="mateAm"><input type="time" value="${MT.matePm}" data-rgset="matePm"></span></div>`;
+    h +=
+      `<div class="setrow"><span>${t("정시 교배 시각")} (${t("4·5일째")})</span><span class="row2" style="gap:6px;flex:none"><input type="time" value="${MT.mateAm}" data-rgset="mateAm"><input type="time" value="${MT.matePm}" data-rgset="matePm"></span></div>` +
+      vTaiSet();
   return h;
 }
 Object.assign(A, {
@@ -341,8 +344,10 @@ function diff0(a, b) {
 function reguMating(d) {
   const C = { mateAm: "08:00", matePm: "17:00", mateDay: 4, ...(state.regu || {}) },
     end = addDays(d.start, d.days - 1),
+    T = taiRegu(d), // 배란 유도 주사를 쓰면 정해진 시각에 한 번만
     d1 = addDays(end, C.mateDay),
     d2 = addDays(d1, 1);
+  if (T) return [{ n: 1, date: T.ai.date, time: T.ai.time }];
   return [
     [d1, C.mateAm],
     [d1, C.matePm],
@@ -428,7 +433,7 @@ function reguMateTodos() {
   try {
     it = reguMateDue().map(({ g, m }) => ({
       rgm: g.id + "|" + m.n,
-      label: `${t("동기화 그룹 교배")} (${t("레규")}) ${m.n}/4${t("회")} · ${g.data.sows.length}${t("두")} · ${m.time}`,
+      label: `${t("동기화 그룹 교배")} (${t("레규")}) ${m.n}/${reguMating(g.data).length}${t("회")} · ${g.data.sows.length}${t("두")} · ${m.time}`,
       sev: nowHM() >= m.time ? "bad" : "warn"
     }));
   } catch (e) {}
@@ -439,7 +444,7 @@ function reguMateSows() {
   const s = new Set();
   reguGroups().forEach(g => {
     const M = reguMating(g.data);
-    if (TODAY >= addDays(M[0].date, -3) && TODAY <= M[3].date) g.data.sows.forEach(x => s.add(x));
+    if (TODAY >= addDays(M[0].date, -3) && TODAY <= M[M.length - 1].date) g.data.sows.forEach(x => s.add(x));
   });
   return s;
 }
@@ -461,7 +466,7 @@ function reguMateSheet(id) {
   const S = ui.rgm.skip,
     M = reguMating(g.data)[+n - 1];
   $("#sheetRoot").innerHTML =
-    `<div class="scrim" data-a="scrim"><div class="sheet" role="dialog" aria-modal="true"><div class="sh-hd"><h2>${t("정시 교배")} (${t("레규")}) ${n}/4${t("회")} · ${M.time}</h2><button class="x" type="button" data-a="closeSheet">${t("닫기")}</button></div><div class="sh-bd">
+    `<div class="scrim" data-a="scrim"><div class="sheet" role="dialog" aria-modal="true"><div class="sh-hd"><h2>${t("정시 교배")} (${t("레규")}) ${n}/${reguMating(g.data).length}${t("회")} · ${M.time}</h2><button class="x" type="button" data-a="closeSheet">${t("닫기")}</button></div><div class="sh-bd">
     <div class="note">${t("이번에 교배하지 않은 모돈만 눌러서 빼세요.")}</div><div class="chipwrap">${g.data.sows.map(s => `<button type="button" class="chip wrap ${S.includes(s) ? "" : "on"}" data-a="rgmSkip" data-v="${s}">${s}</button>`).join("")}</div>
     <div class="acts"><button class="act pri" type="button" data-a="rgmSave">${g.data.sows.length - S.length}${t("두")} ${t("교배 기록")}</button></div></div></div></div>`;
 }
@@ -486,7 +491,7 @@ Object.assign(A, {
     closeSheet();
     save();
     render();
-    toast(`${t("정시 교배")} ${n}/4${t("회")} · ${L2.length}${t("두")} ✓`);
+    toast(`${t("정시 교배")} ${n}${t("차")} · ${L2.length}${t("두")} ✓`);
   }
 });
 // 급여 늦음: 모든 화면 맨 위 빨간 띠 (1시간 지나면)
@@ -549,8 +554,7 @@ DASH_P.regu = () => {
     const d = b.d,
       M = reguMating(d),
       done = M.filter(m => recsOf("교배").some(r => r.data.rg === b.r.id && r.data.session === m.n)).length;
-    const sd = x => +x.slice(5, 7) + "/" + +x.slice(8),
-      head = `<div class="rg-h">${sd(d.start)}~ · ${d.sows.length}${t("두")}</div>`;
+    const head = `<div class="rg-h">${sd(d.start)}~ · ${d.sows.length}${t("두")}</div>`;
     if (b.on) {
       const st = reguAlertStage(d.at, now, b.todayFed),
         fed = b.todayFed
@@ -560,7 +564,7 @@ DASH_P.regu = () => {
       <div class="d-mu">${fed}${b.miss.length ? ` · <span style="color:var(--red)">${t("빠짐")} ${b.miss.length}${t("일")}</span>` : ""}${b.off ? ` · ${t("시각·양 벗어남")} ${b.off}` : ""} · ${t("정시 교배")} ${sd(M[0].date)}</div>`;
     }
     const nx = M.find(m => !recsOf("교배").some(r => r.data.rg === b.r.id && r.data.session === m.n));
-    return `${head}<div class="d-bar"><span>${t("교배")}</span><div class="d-track"><div class="d-fill" style="width:${(done / 4) * 100}%;background:var(--accent,#2b8a3e)"></div></div><span class="d-v"><b>${done}</b>/4</span></div>
+    return `${head}<div class="d-bar"><span>${t("교배")}</span><div class="d-track"><div class="d-fill" style="width:${(done / M.length) * 100}%;background:var(--accent,#2b8a3e)"></div></div><span class="d-v"><b>${done}</b>/${M.length}</span></div>
     <div class="d-mu">${t("급여 끝")} ${sd(b.end)}${b.miss.length ? ` · <span style="color:var(--red)">${t("빠짐")} ${b.miss.length}${t("일")}</span>` : ""} · ${nx ? `${t("다음 교배")} ${sd(nx.date)} ${nx.time} (${nx.n}${t("차")})` : t("정시 교배 끝")} · ${t("발정 예상")} ${sd(b.est[0])}~${sd(b.est[1])}</div>`;
   });
   return [

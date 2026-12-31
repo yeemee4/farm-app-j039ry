@@ -97,7 +97,7 @@ function baCommit() {
   );
   state.cfg.prog.forEach(p => {
     if (!want.has(p.name) || recsOf("돈군백신").some(r => r.data.batch === k && r.data.vax === p.name)) return;
-    const wd = addDays(k, p.day) > TODAY ? TODAY : addDays(k, p.day);
+    const wd = bvaxOn(k, p) > TODAY ? TODAY : bvaxOn(k, p);
     state.records.push({
       id: "bi" + fnvS(k + p.name),
       type: "돈군백신",
