@@ -156,13 +156,17 @@ function reguBatches() {
     })
     .filter(b => b.day <= b.d.days + reguCfg().to + 1);
 }
-function reguSows() {
-  const s = new Set();
-  reguBatches()
-    .filter(b => b.on)
-    .forEach(b => b.d.sows.forEach(x => s.add(x)));
-  return s;
+// 지금 레규메이트 먹는 모돈 → "5/18" (번호: 며칠째/전체) · 모돈 탭 ‘레규 중’과 번식 탭 ‘동기화 중’이 같이 씀
+function reguNow() {
+  return memo("reguNow", () => {
+    const o = {};
+    reguBatches()
+      .filter(b => b.on)
+      .forEach(b => b.d.sows.forEach(x => (o[x] = `${b.day}/${b.d.days}`)));
+    return o;
+  });
 }
+const reguSows = () => new Set(Object.keys(reguNow()));
 // 할 일: 오늘 아직 안 먹인 동기화 묶음 (꼭 할 일)
 function reguTodos() {
   let it = [];

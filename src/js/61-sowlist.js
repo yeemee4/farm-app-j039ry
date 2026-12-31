@@ -36,7 +36,7 @@ function sowTools() {
 }
 function sowTile(s, i) {
   const h = heatLeft(i);
-  return `<button type="button" class="stile ${i.key === "도태됨" ? "culled" : ""}" data-a="sowd" data-v="${s.id}"><span class="st-top"><b>${s.id}</b><span class="stage ${i.cls}">${i.label}</span></span><span class="st-sub">${i.sub}</span><span class="st-meta">${i.gilt ? t("후보돈") : i.parity + t("산")} · ${esc(t(s.loc))}${i.heat ? ` · <em>${t("발정 관찰")}</em>` : ""}${s.cullPlan && i.key !== "도태됨" ? ` · <em>${t("도태 예정")}</em>` : ""}${ui.sf === "도태후보" ? `<br><em>${esc(cullWhy(s) || "")}</em>` : ""}</span></button>`;
+  return `<button type="button" class="stile ${i.key === "도태됨" ? "culled" : ""}" data-a="sowd" data-v="${s.id}"><span class="st-top"><b>${s.id}</b><span class="stage ${i.cls}">${i.label}</span></span><span class="st-sub">${i.sub}</span><span class="st-meta">${i.gilt ? t("후보돈") : i.parity + t("산")} · ${esc(t(s.loc))}${i.heat ? ` · <em>${t("발정 관찰")}</em>` : ""}${reguNow()[s.id] ? ` · <em>${t("레규")} ${reguNow()[s.id]}${t("일째")}</em>` : ""}${s.cullPlan && i.key !== "도태됨" ? ` · <em>${t("도태 예정")}</em>` : ""}${ui.sf === "도태후보" ? `<br><em>${esc(cullWhy(s) || "")}</em>` : ""}</span></button>`;
 }
 document.addEventListener("change", e => {
   const k = e.target.dataset && e.target.dataset.ch;

@@ -1229,7 +1229,7 @@ const ICON_POLY={"BCS": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0
 const BUILD_TAGS=true;
 const MODE="setup";
 const ENV="test";
-const BUILD_AT="12-31 20:30";
+const BUILD_AT="12-31 22:40";
 /* ================= 농장 설정 (비담농장) =================
    농장마다 다른 값은 모두 여기. 피드백으로 바뀌는 값은 이 파일만 고친다. */
 const APP_VER = "v1.0";
@@ -12533,6 +12533,7 @@ Object.assign(TR, {
       "รวมลูกหมูที่เกิดใน 2 สัปดาห์เป็นฝูงเดียว (ราว 100 ตัว) ฉีดวันเดียวกัน วัคซีนแม่หมูถ้าใกล้คลอดเกินไปให้ฉีดเร็วขึ้น 1 สัปดาห์"
     ]
 });
+Object.assign(TR, { "레규 중": ["Đang ăn Regu", "रेगु खाँदै", "កំពុងស៊ី Regu", "กำลังกิน Regu"] });
 /* ================= v0.3 · 목록·계정·권한 ================= */
 const SEMENS = ["듀록 정액", "요크셔 정액", "랜드레이스 정액", "자연교배"],
   DESTS = ["○○도축장", "△△공판장"];
@@ -13110,17 +13111,25 @@ function vSows() {
       ? all.filter(x => x.i.heat).length
       : k === "도태후보"
         ? all.filter(x => cullWhy(x.s)).length
-        : all.filter(x => matchStatus(x.s, x.i, k)).length;
+        : k === "레규"
+          ? all.filter(x => reguNow()[x.s.id]).length
+          : all.filter(x => matchStatus(x.s, x.i, k)).length;
   let h = `<div class="pagehd" style="justify-content:space-between"><h2>${t("모돈")}</h2><button class="act pri" type="button" data-a="sowAdd">+ ${t("모돈 추가")}</button></div>`;
   h += `<input type="search" id="sowQ" inputmode="numeric" pattern="[0-9]*" placeholder="${t("모돈번호 검색")}" value="${esc(ui.sowQ)}" aria-label="${t("모돈번호 검색")}">`;
   h +=
     `<div class="acts" style="margin:-4px 0 4px"><button class="act pri" type="button" data-a="tab" data-v="breed">${t("번식")} ›</button><button class="act" type="button" data-a="tab" data-v="barnmap">🗺 ${t("돈사 배치도")} ›</button></div>` +
     sowTools();
-  h += `<div class="chips">${[["전체", "전체"], ["발정관찰", "발정 관찰"], ["도태후보", "도태 후보"], ...STATUS_KEYS].map(([k, l]) => `<button type="button" class="chip ${ui.sf === k ? "on" : ""}" data-a="sf" data-v="${k}">${t(l)} ${cnt(k)}</button>`).join("")}</div>`;
+  h += `<div class="chips">${[["전체", "전체"], ["발정관찰", "발정 관찰"], ["레규", "레규 중"], ["도태후보", "도태 후보"], ...STATUS_KEYS].map(([k, l]) => `<button type="button" class="chip ${ui.sf === k ? "on" : ""}" data-a="sf" data-v="${k}">${t(l)} ${cnt(k)}</button>`).join("")}</div>`;
   const list = all
     .filter(
       x =>
-        (ui.sf === "발정관찰" ? x.i.heat : ui.sf === "도태후보" ? !!cullWhy(x.s) : matchStatus(x.s, x.i, ui.sf)) &&
+        (ui.sf === "발정관찰"
+          ? x.i.heat
+          : ui.sf === "도태후보"
+            ? !!cullWhy(x.s)
+            : ui.sf === "레규"
+              ? !!reguNow()[x.s.id]
+              : matchStatus(x.s, x.i, ui.sf)) &&
         (!ui.sowLoc || ui.sowLoc === "전체" || x.s.loc === ui.sowLoc) &&
         sowMatch(x.s.id, ui.sowQ) !== null
     )
@@ -13203,7 +13212,7 @@ function sowTools() {
 }
 function sowTile(s, i) {
   const h = heatLeft(i);
-  return `<button type="button" class="stile ${i.key === "도태됨" ? "culled" : ""}" data-a="sowd" data-v="${s.id}"><span class="st-top"><b>${s.id}</b><span class="stage ${i.cls}">${i.label}</span></span><span class="st-sub">${i.sub}</span><span class="st-meta">${i.gilt ? t("후보돈") : i.parity + t("산")} · ${esc(t(s.loc))}${i.heat ? ` · <em>${t("발정 관찰")}</em>` : ""}${s.cullPlan && i.key !== "도태됨" ? ` · <em>${t("도태 예정")}</em>` : ""}${ui.sf === "도태후보" ? `<br><em>${esc(cullWhy(s) || "")}</em>` : ""}</span></button>`;
+  return `<button type="button" class="stile ${i.key === "도태됨" ? "culled" : ""}" data-a="sowd" data-v="${s.id}"><span class="st-top"><b>${s.id}</b><span class="stage ${i.cls}">${i.label}</span></span><span class="st-sub">${i.sub}</span><span class="st-meta">${i.gilt ? t("후보돈") : i.parity + t("산")} · ${esc(t(s.loc))}${i.heat ? ` · <em>${t("발정 관찰")}</em>` : ""}${reguNow()[s.id] ? ` · <em>${t("레규")} ${reguNow()[s.id]}${t("일째")}</em>` : ""}${s.cullPlan && i.key !== "도태됨" ? ` · <em>${t("도태 예정")}</em>` : ""}${ui.sf === "도태후보" ? `<br><em>${esc(cullWhy(s) || "")}</em>` : ""}</span></button>`;
 }
 document.addEventListener("change", e => {
   const k = e.target.dataset && e.target.dataset.ch;
@@ -18753,13 +18762,17 @@ function reguBatches() {
     })
     .filter(b => b.day <= b.d.days + reguCfg().to + 1);
 }
-function reguSows() {
-  const s = new Set();
-  reguBatches()
-    .filter(b => b.on)
-    .forEach(b => b.d.sows.forEach(x => s.add(x)));
-  return s;
+// 지금 레규메이트 먹는 모돈 → "5/18" (번호: 며칠째/전체) · 모돈 탭 ‘레규 중’과 번식 탭 ‘동기화 중’이 같이 씀
+function reguNow() {
+  return memo("reguNow", () => {
+    const o = {};
+    reguBatches()
+      .filter(b => b.on)
+      .forEach(b => b.d.sows.forEach(x => (o[x] = `${b.day}/${b.d.days}`)));
+    return o;
+  });
 }
+const reguSows = () => new Set(Object.keys(reguNow()));
 // 할 일: 오늘 아직 안 먹인 동기화 묶음 (꼭 할 일)
 function reguTodos() {
   let it = [];

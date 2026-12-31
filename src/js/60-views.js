@@ -339,17 +339,25 @@ function vSows() {
       ? all.filter(x => x.i.heat).length
       : k === "도태후보"
         ? all.filter(x => cullWhy(x.s)).length
-        : all.filter(x => matchStatus(x.s, x.i, k)).length;
+        : k === "레규"
+          ? all.filter(x => reguNow()[x.s.id]).length
+          : all.filter(x => matchStatus(x.s, x.i, k)).length;
   let h = `<div class="pagehd" style="justify-content:space-between"><h2>${t("모돈")}</h2><button class="act pri" type="button" data-a="sowAdd">+ ${t("모돈 추가")}</button></div>`;
   h += `<input type="search" id="sowQ" inputmode="numeric" pattern="[0-9]*" placeholder="${t("모돈번호 검색")}" value="${esc(ui.sowQ)}" aria-label="${t("모돈번호 검색")}">`;
   h +=
     `<div class="acts" style="margin:-4px 0 4px"><button class="act pri" type="button" data-a="tab" data-v="breed">${t("번식")} ›</button><button class="act" type="button" data-a="tab" data-v="barnmap">🗺 ${t("돈사 배치도")} ›</button></div>` +
     sowTools();
-  h += `<div class="chips">${[["전체", "전체"], ["발정관찰", "발정 관찰"], ["도태후보", "도태 후보"], ...STATUS_KEYS].map(([k, l]) => `<button type="button" class="chip ${ui.sf === k ? "on" : ""}" data-a="sf" data-v="${k}">${t(l)} ${cnt(k)}</button>`).join("")}</div>`;
+  h += `<div class="chips">${[["전체", "전체"], ["발정관찰", "발정 관찰"], ["레규", "레규 중"], ["도태후보", "도태 후보"], ...STATUS_KEYS].map(([k, l]) => `<button type="button" class="chip ${ui.sf === k ? "on" : ""}" data-a="sf" data-v="${k}">${t(l)} ${cnt(k)}</button>`).join("")}</div>`;
   const list = all
     .filter(
       x =>
-        (ui.sf === "발정관찰" ? x.i.heat : ui.sf === "도태후보" ? !!cullWhy(x.s) : matchStatus(x.s, x.i, ui.sf)) &&
+        (ui.sf === "발정관찰"
+          ? x.i.heat
+          : ui.sf === "도태후보"
+            ? !!cullWhy(x.s)
+            : ui.sf === "레규"
+              ? !!reguNow()[x.s.id]
+              : matchStatus(x.s, x.i, ui.sf)) &&
         (!ui.sowLoc || ui.sowLoc === "전체" || x.s.loc === ui.sowLoc) &&
         sowMatch(x.s.id, ui.sowQ) !== null
     )
