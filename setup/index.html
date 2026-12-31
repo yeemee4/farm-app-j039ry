@@ -892,6 +892,19 @@ body.sa-padon{padding-bottom:250px}
 
 /* 저장 실패 경고 토스트 (30 toast) */
 .toast.bad{background:var(--red);color:#fff}
+
+/* 요일표 (76) */
+.wk-say{font-size:20px;font-weight:800;line-height:1.35;margin-bottom:6px;word-break:keep-all}
+.wk-row{display:flex;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--line)}
+.wk-row .act{flex:none;min-height:44px}
+.wk-n{flex:none;width:26px;height:26px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-size:14px}
+.wk-t{flex:1;min-width:0;word-break:keep-all}.wk-t b{display:block;font-size:16px}.wk-t small{color:var(--muted);font-size:13px}
+.wk-row.done .wk-t b{color:var(--muted)}.wk-t small .wk-ok{color:var(--accent);font-weight:700}
+.wk-b{font-style:normal;font-size:12px;color:var(--accent)}
+.wk-how{background:var(--bg);border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:15px;line-height:1.5;word-break:keep-all}
+.wk-day.on{outline:2px solid var(--accent)}.wk-day>div{margin-top:4px;word-break:keep-all}
+.wk-t small{display:block}.wk-t small.wk-who{color:var(--ink);font-size:14px;font-weight:700}
+.wk-off{margin-top:6px;font-size:14px;font-weight:700;color:var(--muted)}
 /* ===== v0.5 현황판 대시보드 ===== */
 .dash{--bg:#0E1411;--sf:#17201B;--ln:#2A3630;--fg:#EEF3EF;--mu:#9DB0A5;--tr:#22302a;background:var(--bg);color:var(--fg);border-radius:16px;padding:14px;display:grid;gap:12px;grid-template-columns:1fr;grid-template-areas:"top" "main" "side" "strip"}
 .dash.has-side{grid-template-columns:minmax(0,1fr) minmax(300px,24%);grid-template-areas:"top top" "main side" "strip side"}
@@ -1216,7 +1229,7 @@ const ICON_POLY={"BCS": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0
 const BUILD_TAGS=true;
 const MODE="setup";
 const ENV="prod";
-const BUILD_AT="12-31 19:25";
+const BUILD_AT="12-31 20:26";
 /* ================= 농장 설정 (비담농장) =================
    농장마다 다른 값은 모두 여기. 피드백으로 바뀌는 값은 이 파일만 고친다. */
 const APP_VER = "v1.0";
@@ -1240,6 +1253,23 @@ const FARM = {
   stageLoss: [0.08, 0.03, 0.02, 0.015, 0.015], // 단계별 예상 폐사율(두수 추정용)
   stageOf: { 분만사: "포유자돈", 인큐베이터: "이유자돈", 자돈사: "이유자돈", 군사방: "육성돈", 육성비육사: "비육돈" },
   gest: 114,
+  // 요일표(대표 2026-12-31): 1=월 … 7=일 · 이유는 분만한 주의 4주 뒤 목요일 고정 · 설정은 요일표 화면(state.wk)
+  week: {
+    mate: [1, 2],
+    lit: [1, 6],
+    vaxA: [2],
+    movein: [2],
+    induce: [3],
+    move: [3],
+    books: [3],
+    wean: [4],
+    farrow: [4],
+    vaxB: [5],
+    wash: [5],
+    clean: [6]
+  },
+  off: { staff: [7], boss: [5] }, // 쉬는 요일: 직원 일요일 · 대표 금요일(대표 2026-12-31)
+  induceDay: 113, // 분만 유도제는 이 임신 일수부터만(대표 2026-12-31)
   weanDay: 28,
   farrowIn: 7,
   checkDays: [18, 24],
@@ -1305,9 +1335,10 @@ FARM.vax = {
     { name: "3일 처치 · 가나비강·바이트릴·단미·포세리스(콕시듐+철분)·거세", day: 3 }
   ],
   // 돈군(분만 주차) 접종: 분만 주 월요일부터 일수
+  // 마이코·글레서: 설명서(수박신) 7일령부터, 2차는 14~21일 뒤 → 목요일 분만이면 화요일 12일령·26일령(대표 2026-12-31 설명서 기준)
   piglet: [
-    { name: "마이코·글레서 1차", prod: "마이코·글레서", day: 7 },
-    { name: "마이코·글레서 2차", prod: "마이코·글레서", day: 14 },
+    { name: "마이코·글레서 1차", prod: "마이코·글레서", day: 14 },
+    { name: "마이코·글레서 2차", prod: "마이코·글레서", day: 28 },
     { name: "써코 PCV", prod: "써코 PCV", day: 21 },
     { name: "HE(단콜)", prod: "HE(콜레라·돈단독)", day: 45 },
     { name: "AR+P 흉막 1차", prod: "AR+P 흉막", day: 52 },
@@ -2367,11 +2398,20 @@ function stalls() {
 
 /* ================= 할 일 ================= */
 const tdKey = (k, target) =>
-  k === "task" || k === "lit" || k === "annual" || k === "feedchg" || k === "handover" || k === "bcsdue"
+  k === "task" ||
+  k === "move" ||
+  k === "horm" ||
+  k === "lit" ||
+  k === "annual" ||
+  k === "feedchg" ||
+  k === "handover" ||
+  k === "bcsdue"
     ? `${k}|${target}`
     : `${TODAY}|${k}|${target}`;
 const tdLog = key => (state.todoLog || {})[key];
 function itemTarget(it) {
+  if (it.hz) return it.hz.key;
+  if (it.mv) return it.mv.key;
   return it.rgm
     ? "rgm|" + it.rgm
     : it.rg
@@ -2413,6 +2453,8 @@ function itemTarget(it) {
                                         : it.r.id;
 }
 function tdName(it) {
+  if (it.hz) return it.hz.name;
+  if (it.mv) return `${bName(it.mv.b.k)} → ${it.mv.to}`;
   return it.rgm
     ? t("정시 교배")
     : it.rg
@@ -2460,8 +2502,13 @@ function buildTodos0() {
   const g = { mate: [], remate: [], ret: [], preg: [], movein: [], farrow: [], wean: [], withdraw: [], cull: [] };
   activeSows().forEach(s => {
     const i = statusOf(s);
-    if (i.stage === "이유" && i.d >= CFG.weanMateLimit - 1 && i.d < state.cfgSt.weanNoMate)
-      g.mate.push({ s, i, label: `${t("이유")} D+${i.d}`, sev: i.d > CFG.weanMateLimit ? "bad" : "warn" });
+    if (i.stage === "이유" && REF >= mateOn(i.since) && i.d < state.cfgSt.weanNoMate)
+      g.mate.push({
+        s,
+        i,
+        label: `${t("이유")} D+${i.d}${taiWean(i.since) ? ` · ${taiWean(i.since).ai.time} ${t("한 번")}` : ""}`,
+        sev: REF > addDays(mateOn(i.since), 1) ? "bad" : "warn"
+      });
     if (i.key === "후보" && i.d >= 7 && i.d < state.cfgSt.giltNoMate)
       g.mate.push({ s, i, label: `${t("후보돈")} · ${t("도입")} ${i.d}${t("일째")}`, sev: "ok" });
     if (i.stage === "재교배") g.remate.push({ s, i, label: `${t(i.lastResult)} ${kDate(i.since)}`, sev: "warn" });
@@ -2477,7 +2524,7 @@ function buildTodos0() {
     }
     if (i.stage === "임신") {
       const due = addDays(i.mate, CFG.gest);
-      if (i.d >= CFG.gest - CFG.farrowIn && s.loc !== "분만사")
+      if (REF >= moveinOn(due) && s.loc !== "분만사")
         g.movein.push({ s, i, label: `${t("분만 예정")} ${kDate(due)}`, sev: i.d >= CFG.gest - 3 ? "bad" : "warn" });
       if (i.d >= CFG.gest - 2 && i.d < state.cfgSt.gestOver)
         g.farrow.push({
@@ -2492,8 +2539,8 @@ function buildTodos0() {
           sev: i.d > CFG.gest + 1 ? "bad" : "warn"
         });
     }
-    if (i.stage === "포유" && !weanSkip(s) && i.d >= CFG.weanDay && i.d < state.cfgSt.farrowNoWean)
-      g.wean.push({ s, i, label: `${t("포유")} ${i.d}${t("일")}`, sev: i.d > CFG.weanDay + 3 ? "bad" : "ok" });
+    if (i.stage === "포유" && !weanSkip(s) && REF >= weanOn(i.farrow) && i.d < state.cfgSt.farrowNoWean)
+      g.wean.push({ s, i, label: `${t("포유")} ${i.d}${t("일")}`, sev: REF > weanOn(i.farrow) ? "bad" : "ok" });
     if (s.cullPlan && s.cullPlan.date <= addDays(REF, 7))
       g.cull.push({
         s,
@@ -3871,8 +3918,30 @@ function headLedger() {
       ...recsOf("실사")
         .filter(r => r.data && isBarn(r.data.barn))
         .map(r => ({ r, o: 1 }))
-    ].sort((a, b) => a.r.workDate.localeCompare(b.r.workDate) || a.o - b.o);
-    E.forEach(({ r, o }) => {
+    ];
+    // 이유(대표 2026-12-31): 분만 주 돈군의 모든 복이 이유하면, 마지막 이유일에 돈군 두수 = 이유두수 합계(그날의 실사)
+    const W = recsOf("이유");
+    B.forEach(b => {
+      if (!b.f || !b.f.length) return;
+      let n = 0,
+        last = "";
+      for (const f of b.f) {
+        const nx = recsOf("분만").find(g => g.data.sow === f.data.sow && g.workDate > f.workDate),
+          w = W.find(x => x.data.sow === f.data.sow && x.workDate >= f.workDate && (!nx || x.workDate < nx.workDate));
+        if (!w) return;
+        n += +w.data.n || 0;
+        if (w.workDate > last) last = w.workDate;
+      }
+      if (last > b.d0) E.push({ r: { workDate: last }, o: 2, b, n }); // 초기 등록(d0) 전 이유는 이미 등록 두수에 들어 있음
+    });
+    E.sort((a, b) => a.r.workDate.localeCompare(b.r.workDate) || a.o - b.o);
+    E.forEach(({ r, o, b: wb, n: wn }) => {
+      if (o === 2) {
+        const x = wn - H[wb.k];
+        H[wb.k] = wn;
+        if (x) ev[wb.k].push([r.workDate, x]);
+        return;
+      }
       const d = r.workDate,
         C = inBarn(r.data.barn, d);
       if (!C.length) return;
@@ -3909,7 +3978,7 @@ function bHeads(b, ageW) {
   return Math.max(0, Math.round(ageW > cur ? (n * survF(ageW)) / survF(cur) : n));
 }
 function bVax(b, p) {
-  const due = addDays(b.k, p.day),
+  const due = bvaxOn(b.k, p),
     need = bHeads(b, Math.floor(p.day / 7)),
     recs = recsOf("돈군백신").filter(r => r.data.batch === b.k && r.data.vax === p.name),
     done = recs.reduce((s, r) => s + r.data.n, 0);
@@ -4069,7 +4138,10 @@ function extraTodos() {
     ...hoTodos(),
     ...binEmptyTodos(),
     ...reguTodos(),
-    ...reguMateTodos()
+    ...reguMateTodos(),
+    ...moveTodos(),
+    ...induceTodos(),
+    ...hormTodos()
   ];
 }
 // 저장 알림: 화면 가운데, 연속 입력 중(15초 안 재저장)이면 짧게(첫 문장만·2초)
@@ -4089,15 +4161,17 @@ const TODO_KINDS = [
   ["binempty", "사료 빈 비었음 · 입고 확인"],
   ["regu", "레규메이트 급여 (발정동기화)"],
   ["regumate", "정시 교배 (레규 동기화 그룹)"],
+  ["horm", "호르몬 주사 (정시 수정)"],
   ["feedchk", "사료 잔량 점검"],
   ["feeddev", "사료 급여 점검"],
   ["gfchg", "임신돈 급여량 변경"],
   ["bcsdue", "BCS 측정"],
   ["task", "폐사 후 조치"],
   ["am", "아침 점검"],
+  ["induce", "분만 유도제 (대표)"],
   ["farrow", "분만 예정"],
   ["movein", "분만사 입식"],
-  ["lit", "복별 처치 (1일·3일)"],
+  ["lit", "복별 처치 (3일째)"],
   ["svax", "모돈·후보돈 백신"],
   ["bvax", "돈군 백신"],
   ["annual", "연간 일괄 백신"],
@@ -4106,6 +4180,7 @@ const TODO_KINDS = [
   ["remate", "재교배 대기"],
   ["ret", "재발·임신 확인"],
   ["wean", "이유 예정"],
+  ["move", "돈군 옮기기"],
   ["order", "정액 주문"],
   ["feedord", "사료 주문"],
   ["feedchg", "사료 변경"],
@@ -4474,8 +4549,8 @@ function vSowApp() {
   if (!culled) {
     if (i.stage === "교배") sch.push(["재발 확인", addDays(i.mate, 21)], ["임신진단", addDays(i.mate, 28)]);
     if (i.stage === "교배" || i.stage === "임신")
-      sch.push(["분만사 입식", addDays(i.mate, CFG.gest - CFG.farrowIn)], ["분만 예정", addDays(i.mate, CFG.gest)]);
-    if (i.stage === "포유") sch.push(["이유 예정", addDays(i.farrow, CFG.weanDay)]);
+      sch.push(["분만사 입식", moveinOn(addDays(i.mate, CFG.gest))], ["분만 예정", addDays(i.mate, CFG.gest)]);
+    if (i.stage === "포유") sch.push(["이유 예정", weanOn(i.farrow)]);
     if (i.stage === "이유") sch.push(["교배 마감", addDays(i.since, CFG.weanMateLimit)]);
     if (i.stage === "재교배") sch.push(["다음 발정 예상", addDays(i.since, 21)]);
   }
@@ -4773,7 +4848,7 @@ function stallLook(s, b) {
   if (c === "lact") {
     const d = diff(st.farrow, TODAY);
     ph = `${t("포유")} ${d}${t("일")}`;
-    nx = `${t("이유")} ${D(CFG.weanDay - d)}`;
+    nx = `${t("이유")} ${D(diff(TODAY, weanOn(st.farrow)))}`;
   } else if (c === "due") {
     const gd = diff(st.mate, TODAY);
     ph = `${t("분만")} ${D(115 - gd)}`;
@@ -7163,8 +7238,9 @@ function vaxTodos() {
     // 복별 처치 (포유 중)
     if (i.stage === "포유")
       FARM.vax.litter.forEach(v => {
-        const d = diff(i.farrow, REF);
-        if (d < v.day) return;
+        const d = diff(i.farrow, REF),
+          on = litOn(i.farrow, v);
+        if (REF < on) return;
         const key = `${s.id}|${i.farrow}|${v.day}`,
           lg = tdLog(tdKey("lit", key));
         if (lg && localDateOf(lg.at) !== TODAY) return;
@@ -7174,15 +7250,15 @@ function vaxTodos() {
           lit: key,
           name: v.name,
           label: `${v.name} · ${t("분만")} ${kDate(i.farrow)} (${d}${t("일령")})`,
-          sev: d > v.day + 1 ? "bad" : "warn"
+          sev: REF > addDays(on, 1) ? "bad" : "warn"
         });
       });
     // 임신 말기 (분만 예정일 기준)
     if (i.stage === "임신" || (i.stage === "교배" && i.d >= FARM.pregDays[0])) {
       const due = addDays(i.mate, CFG.gest);
       FARM.vax.late.forEach(v => {
-        const on = addDays(due, -v.wk * 7);
-        if (REF < addDays(on, -2) || sowVaxDone(s.id, v.name, i.mate)) return;
+        const on = lateOn(due, v);
+        if (REF < on || sowVaxDone(s.id, v.name, i.mate)) return;
         svax.push({
           s,
           i,
@@ -7225,7 +7301,7 @@ function vaxTodos() {
     )
   );
   return [
-    { k: "lit", t: "복별 처치 (1일·3일)", items: lit, act: null },
+    { k: "lit", t: "복별 처치 (3일째)", items: lit, act: null },
     { k: "svax", t: "모돈·후보돈 백신", items: svax, act: "백신" },
     { k: "annual", t: "연간 일괄 백신", items: ann, act: null }
   ];
@@ -12274,6 +12350,159 @@ Object.assign(TR, {
     "{id} มีบันทึก {type} วันที่ {d} แล้ว"
   ]
 });
+// 요일표 (76)
+Object.assign(TR, {
+  오늘은: ["Hôm nay là", "आज", "ថ្ងៃនេះ", "วันนี้"],
+  월요일: ["Thứ Hai", "सोमबार", "ថ្ងៃចន្ទ", "วันจันทร์"],
+  화요일: ["Thứ Ba", "मङ्गलबार", "ថ្ងៃអង្គារ", "วันอังคาร"],
+  수요일: ["Thứ Tư", "बुधबार", "ថ្ងៃពុធ", "วันพุธ"],
+  목요일: ["Thứ Năm", "बिहीबार", "ថ្ងៃព្រហស្បតិ៍", "วันพฤหัสบดี"],
+  금요일: ["Thứ Sáu", "शुक्रबार", "ថ្ងៃសុក្រ", "วันศุกร์"],
+  토요일: ["Thứ Bảy", "शनिबार", "ថ្ងៃសៅរ៍", "วันเสาร์"],
+  일요일: ["Chủ Nhật", "आइतबार", "ថ្ងៃអាទិត្យ", "วันอาทิตย์"],
+  "한 주 보기": ["Xem cả tuần", "पूरा हप्ता हेर्नुहोस्", "មើលពេញមួយសប្តាហ៍", "ดูทั้งสัปดาห์"],
+  요일표: ["Lịch theo thứ", "बार अनुसार काम", "តារាងតាមថ្ងៃ", "ตารางตามวัน"],
+  "기본 관리만 하는 날": ["Chỉ chăm sóc cơ bản", "आधारभूत हेरचाह मात्र", "ថ្ងៃថែទាំមូលដ្ឋានប៉ុណ្ណោះ", "วันดูแลพื้นฐานเท่านั้น"],
+  "매일: 아침 점검 · 사료 확인 · 폐사 확인": [
+    "Mỗi ngày: kiểm tra sáng · kiểm tra thức ăn · kiểm tra heo chết",
+    "हरेक दिन: बिहानको जाँच · दाना जाँच · मरेको सुँगुर जाँच",
+    "រាល់ថ្ងៃ៖ ពិនិត្យពេលព្រឹក · ពិនិត្យចំណី · ពិនិត្យជ្រូកងាប់",
+    "ทุกวัน: ตรวจเช้า · ตรวจอาหาร · ตรวจหมูตาย"
+  ],
+  "남은 일": ["Việc còn lại", "बाँकी काम", "ការងារនៅសល់", "งานที่เหลือ"],
+  "밀린 일": ["Việc bị trễ", "ढिलो भएको काम", "ការងារយឺត", "งานค้าง"],
+  "오늘 대상 없음": ["Hôm nay không có", "आज छैन", "ថ្ងៃនេះគ្មាន", "วันนี้ไม่มี"],
+  아직: ["Chưa làm", "अझै भएको छैन", "មិនទាន់", "ยังไม่ทำ"],
+  했어요: ["Đã làm", "गरियो", "ធ្វើរួច", "ทำแล้ว"],
+  하기: ["Làm", "गर्नुहोस्", "ធ្វើ", "ทำ"],
+  방법: ["Cách làm", "तरिका", "របៀបធ្វើ", "วิธีทำ"],
+  "교배·임신 확인": ["Phối giống · khám thai", "प्रजनन · गर्भ जाँच", "បង្កាត់ · ពិនិត្យផ្ទៃពោះ", "ผสมพันธุ์ · ตรวจท้อง"],
+  "교배하는 날": ["Ngày phối giống", "प्रजनन गर्ने दिन", "ថ្ងៃបង្កាត់", "วันผสมพันธุ์"],
+  "웅돈을 붙여 발정을 확인하고, 가만히 서 있는 모돈부터 교배합니다. 교배한 지 3주 된 모돈은 다시 발정이 왔는지 봅니다.":
+    [
+      "Cho đực thử tiếp xúc để kiểm tra lên giống, phối trước cho nái đứng yên. Nái đã phối 3 tuần thì xem có lên giống lại không.",
+      "भाले सुँगुर नजिक ल्याएर गर्मी जाँच गर्नुहोस्, चुपचाप उभिने माउलाई पहिले प्रजनन गर्नुहोस्। प्रजनन भएको ३ हप्ता पुगेको माउ फेरि गर्मीमा आयो कि हेर्नुहोस्।",
+      "នាំជ្រូកបាមកពិនិត្យការរកឈ្មោល ហើយបង្កាត់មេដែលឈរស្ងៀមមុន។ មេដែលបង្កាត់បាន ៣ សប្តាហ៍ ត្រូវមើលថារកឈ្មោលម្តងទៀតឬអត់។",
+      "นำพ่อหมูมาเช็กการเป็นสัด ผสมแม่ที่ยืนนิ่งก่อน แม่ที่ผสมครบ 3 สัปดาห์ให้ดูว่ากลับสัดหรือไม่"
+    ],
+  "새끼 처치": ["Xử lý heo con", "पाठापाठीको उपचार", "ថែទាំកូនជ្រូក", "จัดการลูกหมู"],
+  "새끼 처치하는 날": ["Ngày xử lý heo con", "पाठापाठीको उपचार गर्ने दिन", "ថ្ងៃថែទាំកូនជ្រូក", "วันจัดการลูกหมู"],
+  "가나비강·바이트릴·단미·포세리스·거세를 한 번에 합니다. 견치는 하지 않습니다. 아픈 새끼는 건너뛰고 팀장에게 알립니다.":
+    [
+      "Làm một lần: Ganabigang, Baytril, cắt đuôi, Forceris, thiến. Không cắt răng nanh. Bỏ qua heo con bị bệnh và báo tổ trưởng.",
+      "गानाबिगाङ, बायट्रिल, पुच्छर काट्ने, फोर्सेरिस र खसी पार्ने काम एकैपटक गर्नुहोस्। दाँत नकाट्नुहोस्। बिरामी पाठालाई छोडेर टोली प्रमुखलाई भन्नुहोस्।",
+      "ធ្វើម្តង៖ ហ្គាណាប៊ីកាំង បាយទ្រីល កាត់កន្ទុយ ហ្វសេរីស និងក្រៀវ។ កុំកាត់ធ្មេញ។ រំលងកូនជ្រូកឈឺ ហើយប្រាប់ប្រធានក្រុម។",
+      "ทำครั้งเดียว: กานาบีกัง ไบทริล ตัดหาง ฟอร์เซริส และตอน ไม่ตัดเขี้ยว ข้ามลูกหมูที่ป่วยและแจ้งหัวหน้าทีม"
+    ],
+  "젖먹이 백신": ["Vắc-xin heo con theo mẹ", "दूधे पाठाको खोप", "វ៉ាក់សាំងកូនជ្រូកបៅ", "วัคซีนลูกหมูดูดนม"],
+  "젖먹이 백신 놓는 날": [
+    "Ngày tiêm vắc-xin heo con theo mẹ",
+    "दूधे पाठालाई खोप लगाउने दिन",
+    "ថ្ងៃចាក់វ៉ាក់សាំងកូនជ្រូកបៅ",
+    "วันฉีดวัคซีนลูกหมูดูดนม"
+  ],
+  "할 일에 나온 백신 이름과 두수를 확인하고 놓습니다. 한 돈방이 끝나면 주사침을 바꿉니다.": [
+    "Kiểm tra tên vắc-xin và số con trong việc cần làm rồi tiêm. Xong một ô thì thay kim.",
+    "काममा देखिएको खोपको नाम र संख्या जाँचेर लगाउनुहोस्। एउटा कोठा सकिएपछि सुई फेर्नुहोस्।",
+    "ពិនិត្យឈ្មោះវ៉ាក់សាំង និងចំនួនក្បាលក្នុងការងារ រួចចាក់។ ចប់មួយបន្ទប់ត្រូវប្តូរម្ជុល។",
+    "ตรวจชื่อวัคซีนและจำนวนตัวในงานแล้วฉีด เสร็จหนึ่งคอกให้เปลี่ยนเข็ม"
+  ],
+  "돈군 옮기기": ["Chuyển đàn", "समूह सार्ने", "ផ្លាស់ទីហ្វូង", "ย้ายฝูง"],
+  "돈군 옮기는 날": ["Ngày chuyển đàn", "समूह सार्ने दिन", "ថ្ងៃផ្លាស់ទីហ្វូង", "วันย้ายฝูง"],
+  "나이 많은 돈군부터 옮겨 앞자리를 비웁니다. 옮긴 두수를 세어 이동 기록에 넣습니다.": [
+    "Chuyển đàn lớn tuổi trước để trống chỗ. Đếm số con đã chuyển và ghi vào mục chuyển chuồng.",
+    "ठूलो उमेरको समूह पहिले सारेर ठाउँ खाली गर्नुहोस्। सारेको संख्या गनेर सार्ने रेकर्डमा राख्नुहोस्।",
+    "ផ្លាស់ទីហ្វូងចាស់មុន ដើម្បីទុកកន្លែងទំនេរ។ រាប់ចំនួនក្បាល ហើយកត់ត្រាការផ្លាស់ទី។",
+    "ย้ายฝูงที่อายุมากก่อนเพื่อให้ที่ว่าง นับจำนวนที่ย้ายแล้วบันทึกการย้าย"
+  ],
+  "분만사 입식": ["Chuyển nái vào chuồng đẻ", "प्रसूति गोठमा सार्ने", "បញ្ចូលមេទៅទ្រុងកើត", "นำแม่เข้าเล้าคลอด"],
+  "분만사 입식하는 날": [
+    "Ngày chuyển nái vào chuồng đẻ",
+    "प्रसूति गोठमा सार्ने दिन",
+    "ថ្ងៃបញ្ចូលមេទៅទ្រុងកើត",
+    "วันนำแม่เข้าเล้าคลอด"
+  ],
+  "다음 주에 분만할 모돈을 깨끗이 씻고 말린 분만틀로 옮깁니다. 물이 나오는지 확인합니다.": [
+    "Chuyển nái sẽ đẻ tuần sau vào ô đẻ đã rửa sạch và khô. Kiểm tra nước có chảy không.",
+    "अर्को हप्ता ब्याउने माउलाई धोएर सुकाएको प्रसूति खोरमा सार्नुहोस्। पानी आउँछ कि जाँच गर्नुहोस्।",
+    "ផ្លាស់មេដែលនឹងកើតសប្តាហ៍ក្រោយ ទៅទ្រុងកើតដែលលាងស្អាត និងស្ងួត។ ពិនិត្យថាទឹកហូរឬអត់។",
+    "ย้ายแม่ที่จะคลอดสัปดาห์หน้าเข้าซองคลอดที่ล้างและแห้งแล้ว ตรวจว่าน้ำไหลหรือไม่"
+  ],
+  "이유하는 날": ["Ngày cai sữa", "दूध छुटाउने दिन", "ថ្ងៃផ្តាច់ដោះ", "วันหย่านม"],
+  "새끼 두수를 세어 이유 기록에 넣고 인큐베이터로 옮깁니다. 모돈은 교배사로 옮깁니다.": [
+    "Đếm số heo con, ghi vào mục cai sữa rồi chuyển sang chuồng úm. Chuyển nái sang chuồng phối.",
+    "पाठाको संख्या गनेर दूध छुटाउने रेकर्डमा राखी इन्क्युबेटरमा सार्नुहोस्। माउलाई प्रजनन गोठमा सार्नुहोस्।",
+    "រាប់កូនជ្រូក កត់ត្រាការផ្តាច់ដោះ រួចផ្លាស់ទៅបន្ទប់កម្តៅ។ ផ្លាស់មេទៅទ្រុងបង្កាត់។",
+    "นับลูกหมู บันทึกการหย่านม แล้วย้ายไปห้องอนุบาล ย้ายแม่ไปเล้าผสมพันธุ์"
+  ],
+  "분만 돌보기": ["Chăm sóc nái đẻ", "ब्याउने हेरचाह", "ថែទាំមេកើត", "ดูแลการคลอด"],
+  "분만하는 날": ["Ngày nái đẻ", "ब्याउने दिन", "ថ្ងៃកើតកូន", "วันคลอด"],
+  "난산이 없는지 자주 보고, 갓 난 새끼를 말려 초유를 먹입니다. 총산·사산 두수를 분만 기록에 넣습니다.": [
+    "Thường xuyên xem nái có đẻ khó không, lau khô heo con mới sinh và cho bú sữa đầu. Ghi tổng số con và số con chết khi sinh vào mục đẻ.",
+    "ब्याउन गाह्रो भएको छ कि बारम्बार हेर्नुहोस्, भर्खर जन्मेको पाठा सुकाएर बिगौती खुवाउनुहोस्। जम्मा जन्मेको र मरेको संख्या रेकर्डमा राख्नुहोस्।",
+    "មើលញឹកញាប់ថាមានពិបាកកើតឬអត់ ជូតកូនទើបកើតឲ្យស្ងួត ហើយឲ្យបៅទឹកដោះដំបូង។ កត់ត្រាចំនួនកើតសរុប និងចំនួនងាប់ពេលកើត។",
+    "ดูบ่อยๆ ว่าคลอดยากหรือไม่ เช็ดลูกแรกเกิดให้แห้งและให้กินนมน้ำเหลือง บันทึกจำนวนเกิดทั้งหมดและตายคลอด"
+  ],
+  "큰 새끼·모돈 백신": ["Vắc-xin heo lớn · nái", "ठूला पाठा · माउको खोप", "វ៉ាក់សាំងកូនធំ · មេ", "วัคซีนลูกหมูโต · แม่หมู"],
+  "큰 새끼·모돈 백신 놓는 날": [
+    "Ngày tiêm vắc-xin heo lớn · nái",
+    "ठूला पाठा · माउलाई खोप लगाउने दिन",
+    "ថ្ងៃចាក់វ៉ាក់សាំងកូនធំ · មេ",
+    "วันฉีดวัคซีนลูกหมูโต · แม่หมู"
+  ],
+  "빈 분만틀 세척": ["Rửa ô đẻ trống", "खाली प्रसूति खोर धुने", "លាងទ្រុងកើតទំនេរ", "ล้างซองคลอดว่าง"],
+  "분만틀 씻는 날": ["Ngày rửa ô đẻ", "प्रसूति खोर धुने दिन", "ថ្ងៃលាងទ្រុងកើត", "วันล้างซองคลอด"],
+  "어제 비운 분만틀의 똥과 사료를 치우고, 물로 씻은 뒤 말립니다.": [
+    "Dọn phân và thức ăn ở ô đẻ đã trống hôm qua, rửa bằng nước rồi để khô.",
+    "हिजो खाली भएको खोरको गोबर र दाना हटाएर पानीले धोई सुकाउनुहोस्।",
+    "សម្អាតលាមក និងចំណីក្នុងទ្រុងដែលទំនេរម្សិលមិញ លាងទឹក រួចទុកឲ្យស្ងួត។",
+    "เก็บมูลและอาหารในซองที่ว่างเมื่อวาน ล้างน้ำแล้วทำให้แห้ง"
+  ],
+  "소독하는 날": ["Ngày khử trùng", "कीटाणुनाशक छर्ने दिन", "ថ្ងៃសម្លាប់មេរោគ", "วันฆ่าเชื้อ"],
+  "씻어서 말린 자리와 통로를 소독합니다. 끝나면 소독 기록을 넣습니다.": [
+    "Khử trùng chỗ đã rửa khô và lối đi. Xong thì ghi vào mục khử trùng.",
+    "धोएर सुकाएको ठाउँ र बाटोमा कीटाणुनाशक छर्नुहोस्। सकिएपछि रेकर्ड राख्नुहोस्।",
+    "សម្លាប់មេរោគកន្លែងដែលលាងស្ងួត និងផ្លូវដើរ។ ចប់ហើយកត់ត្រា។",
+    "ฆ่าเชื้อบริเวณที่ล้างแห้งแล้วและทางเดิน เสร็จแล้วบันทึกการฆ่าเชื้อ"
+  ],
+  "복별 처치 (3일째)": [
+    "Xử lý theo ổ (ngày 3)",
+    "प्रति ब्यात उपचार (दिन ३)",
+    "ថែទាំតាមសំបុក (ថ្ងៃទី៣)",
+    "จัดการรายครอก (วันที่ 3)"
+  ],
+  "이동 기록": ["Ghi chuyển chuồng", "सार्ने रेकर्ड", "កត់ត្រាការផ្លាស់ទី", "บันทึกการย้าย"],
+  "분만 유도제": ["Thuốc kích đẻ", "ब्याउने औषधि", "ថ្នាំជំរុញកើត", "ยาเร่งคลอด"],
+  "분만 유도제 (대표)": ["Thuốc kích đẻ (chủ trại)", "ब्याउने औषधि (मालिक)", "ថ្នាំជំរុញកើត (ម្ចាស់)", "ยาเร่งคลอด (เจ้าของ)"],
+  "호르몬 주사": ["Tiêm hormone", "हर्मोन सुई", "ចាក់អ័រម៉ូន", "ฉีดฮอร์โมน"],
+  "호르몬 주사 (정시 수정)": [
+    "Tiêm hormone (phối đúng giờ)",
+    "हर्मोन सुई (समयमा प्रजनन)",
+    "ចាក់អ័រម៉ូន (បង្កាត់តាមម៉ោង)",
+    "ฉีดฮอร์โมน (ผสมตามเวลา)"
+  ],
+  "레규메이트 끝": ["Hết Regumate", "रेगुमेट सकियो", "ចប់ Regumate", "จบเรกูเมท"],
+  "시각 지남": ["Đã quá giờ", "समय बित्यो", "ហួសម៉ោង", "เลยเวลา"]
+});
+Object.assign(TR, {
+  "한 번": ["một lần", "एक पटक", "ម្តង", "หนึ่งครั้ง"],
+  "이유 뒤 발정이 안 온 모돈": [
+    "Nái chưa lên giống sau cai sữa",
+    "दूध छुटाएपछि गर्मीमा नआएको माउ",
+    "មេដែលមិនរកឈ្មោលក្រោយផ្តាច់ដោះ",
+    "แม่ที่ไม่เป็นสัดหลังหย่านม"
+  ]
+});
+Object.assign(TR, { 같이: ["Cùng làm", "सँगै", "ធ្វើជាមួយគ្នា", "ทำด้วยกัน"] });
+Object.assign(TR, {
+  "직원 쉬는 날 · 기본 관리는 대표가 합니다": [
+    "Nhân viên nghỉ · chủ trại chăm sóc cơ bản",
+    "कामदारको बिदा · आधारभूत हेरचाह मालिकले गर्छ",
+    "បុគ្គលិកសម្រាក · ម្ចាស់ថែទាំមូលដ្ឋាន",
+    "พนักงานหยุด · เจ้าของดูแลพื้นฐาน"
+  ],
+  "대표 쉬는 날": ["Chủ trại nghỉ", "मालिकको बिदा", "ម្ចាស់សម្រាក", "เจ้าของหยุด"]
+});
 /* ================= v0.3 · 목록·계정·권한 ================= */
 const SEMENS = ["듀록 정액", "요크셔 정액", "랜드레이스 정액", "자연교배"],
   DESTS = ["○○도축장", "△△공판장"];
@@ -12585,6 +12814,7 @@ function drawView() {
     morning: vMorning,
     count: vCount,
     cal: vCal,
+    week: vWeek,
     feedset: vFeedSet,
     feedchk: vFeedCheck,
     gfeed: vGestFeed,
@@ -12632,7 +12862,7 @@ function vHome() {
   h += closeBanner();
   if (false)
     h += `<button class="banner" type="button" data-a="goClose" data-v="${addDays(TODAY, -1)}"><b>${t("어제 미입력")} ${yMiss}</b><span>${t("눌러서 입력하거나 ‘없음’으로 마감하세요")} ›</span></button>`;
-  h += wxHome() + questGauge(buildTodos());
+  h += dayCard() + wxHome() + questGauge(buildTodos());
   const c = statusCounts();
   h += `<div class="homegrid"><div>`;
   h +=
@@ -12679,6 +12909,8 @@ function vHome() {
 }
 function itemShort(it) {
   if (it.rgm || it.rg) return it.label.split(" · ")[0];
+  if (it.hz) return it.hz.name;
+  if (it.mv) return `${bName(it.mv.b.k).replace(" 돈군", "")} → ${t(it.mv.to)}`;
   const x = it.emp
     ? t(it.emp.name.replace(" 빈", ""))
     : it.fdv
@@ -12774,6 +13006,10 @@ function openTodo(k) {
         return `<div class="sow ${log ? "done" : ""}"><div class="sow-top"><b>${bName(it.b.k)} · ${it.v.p.name}</b><span class="dd" style="color:${it.sev === "bad" ? "var(--red)" : "var(--amber)"}">${VST[it.v.st][1]}</span></div><div class="sow-meta">${bAge(it.b)}w · ${t(stagePlan(bAge(it.b)))} · ${it.v.done}/${it.v.need}${t("두")}</div><div class="prog-bar"><i style="width:${Math.min(100, (it.v.done / it.v.need) * 100)}%"></i></div><div class="acts"><button class="act pri" type="button" data-a="input" data-v="돈군백신" data-batch="${it.b.k}" data-vax="${it.v.p.name}">${t("접종 기록")}</button></div>${ck}</div>`;
       if (it.item)
         return `<div class="sow ${log ? "done" : ""}"><div class="sow-top"><b>${esc(it.item.name)}</b><span class="dstate ds-wait">${t("재고 부족")}</span></div><div class="sow-meta">${t(it.item.cat)} · ${it.label}</div><div class="acts"><button class="act pri" type="button" data-a="input" data-v="재고" data-item="${it.item.id}">${t("입고 기록")}</button></div>${ck}</div>`;
+      if (it.hz)
+        return `<div class="sow ${log ? "done" : ""}"><div class="sow-top"><b>💉 ${esc(it.hz.name)}</b><span class="dd">${it.hz.sows.length}${t("두")}</span></div><div class="sow-meta">${esc(it.label)}</div><div class="sow-meta">${it.hz.sows.map(esc).join(", ")}</div>${ck}</div>`;
+      if (it.mv)
+        return `<div class="sow ${log ? "done" : ""}"><div class="sow-top"><b>${bName(it.mv.b.k)} · ${t(it.mv.from)} → ${t(it.mv.to)}</b></div><div class="sow-meta">${esc(it.label)}</div><div class="acts"><button class="act pri" type="button" data-a="mvIn" data-v="${esc(it.mv.key)}">${t("이동 기록")}</button></div>${ck}</div>`;
       if (it.rgm)
         return `<div class="sow"><div class="sow-top"><b>${t("정시 교배")}</b></div><div class="sow-meta">${esc(it.label)}</div><div class="acts"><button class="act pri" type="button" data-a="rgmOpen" data-v="${esc(it.rgm)}">${t("교배 기록")}</button></div></div>`;
       if (it.rg)
@@ -13379,7 +13615,7 @@ function baCommit() {
   );
   state.cfg.prog.forEach(p => {
     if (!want.has(p.name) || recsOf("돈군백신").some(r => r.data.batch === k && r.data.vax === p.name)) return;
-    const wd = addDays(k, p.day) > TODAY ? TODAY : addDays(k, p.day);
+    const wd = bvaxOn(k, p) > TODAY ? TODAY : bvaxOn(k, p);
     state.records.push({
       id: "bi" + fnvS(k + p.name),
       type: "돈군백신",
@@ -14665,6 +14901,7 @@ function baseState() {
     cfg: {
       stage: FARM.stage.map(x => x.slice()),
       prog: FARM.vax.piglet.map(p => ({ ...p })),
+      progV: 1,
       semenPerSow: FARM.semen.perSow,
       deadOne: 3,
       deadDay: 3
@@ -15631,30 +15868,47 @@ function calEvents() {
     if (i.stage === "임신" || i.stage === "교배") {
       const due = addDays(i.mate, CFG.gest);
       if (due >= w0 && due <= end) add(due, "분만", s.id);
+      const iu = wkOn("induce", addDays(i.mate, FARM.induceDay));
+      if (can("admin") && iu <= addDays(due, 1) && iu >= w0 && iu <= end) add(iu, "분만 유도제", s.id);
+      const mi = moveinOn(due);
+      if (mi >= w0 && mi <= end && s.loc !== "분만사") add(mi, "분만사 입식", s.id);
       const rc = addDays(i.mate, FARM.pregDays[0]);
       if (i.stage === "교배" && rc >= w0 && rc <= end) add(rc, "임신확인", s.id);
       FARM.vax.late.forEach(v => {
-        const d = addDays(due, -v.wk * 7);
+        const d = lateOn(due, v);
         if (d >= w0 && d <= end && !sowVaxDone(s.id, v.name, i.mate))
           add(d, "백신", s.id + " " + v.name.split(" (")[0]);
       });
     }
     if (i.stage === "포유") {
-      const d = addDays(i.farrow, CFG.weanDay);
+      const d = weanOn(i.farrow);
       if (d >= w0 && d <= end) add(d, "이유", s.id);
+      FARM.vax.litter.forEach(v => {
+        const l = litOn(i.farrow, v);
+        if (l >= w0 && l <= end && !tdLog(tdKey("lit", `${s.id}|${i.farrow}|${v.day}`))) add(l, "새끼 처치", s.id);
+      });
     }
     if (i.stage === "이유") {
-      const d = addDays(i.since, 4);
+      const d = mateOn(i.since);
       if (d >= w0 && d <= end) add(d, "교배", s.id);
     }
   });
   liveBatches().forEach(b =>
     state.cfg.prog.forEach(p => {
-      const d = addDays(b.k, p.day),
+      const d = bvaxOn(b.k, p),
         v = bVax(b, p);
       if (d >= w0 && d <= end && v.st !== "done") add(d, "돈군백신", bName(b.k).replace(" 돈군", "") + " " + p.name);
     })
   );
+  liveBatches().forEach(b =>
+    moveSteps(b.k).forEach(m => {
+      if (m.on >= w0 && m.on <= end) add(m.on, "돈군 옮기기", `${bName(b.k).replace(" 돈군", "")} → ${m.to}`);
+    })
+  );
+  hormPlan().forEach(h => {
+    if (h.on >= w0 && h.on <= end)
+      add(h.on, "호르몬 주사", `${h.name}${h.time ? " " + h.time : ""} ${h.sows.length}두`);
+  });
   [y => y].forEach(() =>
     FARM.vax.annual.forEach(v =>
       v.when.forEach(([m, w, r]) => {
@@ -15816,7 +16070,7 @@ Object.assign(A, {
    홈: 나에게 맡긴 일 → 입력 6종 → 모돈 번호 찾기(보기만) → 오늘 내가 한 일 → 인계 메모 → 다른 할 일 */
 const ROOKIE_KEY = KEY + "-rookie",
   ROOKIE_NAV = ["home", "todo", "sows"],
-  ROOKIE_TABS = ["home", "todo", "sows", "sow", "barnmap", "input", "morning", "feedchk"],
+  ROOKIE_TABS = ["home", "todo", "sows", "sow", "barnmap", "input", "morning", "feedchk", "week"],
   ROOKIE_BLOCK = ["bmMove", "stallPut", "gfOv", "gfOvClr", "bcsSave", "bcsList", "sowAdd", "loc", "peOpen", "scEdit"], // 배치도·모돈 현황판은 보기만
   ROOKIE_Q = ["폐사", "이동", "사료", "특이사항", "소독", "분뇨"],
   ROOKIE_NO = "신입 직원용 화면에서는 쓸 수 없어요";
@@ -15846,7 +16100,7 @@ function vRookieHome() {
       .filter(r => r.workDate === TODAY && r.user === state.user)
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   let h = `<div class="banner info"><b>🔰</b><span>${t("신입 직원용 화면")}</span><button type="button" class="act" data-a="rookieOff">${t("끄기")}</button><button type="button" class="act" data-a="logout">${t("로그아웃")}</button></div>`;
-  h += questGauge(buildTodos()) + amHomeCard();
+  h += dayCard() + questGauge(buildTodos()) + amHomeCard();
   h += `<div class="sec-t">${t("나에게 맡긴 일")}</div>`;
   h += mine.length ? mine.map(todoBtn).join("") : `<div class="empty">${t("오늘 나에게 맡긴 일이 없습니다.")}</div>`;
   h += `<div class="sec-t">${t("오늘 입력")}</div><div class="qgrid">${ROOKIE_Q.filter(
@@ -15898,6 +16152,416 @@ Object.assign(A, {
     if (!confirm(t("신입 직원용 화면을 끌까요?"))) return;
     rookieSet(false);
     go("home");
+  }
+});
+/* ================= 요일표 (대표 요청 2026-12-31) =================
+   ‘오늘은 목요일, 이유하는 날입니다’ — 비슷한 일을 요일로 묶어 훈련. 요일은 FARM.week(05) ← state.wk(대표가 요일표 화면에서 바꿈)
+   날짜 계산은 여기 한 곳: weanOn·mateOn·litOn·bvaxOn·moveinOn·moveSteps (할 일·달력·현황판이 같이 씀)
+ 아래쪽: 정시 수정 호르몬 주사(state.tai, 설명서 기준, 기본 켜짐) */
+const WK_NAMES = ["월", "화", "수", "목", "금", "토", "일"];
+const wkD = k => (state.wk || {})[k] || FARM.week[k] || []; // horm 은 요일 없이 주사 날에만
+const wkNo = d => diff(weekStart(d), d) + 1;
+// d 부터 그날 포함, 그 일을 하는 가장 가까운 요일
+function wkOn(k, d) {
+  for (let i = 0; i < 7; i++) if (wkD(k).includes(wkNo(addDays(d, i)))) return addDays(d, i);
+  return d;
+}
+const weanOn = f => addDays(weekStart(f), CFG.weanDay + wkD("wean")[0] - 1); // 분만한 주의 4주 뒤 그 요일
+const mateOn = w => {
+  const P = taiWean(w); // 정시 수정을 쓰면 주사 다음 날
+  return P ? P.ai.date : wkOn("mate", addDays(w, CFG.weanMateLimit - 1));
+};
+const moveinOn = due => addDays(weekStart(due), -7 + wkD("movein")[0] - 1); // 분만 예정 전주
+const bvaxOn = (k, p) => wkOn(p.day <= 28 ? "vaxA" : "vaxB", addDays(k, p.day));
+// 새끼 처치: 2~3일째 안에 처치 요일이 있으면 그날, 없으면 3일째(포세리스를 3일령 안에)
+function litOn(f, v) {
+  const x = wkOn("lit", addDays(f, v.day - 1));
+  return x <= addDays(f, v.day) ? x : addDays(f, v.day);
+}
+const lateOn = (due, v) => wkOn("vaxB", addDays(due, -v.wk * 7 - 3)); // 분만 전 모돈 백신: 정한 주에서 가장 가까운 백신 요일
+// 분만 유도제: 정한 요일에 임신 113일이 지난 모돈만 · 대표에게만 보임(대표 2026-12-31)
+function induceTodos() {
+  const it = [];
+  if (can("admin") && wkD("induce").includes(wkNo(REF)))
+    activeSows().forEach(s => {
+      const i = statusOf(s);
+      if (i.stage !== "임신" || diff(i.mate, REF) < FARM.induceDay) return;
+      it.push({
+        s,
+        i,
+        label: `${t("임신")} ${diff(i.mate, REF)}${t("일")} · ${t("분만 예정")} ${kDate(addDays(i.mate, CFG.gest))}`,
+        sev: "warn"
+      });
+    });
+  return [{ k: "induce", t: "분만 유도제 (대표)", items: it, act: null }];
+}
+// 돈군이 다음 돈사로 가는 날 (분만사 → 인큐베이터는 이유 날 같이 하므로 뺌)
+function moveSteps(k) {
+  const S = state.cfg.stage,
+    out = [];
+  let a = 0;
+  S.forEach(([n, w], i) => {
+    a += w;
+    if (i && S[i + 1])
+      out.push({ from: n, to: S[i + 1][0], on: addDays(k, a * 7 + wkD("move")[0] - 1), key: `${k}|${S[i + 1][0]}` });
+  });
+  return out;
+}
+function moveTodos() {
+  const it = [];
+  liveBatches().forEach(b =>
+    moveSteps(b.k).forEach(m => {
+      const late = diff(m.on, REF);
+      if (late < 0 || late > 6) return;
+      const lg = tdLog(tdKey("move", m.key));
+      if (lg && localDateOf(lg.at) !== TODAY) return;
+      if (
+        recsOf("이동").some(r => r.data.from === m.from && r.data.to === m.to && Math.abs(diff(m.on, r.workDate)) <= 3)
+      )
+        return;
+      const n = bHeads(b, bAge(b));
+      it.push({
+        mv: { ...m, b, n },
+        label: `${bAge(b)}${t("주령")} · ${n}${t("두")} · ${kDate(m.on)}`,
+        sev: late > 1 ? "bad" : "warn"
+      });
+    })
+  );
+  return [{ k: "move", t: "돈군 옮기기", items: it, act: null }];
+}
+
+// ---- 요일별 일 ---- kinds: 할 일 묶음 · rec: 오늘 기록이 있으면 ‘했어요’ · 둘 다 없으면 직접 ‘했어요’를 누르는 일
+const WK_JOBS = [
+  {
+    k: "mate",
+    n: "교배·임신 확인",
+    say: "교배하는 날",
+    boss: 1, // 교배는 대표가 직접(대표 2026-12-31)
+    kinds: ["regumate", "mate", "mate2", "remate", "ret"],
+    rec: ["교배", "임신확인"],
+    how: "웅돈을 붙여 발정을 확인하고, 가만히 서 있는 모돈부터 교배합니다. 교배한 지 3주 된 모돈은 다시 발정이 왔는지 봅니다."
+  },
+  {
+    k: "horm",
+    n: "호르몬 주사",
+    say: "호르몬 주사 놓는 날",
+    boss: 1,
+    kinds: ["horm"],
+    how: "할 일에 나온 약·모돈·시각을 확인하고 놓습니다. 배란 유도 주사를 놓은 모돈은 적힌 시각에 한 번 교배합니다."
+  },
+  {
+    k: "lit",
+    n: "새끼 처치",
+    say: "새끼 처치하는 날",
+    kinds: ["lit"],
+    how: "가나비강·바이트릴·단미·포세리스·거세를 한 번에 합니다. 견치는 하지 않습니다. 아픈 새끼는 건너뛰고 팀장에게 알립니다."
+  },
+  {
+    k: "vaxA",
+    n: "젖먹이 백신",
+    say: "젖먹이 백신 놓는 날",
+    both: 1, // 대표와 직원이 같이
+    kinds: ["bvax"],
+    pick: it => it.v.p.day <= 28,
+    how: "할 일에 나온 백신 이름과 두수를 확인하고 놓습니다. 한 돈방이 끝나면 주사침을 바꿉니다."
+  },
+  {
+    k: "move",
+    n: "돈군 옮기기",
+    say: "돈군 옮기는 날",
+    kinds: ["move"],
+    rec: ["이동"],
+    how: "나이 많은 돈군부터 옮겨 앞자리를 비웁니다. 옮긴 두수를 세어 이동 기록에 넣습니다."
+  },
+  {
+    k: "movein",
+    n: "분만사 입식",
+    say: "분만사 입식하는 날",
+    both: 1,
+    kinds: ["movein"],
+    how: "다음 주에 분만할 모돈을 깨끗이 씻고 말린 분만틀로 옮깁니다. 물이 나오는지 확인합니다."
+  },
+  {
+    k: "induce",
+    n: "분만 유도제",
+    say: "분만 유도제 놓는 날",
+    boss: 1,
+    kinds: ["induce"],
+    how: "임신 113일이 지난 모돈만 목록에 나옵니다. 목록에 없는 모돈은 놓지 않고 자연 분만을 기다립니다. 약과 양은 약 설명서대로 합니다."
+  },
+  {
+    k: "books",
+    n: "기록 정리",
+    say: "기록 정리하는 날",
+    boss: 1,
+    how: "빠진 기록을 채우고, 돈사별 두수와 약·사료 재고를 맞춥니다. 내일 이유할 모돈과 분만할 모돈을 확인합니다."
+  },
+  {
+    k: "wean",
+    n: "이유",
+    say: "이유하는 날",
+    kinds: ["wean"],
+    rec: ["이유"],
+    how: "새끼 두수를 세어 이유 기록에 넣고 인큐베이터로 옮깁니다. 모돈은 교배사로 옮깁니다."
+  },
+  {
+    k: "farrow",
+    n: "분만 돌보기",
+    say: "분만하는 날",
+    kinds: ["farrow"],
+    rec: ["분만"],
+    how: "난산이 없는지 자주 보고, 갓 난 새끼를 말려 초유를 먹입니다. 총산·사산 두수를 분만 기록에 넣습니다."
+  },
+  {
+    k: "vaxB",
+    n: "큰 새끼·모돈 백신",
+    say: "큰 새끼·모돈 백신 놓는 날",
+    kinds: ["bvax", "svax"],
+    pick: it => !it.b || it.v.p.day > 28,
+    how: "할 일에 나온 백신 이름과 두수를 확인하고 놓습니다. 한 돈방이 끝나면 주사침을 바꿉니다."
+  },
+  {
+    k: "wash",
+    n: "빈 분만틀 세척",
+    say: "분만틀 씻는 날",
+    how: "어제 비운 분만틀의 똥과 사료를 치우고, 물로 씻은 뒤 말립니다."
+  },
+  {
+    k: "clean",
+    n: "소독",
+    say: "소독하는 날",
+    rec: ["소독"],
+    how: "씻어서 말린 자리와 통로를 소독합니다. 끝나면 소독 기록을 넣습니다."
+  }
+];
+const wkOne = ["move", "movein", "wean", "induce"]; // 요일이 하나뿐인 일
+const wkWho = j => (j.boss ? t("대표") : j.both ? t("같이") : "");
+const wkJobs = () => WK_JOBS.filter(j => !j.boss || can("admin"));
+const wkKey = k => `wk|${TODAY}|${k}`;
+// 쉬는 사람 (요일 번호)
+const wkOff = d =>
+  FARM.off.staff.includes(d)
+    ? t("직원 쉬는 날 · 기본 관리는 대표가 합니다")
+    : FARM.off.boss.includes(d)
+      ? t("대표 쉬는 날")
+      : "";
+// 오늘 그 일의 상태: 남은 할 일 묶음 · 남은 개수 · 했는지
+function wkState(j) {
+  let left = 0,
+    all = 0,
+    open = null;
+  const who = []; // 어느 모돈·돈군인지
+  buildTodos().forEach(x => {
+    if (!(j.kinds || []).includes(x.k)) return;
+    const I = j.pick ? x.items.filter(j.pick) : x.items,
+      l = I.filter(it => !tdLog(tdKey(x.k, itemTarget(it)))).length;
+    all += I.length;
+    I.forEach(it => {
+      const w = itemShort(it);
+      if (!tdLog(tdKey(x.k, itemTarget(it))) && !who.includes(w)) who.push(w);
+    });
+    left += l;
+    if (l && !open) open = x.k;
+  });
+  const lg = tdLog(wkKey(j.k)),
+    rec = (j.rec || []).reduce((s, y) => s + recsOf(y).filter(r => r.workDate === TODAY).length, 0);
+  return { left, all, open, who, lg, done: !left && (!!lg || rec > 0 || all > 0), manual: !j.kinds };
+}
+function dayCard() {
+  const wd = wkNo(TODAY),
+    J = wkJobs()
+      .map(j => ({ j, s: wkState(j), on: wkD(j.k).includes(wd) }))
+      .filter(x => x.on || x.s.left)
+      .sort((a, b) => b.on - a.on),
+    main = J.filter(x => x.on);
+  let h = `<div class="sec-t">${t("오늘은")} ${t(WK_NAMES[wd - 1] + "요일")} <button type="button" data-a="tab" data-v="week">${t("한 주 보기")} ›</button></div><div class="panel wkcard"><div class="wk-say">${
+    main.length ? main.map(x => t(x.j.say)).join(" · ") : t("기본 관리만 하는 날")
+  }</div>`;
+  h += J.map(({ j, s, on }, i) => {
+    const op = ui.wkHow === j.k,
+      st = s.done
+        ? `<span class="wk-ok">✓ ${t("했어요")}${s.lg ? ` · ${esc(s.lg.user)}` : ""}</span>`
+        : s.left
+          ? `<span>${t("남은 일")} ${s.left}${on || !wkD(j.k).length ? "" : ` · ${t("밀린 일")}`}</span>`
+          : s.manual
+            ? `<span>${t("아직")}</span>`
+            : `<span>${t("오늘 대상 없음")}</span>`,
+      go = s.left
+        ? `<button class="act pri" type="button" data-a="todo" data-v="${s.open}">${t("하기")}</button>`
+        : s.manual
+          ? `<button class="act ${s.lg ? "" : "pri"}" type="button" data-a="wkDone" data-v="${j.k}">${s.lg ? t("취소") : t("했어요")}</button>`
+          : "";
+    return `<div class="wk-row ${s.done ? "done" : ""}"><b class="wk-n">${i + 1}</b><div class="wk-t"><b>${t(j.n)}${wkWho(j) ? ` <i class="wk-b">${wkWho(j)}</i>` : ""}</b><small>${st}</small>${s.who.length ? `<small class="wk-who">${esc(s.who.slice(0, 5).join(", "))}${s.who.length > 5 ? " …" : ""}</small>` : ""}</div><button class="act" type="button" data-a="wkHow" data-v="${j.k}" aria-expanded="${op}">${t("방법")}</button>${go}</div>${op ? `<div class="wk-how">${t(j.how)}</div>` : ""}`;
+  }).join("");
+  if (wkOff(wd)) h += `<div class="wk-off">🌙 ${wkOff(wd)}</div>`;
+  return h + `<div class="note">${t("매일: 아침 점검 · 사료 확인 · 폐사 확인")}</div></div>`;
+}
+function vWeek() {
+  const wd = wkNo(TODAY);
+  let h = `<div class="pagehd"><button class="back" type="button" data-a="tab" data-v="home">‹ ${t("홈")}</button><h2>${t("요일표")}</h2></div>`;
+  h += WK_NAMES.map((n, i) => {
+    const J = WK_JOBS.filter(j => wkD(j.k).includes(i + 1));
+    return `<div class="panel wk-day ${i + 1 === wd ? "on" : ""}"><b>${t(n + "요일")}${i + 1 === wd ? ` · ${t("오늘")}` : ""}</b><div>${J.map(j => t(j.n) + (wkWho(j) ? `(${wkWho(j)})` : "")).join(" · ") || t("기본 관리만 하는 날")}</div>${wkOff(i + 1) ? `<div class="wk-off">🌙 ${wkOff(i + 1)}</div>` : ""}</div>`;
+  }).join("");
+  h += `<div class="note">${t("매일: 아침 점검 · 사료 확인 · 폐사 확인")}</div>`;
+  if (can("admin") && !ROOKIE)
+    h +=
+      `<div class="sec-t">${t("요일 바꾸기")}</div><div class="panel">` +
+      WK_JOBS.filter(j => wkD(j.k).length)
+        .map(
+          j =>
+            `<div class="f"><span class="lb">${t(j.n)}</span><div class="chipwrap">${WK_NAMES.map((n, i) => `<button type="button" class="chip wrap ${wkD(j.k).includes(i + 1) ? "on" : ""}" data-a="wkSet" data-v="${j.k}" data-k="${i + 1}">${t(n)}</button>`).join("")}</div></div>`
+        )
+        .join("") +
+      `</div>`;
+  return h;
+}
+
+// ---- 정시 수정 호르몬 주사 ----
+// 유럽 허가 설명서(포셉탈 4µg/mL) 기준: 2.5mL · 이유 83~89시간 뒤 / 레규메이트 마지막 급여 115~120시간 뒤 → 30~33시간 뒤 한 번 수정
+// 레규메이트 뒤 사용은 설명서가 후보돈만이라 그룹이 모두 후보돈일 때만 · PG600(5mL)은 이유 뒤 발정이 안 온 모돈에게만 — 이유 7일 뒤(대표 쉬는 금요일 전날), 3~7일 뒤 발정
+const TAI0 = { on: true, since: "2026-12-31", drug: "포셉탈", ml: 2.5, weanAt: "16:00" },
+  TAI_H = { wean: 88, regu: 118, ai: 30.5 };
+const taiCfg = () => ({ ...TAI0, ...(state.tai || {}) });
+const taiFor = day => {
+  const T = taiCfg();
+  return T.on && day >= T.since ? T : null; // 켜기 전에 이미 지나간 묶음은 바꾸지 않음
+};
+// 날짜·시각에서 h시간 뒤
+function hrsOn(d, hm, h) {
+  const [H, M] = hm.split(":").map(Number),
+    x = H * 60 + M + Math.round(h * 60),
+    r = ((x % 1440) + 1440) % 1440;
+  return { date: addDays(d, Math.floor(x / 1440)), time: pad(Math.floor(r / 60)) + ":" + pad(r % 60) };
+}
+// 주사 시각과 수정 시각 (안 쓰면 null)
+function taiPlan(d, hm, h) {
+  const s = hrsOn(d, hm, h);
+  return taiFor(s.date) ? { shot: s, ai: hrsOn(s.date, s.time, TAI_H.ai) } : null;
+}
+const taiWean = w => taiPlan(w, taiCfg().weanAt, TAI_H.wean);
+function taiRegu(d) {
+  if (!taiCfg().on || !(d.sows || []).length || !d.sows.every(x => (state.sows.find(s => s.id === x) || {}).gilt))
+    return null;
+  const end = addDays(d.start, d.days - 1),
+    f = recsOf("레규급여").find(
+      r => r.workDate === end && r.data.time && reguGroups().some(g => g.id === r.data.batch && g.data === d)
+    );
+  return taiPlan(end, f ? f.data.time : d.at || reguCfg().at, TAI_H.regu);
+}
+function hormPlan() {
+  const C = taiCfg(),
+    out = [];
+  if (!C.on) return out;
+  const live = {},
+    inG = new Set(),
+    W = {},
+    no = {},
+    put = (id, title, P, sows) => {
+      if (P && sows.length)
+        out.push({
+          key: `${id}|ov`,
+          name: `${C.drug} ${C.ml}mL`,
+          title,
+          on: P.shot.date,
+          time: P.shot.time,
+          ai: P.ai,
+          sows
+        });
+    };
+  activeSows().forEach(s => (live[s.id] = s));
+  reguGroups().forEach(g => {
+    const end = addDays(g.data.start, g.data.days - 1);
+    if (addDays(end, 14) >= REF) g.data.sows.forEach(x => inG.add(x));
+    put(
+      g.id,
+      `${t("레규메이트 끝")} ${kDate(end)}`,
+      taiRegu(g.data),
+      g.data.sows.filter(x => live[x] && !live[x].cullPlan)
+    );
+  });
+  Object.values(live).forEach(s => {
+    const i = statusOf(s);
+    if (i.stage !== "이유" || s.cullPlan || inG.has(s.id)) return;
+    (W[i.since] = W[i.since] || []).push(s.id);
+    const on = addDays(i.since, 7);
+    if (on >= C.since) (no[on] = no[on] || []).push(s.id);
+  });
+  Object.entries(W).forEach(([d, a]) => put("wean|" + d, `${t("이유")} ${kDate(d)}`, taiWean(d), a.sort()));
+  Object.entries(no).forEach(([d, a]) =>
+    out.push({ key: `pg|${d}`, name: "PG600 5mL", title: t("이유 뒤 발정이 안 온 모돈"), on: d, sows: a.sort(), pg: 1 })
+  );
+  return out;
+}
+function hormTodos() {
+  const it = [];
+  hormPlan().forEach(p => {
+    const late = diff(p.on, REF);
+    if (late < 0 || late > 1) return;
+    const lg = tdLog(tdKey("horm", p.key));
+    if (lg && localDateOf(lg.at) !== TODAY) return;
+    it.push({
+      hz: p,
+      label: `${p.title} · ${kDate(p.on)}${p.time ? " " + p.time : ""}${p.ai ? ` → ${t("교배")} ${kDate(p.ai.date)} ${p.ai.time} ${t("한 번")}` : ""}${late ? ` · ${t("시각 지남")}` : ""}`,
+      sev: late ? "bad" : "warn"
+    });
+  });
+  return [{ k: "horm", t: "호르몬 주사 (정시 수정)", items: it, act: null }];
+}
+function vTaiSet() {
+  const C = taiCfg(),
+    P = hrsOn(TODAY, C.weanAt, TAI_H.wean),
+    Q = hrsOn(P.date, P.time, TAI_H.ai);
+  return `<div class="sec-t">${t("정시 수정 호르몬 주사")}</div><div class="panel"><div class="setrow"><span><b>${t("주사 할 일 띄우기")}</b><br><small class="sow-meta">${t("약 설명서 기준입니다. 약이 없으면 끄세요.")}</small></span><button class="act ${C.on ? "pri" : ""}" type="button" data-a="taiTog">${C.on ? t("켜짐") : t("꺼짐")}</button></div>
+    <div class="setrow"><span>${t("배란 유도 약")}</span><input type="text" value="${esc(C.drug)}" data-tai="drug" aria-label="${t("배란 유도 약")}" style="width:150px"></div>
+    <div class="setrow"><span>${t("모돈을 떼는 시각 (이유)")}</span><input type="time" value="${C.weanAt}" data-tai="weanAt" aria-label="${t("모돈을 떼는 시각 (이유)")}"></div>
+    <div class="note">${t("이유")}: ${diff(TODAY, P.date)}${t("일 뒤")} ${P.time} ${t("주사")} ${C.ml}mL → ${diff(TODAY, Q.date)}${t("일 뒤")} ${Q.time} ${t("수정")} ${t("한 번")}</div>
+    <div class="note">${t("유럽 설명서 기준: 이유 83~89시간 뒤, 후보돈은 레규메이트 마지막 급여 115~120시간 뒤에 주사하고 30~33시간 뒤 한 번 수정합니다. 국내 제품 설명서와 다르면 그쪽을 따르세요.")}</div>
+    <div class="note">${t("PG600은 이유 뒤 발정이 안 온 모돈에게만 놓습니다.")}</div></div>`;
+}
+document.addEventListener("change", e => {
+  const k = e.target.dataset && e.target.dataset.tai,
+    v = k && e.target.value.trim();
+  if (!v || !can("admin")) return;
+  state.tai = { ...(state.tai || {}), [k]: v };
+  save();
+  render();
+  toast(t("저장했습니다"));
+});
+Object.assign(A, {
+  wkHow: v => {
+    ui.wkHow = ui.wkHow === v ? "" : v;
+    render();
+  },
+  wkDone: v => {
+    const k = wkKey(v);
+    state.todoLog = state.todoLog || {};
+    if (state.todoLog[k]) delete state.todoLog[k];
+    else state.todoLog[k] = { memo: "", user: state.user, at: new Date().toISOString() };
+    save();
+    render();
+  },
+  wkSet: (v, el) => {
+    if (!can("admin")) return;
+    const d = +el.dataset.k,
+      cur = wkD(v),
+      nx = wkOne.includes(v) ? [d] : cur.includes(d) ? cur.filter(x => x !== d) : [...cur, d].sort();
+    if (!nx.length) return toast(t("요일을 하나는 골라야 합니다"));
+    state.wk = { ...(state.wk || {}), [v]: nx };
+    save();
+    render();
+  },
+  mvIn: v => {
+    const x = moveTodos()[0].items.find(i => i.mv.key === v);
+    if (x) openInput("이동", { fv: { from: x.mv.from, to: x.mv.to, n: x.mv.n } });
+  },
+  taiTog: () => {
+    if (!can("admin")) return;
+    const C = taiCfg();
+    if (!C.on && !confirm(t("켜면 오늘부터 주사 할 일이 뜨고 교배는 정해진 시각 한 번으로 바뀝니다. 켤까요?"))) return;
+    state.tai = { ...(state.tai || {}), on: !C.on, since: C.on ? C.since : TODAY };
+    save();
+    render();
   }
 });
 /* ================= v0.3 · 동작 ================= */
@@ -17869,7 +18533,7 @@ const BR_STAGES = [
   ["분만임박", "분만 임박"],
   ["포유", "포유"]
 ];
-const BR_TODO = ["regumate", "regu", "mate2", "mate", "remate", "ret", "movein", "farrow", "wean", "order"];
+const BR_TODO = ["regumate", "regu", "horm", "mate2", "mate", "remate", "ret", "movein", "farrow", "wean", "order"];
 const BR_EV = ["교배", "임신확인", "분만", "이유"];
 // 최근 90일 성적: 첫 교배(같은 발정 3일 안은 하나) → 결과(임신·재발·공태·유산) · 재귀일수 · 정액별
 function breedStats(days = 90) {
@@ -18042,6 +18706,7 @@ function addMin(hm, m) {
     x = h * 60 + mm + m;
   return `${String(Math.floor(x / 60) % 24).padStart(2, "0")}:${String(x % 60).padStart(2, "0")}`;
 }
+const sd = x => +x.slice(5, 7) + "/" + +x.slice(8); // 1/4
 function vRegu() {
   const B = reguBatches(),
     C = reguCfg();
@@ -18092,7 +18757,9 @@ function vRegu() {
       })
       .join("")}</div>`;
   if (can("admin"))
-    h += `<div class="setrow"><span>${t("정시 교배 시각")} (${t("4·5일째")})</span><span class="row2" style="gap:6px;flex:none"><input type="time" value="${MT.mateAm}" data-rgset="mateAm"><input type="time" value="${MT.matePm}" data-rgset="matePm"></span></div>`;
+    h +=
+      `<div class="setrow"><span>${t("정시 교배 시각")} (${t("4·5일째")})</span><span class="row2" style="gap:6px;flex:none"><input type="time" value="${MT.mateAm}" data-rgset="mateAm"><input type="time" value="${MT.matePm}" data-rgset="matePm"></span></div>` +
+      vTaiSet();
   return h;
 }
 Object.assign(A, {
@@ -18201,8 +18868,10 @@ function diff0(a, b) {
 function reguMating(d) {
   const C = { mateAm: "08:00", matePm: "17:00", mateDay: 4, ...(state.regu || {}) },
     end = addDays(d.start, d.days - 1),
+    T = taiRegu(d), // 배란 유도 주사를 쓰면 정해진 시각에 한 번만
     d1 = addDays(end, C.mateDay),
     d2 = addDays(d1, 1);
+  if (T) return [{ n: 1, date: T.ai.date, time: T.ai.time }];
   return [
     [d1, C.mateAm],
     [d1, C.matePm],
@@ -18288,7 +18957,7 @@ function reguMateTodos() {
   try {
     it = reguMateDue().map(({ g, m }) => ({
       rgm: g.id + "|" + m.n,
-      label: `${t("동기화 그룹 교배")} (${t("레규")}) ${m.n}/4${t("회")} · ${g.data.sows.length}${t("두")} · ${m.time}`,
+      label: `${t("동기화 그룹 교배")} (${t("레규")}) ${m.n}/${reguMating(g.data).length}${t("회")} · ${g.data.sows.length}${t("두")} · ${m.time}`,
       sev: nowHM() >= m.time ? "bad" : "warn"
     }));
   } catch (e) {}
@@ -18299,7 +18968,7 @@ function reguMateSows() {
   const s = new Set();
   reguGroups().forEach(g => {
     const M = reguMating(g.data);
-    if (TODAY >= addDays(M[0].date, -3) && TODAY <= M[3].date) g.data.sows.forEach(x => s.add(x));
+    if (TODAY >= addDays(M[0].date, -3) && TODAY <= M[M.length - 1].date) g.data.sows.forEach(x => s.add(x));
   });
   return s;
 }
@@ -18321,7 +18990,7 @@ function reguMateSheet(id) {
   const S = ui.rgm.skip,
     M = reguMating(g.data)[+n - 1];
   $("#sheetRoot").innerHTML =
-    `<div class="scrim" data-a="scrim"><div class="sheet" role="dialog" aria-modal="true"><div class="sh-hd"><h2>${t("정시 교배")} (${t("레규")}) ${n}/4${t("회")} · ${M.time}</h2><button class="x" type="button" data-a="closeSheet">${t("닫기")}</button></div><div class="sh-bd">
+    `<div class="scrim" data-a="scrim"><div class="sheet" role="dialog" aria-modal="true"><div class="sh-hd"><h2>${t("정시 교배")} (${t("레규")}) ${n}/${reguMating(g.data).length}${t("회")} · ${M.time}</h2><button class="x" type="button" data-a="closeSheet">${t("닫기")}</button></div><div class="sh-bd">
     <div class="note">${t("이번에 교배하지 않은 모돈만 눌러서 빼세요.")}</div><div class="chipwrap">${g.data.sows.map(s => `<button type="button" class="chip wrap ${S.includes(s) ? "" : "on"}" data-a="rgmSkip" data-v="${s}">${s}</button>`).join("")}</div>
     <div class="acts"><button class="act pri" type="button" data-a="rgmSave">${g.data.sows.length - S.length}${t("두")} ${t("교배 기록")}</button></div></div></div></div>`;
 }
@@ -18346,7 +19015,7 @@ Object.assign(A, {
     closeSheet();
     save();
     render();
-    toast(`${t("정시 교배")} ${n}/4${t("회")} · ${L2.length}${t("두")} ✓`);
+    toast(`${t("정시 교배")} ${n}${t("차")} · ${L2.length}${t("두")} ✓`);
   }
 });
 // 급여 늦음: 모든 화면 맨 위 빨간 띠 (1시간 지나면)
@@ -18409,8 +19078,7 @@ DASH_P.regu = () => {
     const d = b.d,
       M = reguMating(d),
       done = M.filter(m => recsOf("교배").some(r => r.data.rg === b.r.id && r.data.session === m.n)).length;
-    const sd = x => +x.slice(5, 7) + "/" + +x.slice(8),
-      head = `<div class="rg-h">${sd(d.start)}~ · ${d.sows.length}${t("두")}</div>`;
+    const head = `<div class="rg-h">${sd(d.start)}~ · ${d.sows.length}${t("두")}</div>`;
     if (b.on) {
       const st = reguAlertStage(d.at, now, b.todayFed),
         fed = b.todayFed
@@ -18420,7 +19088,7 @@ DASH_P.regu = () => {
       <div class="d-mu">${fed}${b.miss.length ? ` · <span style="color:var(--red)">${t("빠짐")} ${b.miss.length}${t("일")}</span>` : ""}${b.off ? ` · ${t("시각·양 벗어남")} ${b.off}` : ""} · ${t("정시 교배")} ${sd(M[0].date)}</div>`;
     }
     const nx = M.find(m => !recsOf("교배").some(r => r.data.rg === b.r.id && r.data.session === m.n));
-    return `${head}<div class="d-bar"><span>${t("교배")}</span><div class="d-track"><div class="d-fill" style="width:${(done / 4) * 100}%;background:var(--accent,#2b8a3e)"></div></div><span class="d-v"><b>${done}</b>/4</span></div>
+    return `${head}<div class="d-bar"><span>${t("교배")}</span><div class="d-track"><div class="d-fill" style="width:${(done / M.length) * 100}%;background:var(--accent,#2b8a3e)"></div></div><span class="d-v"><b>${done}</b>/${M.length}</span></div>
     <div class="d-mu">${t("급여 끝")} ${sd(b.end)}${b.miss.length ? ` · <span style="color:var(--red)">${t("빠짐")} ${b.miss.length}${t("일")}</span>` : ""} · ${nx ? `${t("다음 교배")} ${sd(nx.date)} ${nx.time} (${nx.n}${t("차")})` : t("정시 교배 끝")} · ${t("발정 예상")} ${sd(b.est[0])}~${sd(b.est[1])}</div>`;
   });
   return [
@@ -19774,6 +20442,18 @@ try {
   FARM.items.forEach(([name, cat, unit, par, withdraw]) => {
     if (!have.has(name)) state.items.push({ id: "i" + ++n + "x", name, cat, unit, par, withdraw });
   });
+}
+// 마이코·글레서 7·14일 → 설명서 기준 14·28일(대표 2026-12-31) · 한 번만, 대표가 따로 바꾼 값은 그대로
+if (state.cfg && state.cfg.prog && !state.cfg.progV) {
+  const P = state.cfg.prog,
+    a = P.find(p => p.name === "마이코·글레서 1차"),
+    b = P.find(p => p.name === "마이코·글레서 2차");
+  if (a && b && a.day === 7 && b.day === 14) {
+    a.day = 14;
+    b.day = 28;
+  }
+  state.cfg.progV = 1;
+  save();
 }
 syncLists();
 state.cfgSt = state.cfgSt || { ...CFG.st };
