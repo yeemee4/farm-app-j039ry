@@ -68,8 +68,30 @@ function headLedger() {
       ...recsOf("실사")
         .filter(r => r.data && isBarn(r.data.barn))
         .map(r => ({ r, o: 1 }))
-    ].sort((a, b) => a.r.workDate.localeCompare(b.r.workDate) || a.o - b.o);
-    E.forEach(({ r, o }) => {
+    ];
+    // 이유(대표 2026-12-31): 분만 주 돈군의 모든 복이 이유하면, 마지막 이유일에 돈군 두수 = 이유두수 합계(그날의 실사)
+    const W = recsOf("이유");
+    B.forEach(b => {
+      if (!b.f || !b.f.length) return;
+      let n = 0,
+        last = "";
+      for (const f of b.f) {
+        const nx = recsOf("분만").find(g => g.data.sow === f.data.sow && g.workDate > f.workDate),
+          w = W.find(x => x.data.sow === f.data.sow && x.workDate >= f.workDate && (!nx || x.workDate < nx.workDate));
+        if (!w) return;
+        n += +w.data.n || 0;
+        if (w.workDate > last) last = w.workDate;
+      }
+      if (last > b.d0) E.push({ r: { workDate: last }, o: 2, b, n }); // 초기 등록(d0) 전 이유는 이미 등록 두수에 들어 있음
+    });
+    E.sort((a, b) => a.r.workDate.localeCompare(b.r.workDate) || a.o - b.o);
+    E.forEach(({ r, o, b: wb, n: wn }) => {
+      if (o === 2) {
+        const x = wn - H[wb.k];
+        H[wb.k] = wn;
+        if (x) ev[wb.k].push([r.workDate, x]);
+        return;
+      }
       const d = r.workDate,
         C = inBarn(r.data.barn, d);
       if (!C.length) return;
