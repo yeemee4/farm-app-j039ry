@@ -590,7 +590,7 @@ input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and
 .stile{display:grid;gap:4px;text-align:left;background:var(--surface);border:1.5px solid var(--line);border-radius:12px;padding:10px 11px;min-width:0}
 .stile .st-top{display:flex;justify-content:space-between;align-items:center;gap:6px}.stile b{font-family:var(--mono);font-size:17px;color:var(--accent)}
 .stile .stage{font-size:11.5px;padding:2px 7px;white-space:nowrap}
-.stile .st-sub{font-weight:800;font-size:16px}.stile .st-meta{font-size:12px;color:var(--muted)}.stile em{font-style:normal;color:var(--amber);font-weight:700}
+.stile .st-sub{font-weight:800;font-size:16px}.sow-sub.late,.stile .st-sub.late{color:var(--red)}.stile .st-meta{font-size:12px;color:var(--muted)}.stile em{font-style:normal;color:var(--amber);font-weight:700}
 .stile.culled{opacity:.6}
 /* 퀘스트 · 준비물 */
 .quest{background:var(--surface);border:1.5px solid var(--line);border-radius:12px;padding:10px 14px;display:grid;gap:7px}
@@ -1229,7 +1229,7 @@ const ICON_POLY={"BCS": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0
 const BUILD_TAGS=true;
 const MODE="setup";
 const ENV="prod";
-const BUILD_AT="12-31 20:39";
+const BUILD_AT="12-31 22:48";
 /* ================= 농장 설정 (비담농장) =================
    농장마다 다른 값은 모두 여기. 피드백으로 바뀌는 값은 이 파일만 고친다. */
 const APP_VER = "v1.0";
@@ -4573,7 +4573,7 @@ function vSowApp() {
   // 왼쪽
   let L = `<div class="panel">
     <div class="sow-top"><span class="sow-meta">${i.gilt ? "후보돈 · 임신 확인 시 모돈 편입" : i.parity + "산"} · ${esc(s.breed || "품종 미입력")}</span><span class="tags">${i.heat ? `<span class="heat">발정 관찰</span>` : ""}${s.cullPlan && !culled ? `<span class="ptag">도태 예정</span>` : ""}<span class="stage ${i.cls}">${i.label}</span></span></div>
-    <div class="sow-sub" style="font-size:22px">${i.sub}</div>
+    <div class="sow-sub ${sowNextTxt(s, i)[1] ? "late" : ""}" style="font-size:22px">${sowNextTxt(s, i)[0]}</div>${sowDid(s, i)}
     <div class="kv">
       <div><small>현재 산차</small><b>${i.gilt ? "0" : i.parity}</b></div>
       <div><small>도입</small><b style="font-size:14px">${s.intro ? kDate(s.intro) : "-"}</b></div>
@@ -5322,7 +5322,7 @@ function openStall(b, sid) {
     b2 = lastBCS ? lastBCS(s.id, TODAY) : null;
   $("#sheetRoot").innerHTML =
     `<div class="scrim" data-a="scrim"><div class="sheet" role="dialog" aria-modal="true"><div class="sh-hd"><h2>${esc(t(b))} ${sid} · ${s.id}</h2><button class="x" type="button" data-a="closeSheet">${t("닫기")}</button></div><div class="sh-bd">
-    <div class="sow-top"><b>${esc(i.label)}</b><span class="sow-meta">${esc(i.sub || "")} · ${i.gilt ? t("후보") : i.parity + t("산")} · BCS ${b2 ? b2.score : "-"}</span></div>
+    <div class="sow-top"><b>${esc(sowNextTxt(s, i)[0])}</b><span class="sow-meta">${esc(i.label)}${sowNextTxt(s, i)[0] !== i.sub ? " · " + esc(i.sub || "") : ""} · ${i.gilt ? t("후보") : i.parity + t("산")} · BCS ${b2 ? b2.score : "-"}</span></div>
     ${
       g
         ? `<div class="panel gf-ov"><div class="setrow"><span><b>${t("오늘 급여")}</b> <small class="sow-meta">${esc(g.why.join(" · "))}</small></span><div class="stepper"><button type="button" data-a="gfOv" data-v="${s.id}" data-k="-0.1" aria-label="−">−</button><input type="number" value="${g.kg.toFixed(1)}" readonly aria-label="kg"><button type="button" data-a="gfOv" data-v="${s.id}" data-k="0.1" aria-label="+">+</button></div></div>
@@ -12533,6 +12533,11 @@ Object.assign(TR, {
       "รวมลูกหมูที่เกิดใน 2 สัปดาห์เป็นฝูงเดียว (ราว 100 ตัว) ฉีดวันเดียวกัน วัคซีนแม่หมูถ้าใกล้คลอดเกินไปให้ฉีดเร็วขึ้น 1 สัปดาห์"
     ]
 });
+Object.assign(TR, { "레규 중": ["Đang ăn Regu", "रेगु खाँदै", "កំពុងស៊ី Regu", "กำลังกิน Regu"] });
+Object.assign(TR, {
+  임신검정: ["Khám thai", "गर्भ जाँच", "ពិនិត្យផ្ទៃពោះ", "ตรวจท้อง"],
+  "레규 끝": ["Hết Regu", "रेगु सकिने", "ចប់ Regu", "จบ Regu"]
+});
 /* ================= v0.3 · 목록·계정·권한 ================= */
 const SEMENS = ["듀록 정액", "요크셔 정액", "랜드레이스 정액", "자연교배"],
   DESTS = ["○○도축장", "△△공판장"];
@@ -13088,6 +13093,7 @@ function openTodo(k) {
       else
         acts = `<div class="acts"><button class="act pri" type="button" data-a="input" data-v="${x.act}" data-sow="${it.s.id}"${it.vx ? ` data-vname="${esc(it.vx.name)}"` : ""}${x.k === "mate2" ? ` data-round="2차"` : ""}>${esc(L(x.act))} ${t("입력")}</button></div>`;
       return sowCard(it.s, {
+        noDid: true, // 아래 이유 줄에 이미 나옴
         noLoc: true,
         cls: log ? "done" : "",
         acts:
@@ -13110,17 +13116,25 @@ function vSows() {
       ? all.filter(x => x.i.heat).length
       : k === "도태후보"
         ? all.filter(x => cullWhy(x.s)).length
-        : all.filter(x => matchStatus(x.s, x.i, k)).length;
+        : k === "레규"
+          ? all.filter(x => reguNow()[x.s.id]).length
+          : all.filter(x => matchStatus(x.s, x.i, k)).length;
   let h = `<div class="pagehd" style="justify-content:space-between"><h2>${t("모돈")}</h2><button class="act pri" type="button" data-a="sowAdd">+ ${t("모돈 추가")}</button></div>`;
   h += `<input type="search" id="sowQ" inputmode="numeric" pattern="[0-9]*" placeholder="${t("모돈번호 검색")}" value="${esc(ui.sowQ)}" aria-label="${t("모돈번호 검색")}">`;
   h +=
     `<div class="acts" style="margin:-4px 0 4px"><button class="act pri" type="button" data-a="tab" data-v="breed">${t("번식")} ›</button><button class="act" type="button" data-a="tab" data-v="barnmap">🗺 ${t("돈사 배치도")} ›</button></div>` +
     sowTools();
-  h += `<div class="chips">${[["전체", "전체"], ["발정관찰", "발정 관찰"], ["도태후보", "도태 후보"], ...STATUS_KEYS].map(([k, l]) => `<button type="button" class="chip ${ui.sf === k ? "on" : ""}" data-a="sf" data-v="${k}">${t(l)} ${cnt(k)}</button>`).join("")}</div>`;
+  h += `<div class="chips">${[["전체", "전체"], ["발정관찰", "발정 관찰"], ["레규", "레규 중"], ["도태후보", "도태 후보"], ...STATUS_KEYS].map(([k, l]) => `<button type="button" class="chip ${ui.sf === k ? "on" : ""}" data-a="sf" data-v="${k}">${t(l)} ${cnt(k)}</button>`).join("")}</div>`;
   const list = all
     .filter(
       x =>
-        (ui.sf === "발정관찰" ? x.i.heat : ui.sf === "도태후보" ? !!cullWhy(x.s) : matchStatus(x.s, x.i, ui.sf)) &&
+        (ui.sf === "발정관찰"
+          ? x.i.heat
+          : ui.sf === "도태후보"
+            ? !!cullWhy(x.s)
+            : ui.sf === "레규"
+              ? !!reguNow()[x.s.id]
+              : matchStatus(x.s, x.i, ui.sf)) &&
         (!ui.sowLoc || ui.sowLoc === "전체" || x.s.loc === ui.sowLoc) &&
         sowMatch(x.s.id, ui.sowQ) !== null
     )
@@ -13138,7 +13152,7 @@ function sowCard(s, opts = {}) {
   return `<div class="sow ${opts.cls || ""} ${i.key === "도태됨" ? "culled" : ""}">
     <div class="sow-top"><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">${opts.noLink ? `<span class="sow-no">${s.id}</span>` : `<button type="button" class="sow-no" data-a="sowd" data-v="${s.id}" aria-label="${s.id}">${s.id}<span class="chev">›</span></button>`}<span class="sow-meta">${i.gilt ? t("후보돈") : i.parity + t("산")}</span></div>
       <span class="tags">${i.heat ? `<span class="heat">${t("발정 관찰")}</span>` : ""}${s.cullPlan && i.key !== "도태됨" ? `<span class="ptag">${t("도태 예정")}</span>` : ""}<span class="stage ${i.cls}">${i.label}</span></span></div>
-    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><span class="sow-sub">${i.sub}</span><span class="sow-loc">${t(s.loc)}</span></div>
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><span class="sow-sub ${sowNextTxt(s, i)[1] ? "late" : ""}">${sowNextTxt(s, i)[0]}</span><span class="sow-loc">${t(s.loc)}</span></div>${opts.noDid ? "" : sowDid(s, i)}
     ${opts.noLoc || i.key === "도태됨" ? "" : `<div class="seg" role="group" aria-label="${s.id}">${SOW_LOCS.map(l => `<button type="button" class="${s.loc === l ? "on" : ""}" data-a="loc" data-v="${l}" data-sow="${s.id}">${t(l)}</button>`).join("")}</div>`}
     ${opts.acts || ""}
   </div>`;
@@ -13201,9 +13215,49 @@ function sowTools() {
   const L = ["전체", ...SOW_LOCS];
   return `<div class="sowtools"><label class="sel"><span>${t("정렬")}</span><select data-ch="sowSort" aria-label="${t("정렬")}">${SOW_SORTS.map(([k, l]) => `<option value="${k}" ${(ui.sowSort || "번호") === k ? "selected" : ""}>${t(l)}</option>`).join("")}</select></label><label class="sel"><span>${t("돈사")}</span><select data-ch="sowLoc" aria-label="${t("돈사")}">${L.map(l => `<option value="${esc(l)}" ${(ui.sowLoc || "전체") === l ? "selected" : ""}>${t(l)}</option>`).join("")}</select></label></div>`;
 }
+// 다음에 할 일 [이름, 날짜] — 모돈 카드 큰 글씨 ‘임신검정 D−9’(대표 2026-12-31). 정해진 날이 없으면 null(지금 상태를 그대로)
+function sowNext(s, i) {
+  if (i.key === "도태됨") return null;
+  if (i.stage === "교배") return ["임신검정", addDays(i.mate, FARM.pregDays[0]), FARM.pregDays[1] - FARM.pregDays[0]];
+  if (i.stage === "임신") {
+    const due = addDays(i.mate, CFG.gest),
+      L = FARM.vax.late
+        .filter(v => !sowVaxDone(s.id, v.name, i.mate))
+        .map(v => [`${v.name.split(" (")[0]} ${t("백신")}`, lateOn(due, v)]);
+    if (s.loc !== "분만사") L.push(["분만사 입식", moveinOn(due)]);
+    return L.filter(x => x[1] >= REF && x[1] < due).sort((a, b) => a[1].localeCompare(b[1]))[0] || ["분만", due];
+  }
+  if (i.stage === "포유") {
+    if (nurseNow(s)) return null;
+    return ["이유", s.weanHold && s.weanHold.until >= REF ? s.weanHold.until : weanOn(i.farrow)];
+  }
+  // 교배 기다리는 모돈: 레규메이트 그룹이면 그 일정이 먼저
+  const g = reguGroups()
+    .filter(r => r.data.sows.includes(s.id) && (!i.since || r.data.start >= i.since))
+    .sort((a, b) => b.data.start.localeCompare(a.data.start))[0];
+  if (g) {
+    const end = addDays(g.data.start, g.data.days - 1),
+      M = reguMating(g.data).map(m => m.date),
+      last = M[M.length - 1];
+    if (end >= REF) return ["레규 끝", end];
+    if (diff(last, REF) <= 7) return ["교배", M[0], diff(M[0], last)];
+  }
+  return i.stage === "이유" ? ["교배", mateOn(i.since)] : null;
+}
+// [글, 늦었는지]. 셋째 값 = 며칠 동안 해도 되는지(임신검정 21~23일째)
+function sowNextTxt(s, i) {
+  const x = sowNext(s, i);
+  if (!x) return [i.sub, false];
+  const n = diff(REF, x[1]),
+    late = -n - (x[2] || 0);
+  if (n > 0) return [`${t(x[0])} D−${n}`, false];
+  return late > 0 ? [`${t(x[0])} +${late}${t("일 지남")}`, true] : [`${t("오늘")} ${t(x[0])}`, false];
+}
+// 할 일은 크게(sowNextTxt), 했던 일은 작게(대표 2026-12-31). 같은 글이면 안 씀
+const sowDid = (s, i) => (i.sub && sowNextTxt(s, i)[0] !== i.sub ? `<div class="sow-meta">${i.sub}</div>` : "");
 function sowTile(s, i) {
-  const h = heatLeft(i);
-  return `<button type="button" class="stile ${i.key === "도태됨" ? "culled" : ""}" data-a="sowd" data-v="${s.id}"><span class="st-top"><b>${s.id}</b><span class="stage ${i.cls}">${i.label}</span></span><span class="st-sub">${i.sub}</span><span class="st-meta">${i.gilt ? t("후보돈") : i.parity + t("산")} · ${esc(t(s.loc))}${i.heat ? ` · <em>${t("발정 관찰")}</em>` : ""}${s.cullPlan && i.key !== "도태됨" ? ` · <em>${t("도태 예정")}</em>` : ""}${ui.sf === "도태후보" ? `<br><em>${esc(cullWhy(s) || "")}</em>` : ""}</span></button>`;
+  const [nx, late] = sowNextTxt(s, i);
+  return `<button type="button" class="stile ${i.key === "도태됨" ? "culled" : ""}" data-a="sowd" data-v="${s.id}"><span class="st-top"><b>${s.id}</b><span class="stage ${i.cls}">${i.label}</span></span><span class="st-sub ${late ? "late" : ""}">${nx}</span><span class="st-meta">${nx !== i.sub && i.since ? i.sub + " · " : ""}${i.gilt ? t("후보돈") : i.parity + t("산")} · ${esc(t(s.loc))}${i.heat ? ` · <em>${t("발정 관찰")}</em>` : ""}${reguNow()[s.id] ? ` · <em>${t("레규")} ${reguNow()[s.id]}${t("일째")}</em>` : ""}${s.cullPlan && i.key !== "도태됨" ? ` · <em>${t("도태 예정")}</em>` : ""}${ui.sf === "도태후보" ? `<br><em>${esc(cullWhy(s) || "")}</em>` : ""}</span></button>`;
 }
 document.addEventListener("change", e => {
   const k = e.target.dataset && e.target.dataset.ch;
@@ -16146,7 +16200,7 @@ function vRookieHome() {
           .slice(0, 6)
           .map(s => {
             const i = statusOf(s);
-            return `<div class="setrow" data-a="sowd" data-v="${esc(s.id)}" style="cursor:pointer"><span><b>${esc(s.id)}</b> · ${esc(t(s.loc))}${s.stall ? ` ${esc(s.stall)}${t("번")}` : ""}</span><span class="sow-meta">${esc(i.label || "")}${i.sub ? " · " + esc(i.sub) : ""} ›</span></div>`;
+            return `<div class="setrow" data-a="sowd" data-v="${esc(s.id)}" style="cursor:pointer"><span><b>${esc(s.id)}</b> · ${esc(t(s.loc))}${s.stall ? ` ${esc(s.stall)}${t("번")}` : ""}</span><span style="text-align:right"><b>${esc(sowNextTxt(s, i)[0])}</b>${sowDid(s, i)}</span></div>`;
           })
           .join("")
       : `<div class="empty">${t("찾는 모돈이 없습니다.")}</div>`;
@@ -17473,7 +17527,7 @@ function vSow() {
   const head = html.slice(0, cut);
   if (m !== "card") return head + seg + html.slice(cut);
   const i = statusOf(s),
-    loc = `<div class="sc-now"><span class="stage ${i.cls}">${i.label}</span><span>${esc(i.sub || "")}</span><span>· ${esc(s.loc || "")}${s.stall ? " " + esc(s.stall) : ""}</span></div>`;
+    loc = `<div class="sc-now"><span class="stage ${i.cls}">${i.label}</span><b>${esc(sowNextTxt(s, i)[0])}</b>${sowNextTxt(s, i)[0] !== i.sub ? `<span>${esc(i.sub || "")}</span>` : ""}<span>· ${esc(s.loc || "")}${s.stall ? " " + esc(s.stall) : ""}</span></div>`;
   if (ROOKIE) return head + loc + vSowCard(s);
   const ed = ui.pe ? "" : `<button class="act" type="button" data-a="scEdit">${t("카드 정보 수정")}</button>`;
   const form = ui.pe
@@ -18753,13 +18807,17 @@ function reguBatches() {
     })
     .filter(b => b.day <= b.d.days + reguCfg().to + 1);
 }
-function reguSows() {
-  const s = new Set();
-  reguBatches()
-    .filter(b => b.on)
-    .forEach(b => b.d.sows.forEach(x => s.add(x)));
-  return s;
+// 지금 레규메이트 먹는 모돈 → "5/18" (번호: 며칠째/전체) · 모돈 탭 ‘레규 중’과 번식 탭 ‘동기화 중’이 같이 씀
+function reguNow() {
+  return memo("reguNow", () => {
+    const o = {};
+    reguBatches()
+      .filter(b => b.on)
+      .forEach(b => b.d.sows.forEach(x => (o[x] = `${b.day}/${b.d.days}`)));
+    return o;
+  });
 }
+const reguSows = () => new Set(Object.keys(reguNow()));
 // 할 일: 오늘 아직 안 먹인 동기화 묶음 (꼭 할 일)
 function reguTodos() {
   let it = [];
