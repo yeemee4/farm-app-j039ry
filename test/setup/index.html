@@ -1216,7 +1216,7 @@ const ICON_POLY={"BCS": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0
 const BUILD_TAGS=true;
 const MODE="setup";
 const ENV="test";
-const BUILD_AT="12-31 00:52";
+const BUILD_AT="12-31 19:11";
 /* ================= 농장 설정 (비담농장) =================
    농장마다 다른 값은 모두 여기. 피드백으로 바뀌는 값은 이 파일만 고친다. */
 const APP_VER = "v1.0";
@@ -10426,6 +10426,42 @@ const tf = (s, o) => t(s).replace(/\{(\w+)\}/g, (m, k) => (o && o[k] != null ? o
 // 새 문구는 여기에만 추가: "한국어":[베트남어, 네팔어, 캄보디아어, 태국어]
 Object.assign(TR, {
   // 신입 직원용 화면 (2026-12-30 · 초안)
+  "먹인 시각": ["Giờ cho ăn", "खुवाएको समय", "ម៉ោងផ្តល់", "เวลาที่ให้"],
+  "먹인 시각을 다시 넣어 주세요": [
+    "Hãy nhập lại giờ cho ăn",
+    "खुवाएको समय फेरि हाल्नुहोस्",
+    "សូមបញ្ចូលម៉ោងផ្តល់ម្តងទៀត",
+    "กรุณาใส่เวลาที่ให้ใหม่"
+  ],
+  단약: ["Ngưng thuốc", "औषधि बन्द", "ឈប់ថ្នាំ", "หยุดยา"],
+  "단약 취소": ["Hủy ngưng thuốc", "औषधि बन्द रद्द", "បោះបង់ការឈប់ថ្នាំ", "ยกเลิกหยุดยา"],
+  "단약 (마지막 급여일)": [
+    "Ngưng thuốc (ngày cho ăn cuối)",
+    "औषधि बन्द (अन्तिम दिन)",
+    "ឈប់ថ្នាំ (ថ្ងៃចុងក្រោយ)",
+    "หยุดยา (วันให้สุดท้าย)"
+  ],
+  "마지막 급여일": ["Ngày cho ăn cuối", "अन्तिम खुवाउने दिन", "ថ្ងៃផ្តល់ចុងក្រោយ", "วันให้สุดท้าย"],
+  "마지막 급여일을 골라 주세요": [
+    "Hãy chọn ngày cho ăn cuối",
+    "अन्तिम दिन छान्नुहोस्",
+    "សូមជ្រើសថ្ងៃចុងក្រោយ",
+    "กรุณาเลือกวันให้สุดท้าย"
+  ],
+  "을 마지막 급여일로 단약할까요?": [
+    " là ngày cuối, ngưng thuốc?",
+    " अन्तिम दिन मानेर औषधि बन्द गर्ने?",
+    " ជាថ្ងៃចុងក្រោយ ឈប់ថ្នាំ?",
+    " เป็นวันสุดท้าย หยุดยาไหม?"
+  ],
+  "단약을 취소하고 원래 기간으로 되돌릴까요?": [
+    "Hủy ngưng thuốc và trở lại thời gian gốc?",
+    "औषधि बन्द रद्द गरी पुरानो अवधिमा फर्काउने?",
+    "បោះបង់ការឈប់ថ្នាំ ហើយត្រឡប់ទៅរយៈពេលដើម?",
+    "ยกเลิกหยุดยาและกลับไปช่วงเดิมไหม?"
+  ],
+  "일 먹임": [" ngày cho ăn", " दिन खुवाइयो", " ថ្ងៃបានផ្តល់", " วันที่ให้"],
+  "발정 볼 때": ["Lúc xem động dục", "ऋतु हेर्ने बेला", "ពេលមើលកំដៅ", "ช่วงดูการเป็นสัด"],
   "모돈 현황판": ["Bảng nái", "माउ बोर्ड", "ក្តារមេជ្រូក", "บอร์ดแม่สุกร"],
   "나에게 맡긴 일": ["Việc giao cho tôi", "मलाई दिइएको काम", "ការងារប្រគល់ឱ្យខ្ញុំ", "งานที่มอบให้ฉัน"],
   "오늘 나에게 맡긴 일이 없습니다.": [
@@ -18019,15 +18055,23 @@ function vRegu() {
   h += B.length
     ? B.map(b => {
         const pct = Math.min(100, Math.max(0, (b.day / b.d.days) * 100)),
+          dd = diff(TODAY, b.est[0]),
           st = b.on
             ? `${b.day}/${b.d.days}${t("일째")}`
             : b.day > b.d.days
-              ? `${t("투여 끝")} · ${t("발정 예상")} ${sd(b.est[0])}~${sd(b.est[1])}`
-              : `${t("시작 전")}`;
+              ? `${b.d.stop ? `${t("단약")} ${sd(b.d.stop)}` : t("투여 끝")} · ${t("발정 예상")} ${sd(b.est[0])}~${sd(b.est[1])} <b>${dd > 0 ? "D-" + dd : diff(TODAY, b.est[1]) >= 0 ? t("발정 볼 때") : ""}</b>`
+              : `${t("시작 전")}`,
+          stopRow = !can("assign")
+            ? ""
+            : b.d.stop
+              ? `<div class="setrow"><span>${t("단약")} ${kDate(b.d.stop)} (${b.d.days}${t("일 먹임")})</span><button class="sbtn" type="button" data-a="reguUnstop" data-v="${b.r.id}">${t("단약 취소")}</button></div>`
+              : b.on
+                ? `<div class="setrow"><span>${t("단약 (마지막 급여일)")}</span><span><input type="date" id="rgStop-${b.r.id}" value="${b.todayFed ? TODAY : addDays(TODAY, -1)}" min="${b.d.start}" max="${TODAY}" aria-label="${t("마지막 급여일")}"> <button class="sbtn" type="button" data-a="reguStop" data-v="${b.r.id}">${t("단약")}</button></span></div>`
+                : "";
         return `<div class="panel rg-b"><div class="setrow"><span><b>${kDate(b.d.start)} ${t("시작")}</b> · ${b.d.sows.length}${t("두")} · ${b.d.ml}mL · ${b.d.at}</span><span>${b.on ? (b.todayFed ? `<span style="color:var(--good)">✓ ${t("오늘 급여")}</span>` : `<button class="act pri" type="button" data-a="reguFeed" data-v="${b.r.id}">${t("급여 완료")}</button>`) : ""}</span></div>
       <div class="prog-bar"><i style="width:${pct}%"></i></div><div class="sow-meta">${st} · ${t("끝나는 날")} ${kDate(b.end)}${b.miss.length ? ` · <b style="color:var(--red)">${t("빠진 날")} ${b.miss.map(x => kDate(x).replace(/\s*\(.*\)/, "")).join(", ")}</b>` : ""}${b.off ? ` · <b style="color:var(--amber)">${t("시각·양 벗어남")} ${b.off}${t("회")}</b>` : ""}</div>
       ${b.day <= b.d.days ? `<div class="setrow"><span>${t("매일 급여 시각")}</span><input type="time" value="${esc(b.d.at)}" data-rgat="${b.r.id}" aria-label="${t("매일 급여 시각")}"></div>` : ""}
-      <div class="sow-meta">${b.d.sows.join(", ")}</div></div>`;
+      ${stopRow}<div class="sow-meta">${b.d.sows.join(", ")}</div></div>`;
       }).join("")
     : `<div class="note">${t("진행 중인 동기화 그룹이 없습니다. 후보돈 여러 두를 한 번에 발정 오게 할 때 씁니다.")}</div>`;
   const MT = { mateAm: "08:00", matePm: "17:00", ...(state.regu || {}) },
@@ -18069,13 +18113,41 @@ Object.assign(A, {
     render();
     toast(`${t("발정동기화 시작")} · ${N.sows.length}${t("두")}`);
   },
+  // 단약(대표 요청 2026-12-31): 정한 기간을 안 채워도 대표·팀장이 ‘단약’이라 하면 그날이 마지막 급여일.
+  // days 를 줄여 저장(원래 값 days0) → 할 일·늦음 알림(서버 포함)·발정 예상·정시 교배가 모두 이 날 기준
+  reguStop: v => {
+    const r = state.records.find(x => x.id === v),
+      el = $("#rgStop-" + v),
+      last = el && el.value;
+    if (!r || !last || last < r.data.start || last > TODAY) return toast(t("마지막 급여일을 골라 주세요"));
+    if (!confirm(`${kDate(last)} ${t("을 마지막 급여일로 단약할까요?")}`)) return;
+    r.data.days0 = r.data.days0 || r.data.days;
+    r.data.days = diff(r.data.start, last) + 1;
+    r.data.stop = last;
+    save();
+    render();
+    toast(`${t("단약")} ✓ · ${t("발정 예상")} ${kDate(addDays(last, reguCfg().from))}~`);
+  },
+  reguUnstop: v => {
+    const r = state.records.find(x => x.id === v);
+    if (!r || !r.data.stop || !confirm(t("단약을 취소하고 원래 기간으로 되돌릴까요?"))) return;
+    r.data.days = r.data.days0 || reguCfg().days;
+    delete r.data.stop;
+    delete r.data.days0;
+    save();
+    render();
+  },
   reguFeed: v => {
     const b = reguBatches().find(x => x.r.id === v);
     if (!b) return;
-    const now = nowHM(),
-      late = Math.abs(diff0(now, b.d.at)) > reguCfg().late;
+    // 먹인 시각은 누른 시각이 아니라 실제로 먹인 시각(대표 요청 2026-12-31: 바로바로 못 누름) — 기본값 = 정한 시각
+    const tin = prompt(`${t("먹인 시각")} (${t("예")}: 9, 0930, 15:00)`, nowHM() < b.d.at ? nowHM() : b.d.at);
+    if (tin === null) return;
+    const now = reguHM(tin);
+    if (!now || now > nowHM()) return toast(t("먹인 시각을 다시 넣어 주세요"));
+    const late = Math.abs(diff0(now, b.d.at)) > reguCfg().late;
     const ml = prompt(
-      `${b.d.sows.length}${t("두")} · ${t("1두 급여량")} (mL)${late ? `\n⚠ ${t("정한 시각")} ${b.d.at} · ${t("지금")} ${now}` : ""}`,
+      `${b.d.sows.length}${t("두")} · ${t("1두 급여량")} (mL)${late ? `\n⚠ ${t("정한 시각")} ${b.d.at} · ${t("먹인 시각")} ${now}` : ""}`,
       String(b.d.ml)
     );
     if (ml === null) return;
@@ -18099,6 +18171,15 @@ Object.assign(A, {
     );
   }
 });
+// ‘9’·‘930’·‘0930’·‘9:30’·‘15’ → "HH:MM" (틀리면 null)
+function reguHM(x) {
+  const v = String(x || "").replace(/[^0-9:]/g, ""),
+    m = v.includes(":") ? v.split(":") : v.length <= 2 ? [v, "0"] : [v.slice(0, -2), v.slice(-2)],
+    h = +m[0],
+    mi = +m[1];
+  if (!v || !(h >= 0 && h < 24 && mi >= 0 && mi < 60)) return null;
+  return String(h).padStart(2, "0") + ":" + String(mi).padStart(2, "0");
+}
 function diff0(a, b) {
   const f = x => {
     const [h, m] = x.split(":").map(Number);
