@@ -13,12 +13,13 @@ function binCfg(b) {
 }
 function binGeo(b) {
   const c = binCfg(b),
-    D = BIN_SPECS[c.spec] || 2.3,
+    V = c.full ? c.full / (FARM.feed.dens || 0.55) : c.spec / BIN_RATED, // 실제 가득 톤을 알면 그 부피
+    // 실제 가득 톤을 아는 빈은 10톤(비육사) 빈과 같은 비율로 크기만 다르게 — 지름을 1.8m 로 두면 몸통만 길어짐 (대표 2027-01-01)
+    D = c.full ? 2.3 * Math.cbrt((V * BIN_RATED) / 10) : BIN_SPECS[c.spec] || 2.3,
     R = D / 2,
     hc = D,
     Vc = ((Math.PI * hc) / 3) * (R * R + R * BIN_R0 + BIN_R0 * BIN_R0),
     Vd = (2 / 3) * Math.PI * R ** 3,
-    V = c.full ? c.full / (FARM.feed.dens || 0.55) : c.spec / BIN_RATED, // 실제 가득 톤을 알면 그 부피
     hy = Math.max(0.3, (V - Vc - Vd) / (Math.PI * R * R));
   return { D, R, hc, hy, dome: R, H: hc + hy + R, roof: R };
 }
@@ -413,7 +414,7 @@ function binSet() {
       const c = binCfg(b),
         g = binGeo(b),
         e = binDensEst(b);
-      return `<div class="setrow" style="flex-wrap:wrap"><span><b>${esc(b.name)}</b> <small class="sow-meta">${esc(b.feed)} · ${t("지름")} ${g.D}m · ${t("둘레")} ${(Math.PI * g.D).toFixed(2)}m · ${t("가득")} ${(b.cap / 1000).toFixed(1)}t</small></span><div class="chipwrap">${Object.keys(
+      return `<div class="setrow" style="flex-wrap:wrap"><span><b>${esc(b.name)}</b> <small class="sow-meta">${esc(b.feed)} · ${t("지름")} ${+g.D.toFixed(2)}m · ${t("둘레")} ${(Math.PI * g.D).toFixed(2)}m · ${t("가득")} ${(b.cap / 1000).toFixed(1)}t</small></span><div class="chipwrap">${Object.keys(
         BIN_SPECS
       )
         .map(
