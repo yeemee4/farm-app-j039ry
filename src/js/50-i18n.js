@@ -370,11 +370,11 @@ function t(s) {
 }
 // 숫자·이름이 들어가는 문장: 번역한 뒤 {d}·{loc} 자리를 채움 — tf("이유 후 {d}일째 …", { d: 5 }) (밤 점검 2026-12-05)
 // 사료·빈·백신·처치·물품 이름: 통째 번역이 없으면 아는 낱말만 바꿈 (대표 2027-01-01 ‘한글로 뜨는 게 있다’) — tn("PED 사독 3차"), tn("분만사 빈")
-const TN_RE = /(분만) (\d+)주 전|(\d)차|[가-힣]+/g;
+const TN_RE = /(분만) (\d+)주 전|(\d)차|\d호|(?<=\d)번|[가-힣]+/g;
 const tn = s =>
   LANG === "ko" || s == null || TR[s]
     ? t(s)
     : String(s).replace(TN_RE, (m, far, wk, n) =>
-        far ? tf("분만 {n}주 전", { n: wk }) : n ? tf("{n}차", { n }) : t(m)
+        far ? tf("분만 {n}주 전", { n: wk }) : n ? tf("{n}차", { n }) : m === "번" ? "" : t(m)
       );
 const tf = (s, o) => t(s).replace(/\{(\w+)\}/g, (m, k) => (o && o[k] != null ? o[k] : m));

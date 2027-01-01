@@ -1291,7 +1291,7 @@ const ICON_IMG={"BCS": "data:image/webp;base64,UklGRmQIAABXRUJQVlA4IFgIAAAQKgCdA
 const BUILD_TAGS=true;
 const MODE="setup";
 const ENV="prod";
-const BUILD_AT="01-01 20:40";
+const BUILD_AT="01-01 20:42";
 /* ================= 농장 설정 (비담농장) =================
    농장마다 다른 값은 모두 여기. 피드백으로 바뀌는 값은 이 파일만 고친다. */
 const APP_VER = "v1.0";
@@ -3545,24 +3545,27 @@ function vMore() {
 /* ================= 타임라인 · 성적 · 마감 ================= */
 function vTimeline() {
   const F = ["전체", ...Object.keys(TYPES)];
-  let h = `<div class="pagehd"><h2>타임라인</h2></div><div class="chips">${F.map(f => `<button type="button" class="chip ${ui.tlFilter === f ? "on" : ""}" data-a="tlf" data-v="${f}">${L(f)}</button>`).join("")}</div>`;
-  const list = state.records
+  const N = ui.tlN || 100;
+  let h = `<div class="pagehd">${ROOKIE ? `<button class="back" type="button" data-a="tab" data-v="home">‹ ${t("홈")}</button>` : ""}<h2>${t(ROOKIE ? "모든 기록" : "타임라인")}</h2></div><div class="chips">${F.map(f => `<button type="button" class="chip ${ui.tlFilter === f ? "on" : ""}" data-a="tlf" data-v="${f}">${f === "전체" ? t(f) : L(f)}</button>`).join("")}</div>`;
+  const all = state.records
     .filter(r => (ui.tlFilter === "전체" || r.type === ui.tlFilter) && !(r.data && r.data.init))
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-    .slice(0, 100);
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const list = all.slice(0, N);
   let last = "";
   list.forEach(r => {
     const day = localDateOf(r.createdAt);
     if (day !== last) {
-      h += `<div class="tl-day">${day === TODAY ? "오늘 · " : ""}${kDate(day)}</div>`;
+      h += `<div class="tl-day">${day === TODAY ? t("오늘") + " · " : ""}${kDate(day)}</div>`;
       last = day;
     }
     const late = r.workDate < day;
-    h += `<div class="ev">${icon(r.type)}<div style="min-width:0"><div class="meta"><span>${esc(r.user)} · ${kTime(r.createdAt)}</span>${late ? `<span class="tag late">지연 입력 · 작업일 ${kDate(r.workDate)}</span>` : ""}${r.edited ? `<span class="tag zero">수정됨</span>` : ""}${r.data && r.data.sow ? `<button type="button" class="mini-link" data-a="sowd" data-v="${r.data.sow}">${r.data.sow}번 보기</button>` : ""}</div><div class="txt">${esc(summary(r))}${r.data && r.data.photo ? `<button type="button" class="pthumb" data-a="photoView" data-v="${r.id}" aria-label="${t("사진")}"><img src="${r.data.photo}" alt=""></button>` : ""}</div></div>
-      <div class="del">${ui.delId === r.id ? `<button class="act bad" type="button" data-a="delOk" data-v="${r.id}">삭제 확정</button><button class="act" type="button" data-a="delNo">취소</button>` : can("delete") ? `<button class="act" type="button" data-a="del" data-v="${r.id}" style="font-size:12px;padding:4px 10px">삭제</button>` : ""}</div></div>`;
+    h += `<div class="ev">${icon(r.type)}<div style="min-width:0"><div class="meta"><span>${esc(t(r.user))} · ${kTime(r.createdAt)}</span>${late ? `<span class="tag late">${t("지연 입력 · 작업일")} ${kDate(r.workDate)}</span>` : ""}${r.edited ? `<span class="tag zero">${t("수정됨")}</span>` : ""}${r.data && r.data.sow ? `<button type="button" class="mini-link" data-a="sowd" data-v="${r.data.sow}">${r.data.sow}${LANG === "ko" ? "번" : ""} ${t("보기")}</button>` : ""}</div><div class="txt">${esc(summary(r))}${r.data && r.data.photo ? `<button type="button" class="pthumb" data-a="photoView" data-v="${r.id}" aria-label="${t("사진")}"><img src="${r.data.photo}" alt=""></button>` : ""}</div></div>
+      <div class="del">${ROOKIE ? "" : ui.delId === r.id ? `<button class="act bad" type="button" data-a="delOk" data-v="${r.id}">${t("삭제 확정")}</button><button class="act" type="button" data-a="delNo">${t("취소")}</button>` : can("delete") ? `<button class="act" type="button" data-a="del" data-v="${r.id}" style="font-size:12px;padding:4px 10px">${t("삭제")}</button>` : ""}</div></div>`;
   });
-  if (!list.length) h += `<div class="empty">기록이 없습니다.</div>`;
-  return oldBar() + h;
+  if (!list.length) h += `<div class="empty">${t("기록이 없습니다.")}</div>`;
+  if (all.length > N)
+    h += `<button class="act" type="button" data-a="tlMore" style="width:100%;padding:12px">${t("더 보기")} (${all.length - N})</button>`;
+  return (ROOKIE ? "" : oldBar()) + h;
 }
 /* ================= 토스트 ================= */
 let tt;
@@ -11393,12 +11396,12 @@ function t(s) {
 }
 // 숫자·이름이 들어가는 문장: 번역한 뒤 {d}·{loc} 자리를 채움 — tf("이유 후 {d}일째 …", { d: 5 }) (밤 점검 2026-12-05)
 // 사료·빈·백신·처치·물품 이름: 통째 번역이 없으면 아는 낱말만 바꿈 (대표 2027-01-01 ‘한글로 뜨는 게 있다’) — tn("PED 사독 3차"), tn("분만사 빈")
-const TN_RE = /(분만) (\d+)주 전|(\d)차|[가-힣]+/g;
+const TN_RE = /(분만) (\d+)주 전|(\d)차|\d호|(?<=\d)번|[가-힣]+/g;
 const tn = s =>
   LANG === "ko" || s == null || TR[s]
     ? t(s)
     : String(s).replace(TN_RE, (m, far, wk, n) =>
-        far ? tf("분만 {n}주 전", { n: wk }) : n ? tf("{n}차", { n }) : t(m)
+        far ? tf("분만 {n}주 전", { n: wk }) : n ? tf("{n}차", { n }) : m === "번" ? "" : t(m)
       );
 const tf = (s, o) => t(s).replace(/\{(\w+)\}/g, (m, k) => (o && o[k] != null ? o[k] : m));
 /* ================= v0.4 · 추가 번역 (초안 · 현장 확인 전) ================= */
@@ -13976,7 +13979,16 @@ Object.assign(TR, {
     "इङ्गेलब्याक पीआरआरएस सेङदोक",
     "Ingelvac PRRS Saengdok",
     "อินเกลแบก พีอาร์อาร์เอส แซงดก"
-  ]
+  ],
+  "모든 기록": ["Tất cả ghi chép", "सबै रेकर्ड", "កំណត់ត្រាទាំងអស់", "บันทึกทั้งหมด"],
+  "모든 기록 보기": ["Xem tất cả ghi chép", "सबै रेकर्ड हेर्ने", "មើលកំណត់ត្រាទាំងអស់", "ดูบันทึกทั้งหมด"],
+  "지연 입력 · 작업일": [
+    "Nhập trễ · ngày làm",
+    "ढिलो प्रविष्टि · काम गरेको दिन",
+    "បញ្ចូលយឺត · ថ្ងៃធ្វើការ",
+    "บันทึกช้า · วันทำงาน"
+  ],
+  "발정동기화 시작": ["Bắt đầu đồng bộ động dục", "राँकी मिलाउन सुरु", "ចាប់ផ្តើមសមកាល", "เริ่มเหนี่ยวนำสัด"]
 });
 /* ================= v0.3 · 목록·계정·권한 ================= */
 const SEMENS = ["듀록 정액", "요크셔 정액", "랜드레이스 정액", "자연교배"],
@@ -14162,7 +14174,7 @@ function summary(r) {
     case "도입":
       return `${t("후보돈")} ${d.sow} · ${d.breed} · ${d.age}${t("일")}`;
     case "조치":
-      return `[${t(d.task)}] ${d.target} ✓${d.memo ? ` · ${d.memo}` : ""}`;
+      return `[${t(d.task)}] ${tn(d.target)} ✓${d.memo ? ` · ${d.memo}` : ""}`;
     case "도태":
       return `${d.sow} ${t("도태됨")} · ${d.reason}`;
     case "BCS":
@@ -17759,11 +17771,11 @@ Object.assign(A, {
 });
 /* ================= 신입 직원용 화면 (대표 요청 2026-12-30) =================
    더보기 › 신입 직원용 화면 = 이 휴대폰만 쉬운 화면으로(localStorage, 동기화 안 함) · 앱을 다시 열어도 그대로
-   홈·할 일·모돈 현황판(종이 카드, 보기만)·배치도(보기만)·백신 병 사진(보기만) · 오늘 입력은 ROOKIE_Q 만 · 끄기는 대표·팀장 계정만 (go·openInput·renderTabs·vHome·클릭(32)에서 확인)
+   홈·할 일·모돈 현황판(종이 카드, 보기만)·배치도(보기만)·백신 병 사진(보기만)·모든 기록(타임라인, 보기만, 대표 2027-01-01) · 오늘 입력은 ROOKIE_Q 만 · 끄기는 대표·팀장 계정만 (go·openInput·renderTabs·vHome·클릭(32)에서 확인)
    홈: 나에게 맡긴 일 → 입력 7종 → 모돈 번호 찾기(보기만) → 오늘 내가 한 일 → 인계 메모 → 다른 할 일 */
 const ROOKIE_KEY = KEY + "-rookie",
   ROOKIE_NAV = ["home", "todo", "sows"],
-  ROOKIE_TABS = ["home", "todo", "sows", "sow", "barnmap", "input", "morning", "feedchk", "week", "vaxs"],
+  ROOKIE_TABS = ["home", "todo", "sows", "sow", "barnmap", "input", "morning", "feedchk", "week", "vaxs", "tl"],
   ROOKIE_BLOCK = [
     "bmMove",
     "stallPut",
@@ -17814,6 +17826,7 @@ function vRookieHome() {
     .join("")}</div>`;
   h += `<button class="act" type="button" data-a="tab" data-v="barnmap" style="width:100%;padding:12px;margin-top:8px">🗺 ${t("돈사 배치도 보기")}</button>`;
   h += `<button class="act" type="button" data-a="tab" data-v="vaxs" style="width:100%;padding:12px;margin-top:8px">💉 ${t("백신 병 보기")}</button>`;
+  h += `<button class="act" type="button" data-a="tab" data-v="tl" style="width:100%;padding:12px;margin-top:8px">📒 ${t("모든 기록 보기")}</button>`; // 보기만(삭제·수정 없음, vTimeline 30)
   h += `<div class="sec-t">${t("모돈 번호 찾기")}</div><div class="panel"><div class="row2"><input type="text" id="rkQ" inputmode="numeric" value="${esc(q)}" placeholder="${t("번호 (예: 6-001 또는 001)")}" aria-label="${t("모돈 번호 찾기")}"><button class="act pri" type="button" data-a="rkFind">${t("찾기")}</button></div>`;
   if (q)
     h += found.length
@@ -17841,6 +17854,10 @@ function vRookieHome() {
   return h;
 }
 Object.assign(A, {
+  tlMore: () => {
+    ui.tlN = (ui.tlN || 100) + 100;
+    keepScroll(render);
+  },
   rkFind: () => {
     ui.rkQ = ($("#rkQ") || {}).value || "";
     render();

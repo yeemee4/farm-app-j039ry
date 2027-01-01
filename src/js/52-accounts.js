@@ -182,7 +182,7 @@ function summary(r) {
     case "도입":
       return `${t("후보돈")} ${d.sow} · ${d.breed} · ${d.age}${t("일")}`;
     case "조치":
-      return `[${t(d.task)}] ${d.target} ✓${d.memo ? ` · ${d.memo}` : ""}`;
+      return `[${t(d.task)}] ${tn(d.target)} ✓${d.memo ? ` · ${d.memo}` : ""}`;
     case "도태":
       return `${d.sow} ${t("도태됨")} · ${d.reason}`;
     case "BCS":

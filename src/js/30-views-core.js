@@ -424,24 +424,27 @@ function vMore() {
 /* ================= 타임라인 · 성적 · 마감 ================= */
 function vTimeline() {
   const F = ["전체", ...Object.keys(TYPES)];
-  let h = `<div class="pagehd"><h2>타임라인</h2></div><div class="chips">${F.map(f => `<button type="button" class="chip ${ui.tlFilter === f ? "on" : ""}" data-a="tlf" data-v="${f}">${L(f)}</button>`).join("")}</div>`;
-  const list = state.records
+  const N = ui.tlN || 100;
+  let h = `<div class="pagehd">${ROOKIE ? `<button class="back" type="button" data-a="tab" data-v="home">‹ ${t("홈")}</button>` : ""}<h2>${t(ROOKIE ? "모든 기록" : "타임라인")}</h2></div><div class="chips">${F.map(f => `<button type="button" class="chip ${ui.tlFilter === f ? "on" : ""}" data-a="tlf" data-v="${f}">${f === "전체" ? t(f) : L(f)}</button>`).join("")}</div>`;
+  const all = state.records
     .filter(r => (ui.tlFilter === "전체" || r.type === ui.tlFilter) && !(r.data && r.data.init))
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-    .slice(0, 100);
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const list = all.slice(0, N);
   let last = "";
   list.forEach(r => {
     const day = localDateOf(r.createdAt);
     if (day !== last) {
-      h += `<div class="tl-day">${day === TODAY ? "오늘 · " : ""}${kDate(day)}</div>`;
+      h += `<div class="tl-day">${day === TODAY ? t("오늘") + " · " : ""}${kDate(day)}</div>`;
       last = day;
     }
     const late = r.workDate < day;
-    h += `<div class="ev">${icon(r.type)}<div style="min-width:0"><div class="meta"><span>${esc(r.user)} · ${kTime(r.createdAt)}</span>${late ? `<span class="tag late">지연 입력 · 작업일 ${kDate(r.workDate)}</span>` : ""}${r.edited ? `<span class="tag zero">수정됨</span>` : ""}${r.data && r.data.sow ? `<button type="button" class="mini-link" data-a="sowd" data-v="${r.data.sow}">${r.data.sow}번 보기</button>` : ""}</div><div class="txt">${esc(summary(r))}${r.data && r.data.photo ? `<button type="button" class="pthumb" data-a="photoView" data-v="${r.id}" aria-label="${t("사진")}"><img src="${r.data.photo}" alt=""></button>` : ""}</div></div>
-      <div class="del">${ui.delId === r.id ? `<button class="act bad" type="button" data-a="delOk" data-v="${r.id}">삭제 확정</button><button class="act" type="button" data-a="delNo">취소</button>` : can("delete") ? `<button class="act" type="button" data-a="del" data-v="${r.id}" style="font-size:12px;padding:4px 10px">삭제</button>` : ""}</div></div>`;
+    h += `<div class="ev">${icon(r.type)}<div style="min-width:0"><div class="meta"><span>${esc(t(r.user))} · ${kTime(r.createdAt)}</span>${late ? `<span class="tag late">${t("지연 입력 · 작업일")} ${kDate(r.workDate)}</span>` : ""}${r.edited ? `<span class="tag zero">${t("수정됨")}</span>` : ""}${r.data && r.data.sow ? `<button type="button" class="mini-link" data-a="sowd" data-v="${r.data.sow}">${r.data.sow}${LANG === "ko" ? "번" : ""} ${t("보기")}</button>` : ""}</div><div class="txt">${esc(summary(r))}${r.data && r.data.photo ? `<button type="button" class="pthumb" data-a="photoView" data-v="${r.id}" aria-label="${t("사진")}"><img src="${r.data.photo}" alt=""></button>` : ""}</div></div>
+      <div class="del">${ROOKIE ? "" : ui.delId === r.id ? `<button class="act bad" type="button" data-a="delOk" data-v="${r.id}">${t("삭제 확정")}</button><button class="act" type="button" data-a="delNo">${t("취소")}</button>` : can("delete") ? `<button class="act" type="button" data-a="del" data-v="${r.id}" style="font-size:12px;padding:4px 10px">${t("삭제")}</button>` : ""}</div></div>`;
   });
-  if (!list.length) h += `<div class="empty">기록이 없습니다.</div>`;
-  return oldBar() + h;
+  if (!list.length) h += `<div class="empty">${t("기록이 없습니다.")}</div>`;
+  if (all.length > N)
+    h += `<button class="act" type="button" data-a="tlMore" style="width:100%;padding:12px">${t("더 보기")} (${all.length - N})</button>`;
+  return (ROOKIE ? "" : oldBar()) + h;
 }
 /* ================= 토스트 ================= */
 let tt;
