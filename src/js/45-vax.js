@@ -79,14 +79,16 @@ function vaxTodos() {
     FARM.vax.annual.forEach(v =>
       v.when.forEach(([m, w, r]) => {
         const on = annualDate(yy, m, w);
-        if (REF < on || diff(on, REF) > 21) return;
         const key = `${v.name}|${on}`,
-          lg = tdLog(tdKey("annual", key));
+          df = (state.defer || {})["annual|" + key], // 미룬 날이 있으면 그날부터 3주 동안 나옴(41b)
+          from = df ? df.to : on;
+        if (REF < on || diff(from, REF) > 21) return;
+        const lg = tdLog(tdKey("annual", key));
         if (lg && localDateOf(lg.at) !== TODAY) return;
         ann.push({
           ann: { key, name: `${v.name} ${r}`, on },
           label: `${kDate(on)} ${t("주")} · ${t("웅돈·모돈·후보돈")} ${activeSows().length}${t("두")}`,
-          sev: diff(on, REF) > 6 ? "bad" : "warn"
+          sev: diff(from, REF) > 6 ? "bad" : "warn"
         });
       })
     )

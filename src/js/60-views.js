@@ -149,9 +149,10 @@ function vHome() {
     .join("")}</div>`;
   h += `<div class="note">${t("빨간 테두리: 오늘 아직 입력하지 않은 매일 기록 · 파란 0: ‘오늘 없음’으로 확인함")}</div>`;
   h += `</div><div>`;
-  const todos = buildTodos().filter(x => x.k !== "am" || x.items.every(it => it.issue)), // 아침 점검은 위 칸에 따로 · 점검은 끝났고 이상만 남았으면 여기에도(메뉴 숫자와 같게)
+  const todosA = buildTodos(),
+    todos = todosA.filter(x => x.k !== "am"), // 아침 점검은 위 칸에 따로(남은 수에는 셈 = 메뉴 숫자와 같게)
     st = stalls();
-  const leftN = todos.reduce((s, x) => s + (typeof bLeft === "function" ? bLeft(x) : leftOf(x)), 0) + recLeft(); // 일 묶음 수
+  const leftN = todosA.reduce((s, x) => s + (typeof bLeft === "function" ? bLeft(x) : leftOf(x)), 0) + recLeft(); // 일 묶음 수
   h += `<div class="sec-t">${t("오늘 할 일")} <button type="button" data-a="tab" data-v="todo">${t("남은")} ${leftN} · ${t("전체 보기")} ›</button></div>`;
   const todosS = sortTodos(todos);
   h += todosS.length
@@ -185,7 +186,7 @@ function itemShort(it) {
           : it.ho
             ? it.ho.text
             : it.am
-              ? t(it.am.barn) + (it.issue ? ` (${it.label})` : "")
+              ? t(it.am.barn)
               : it.fc
                 ? bName(it.fc.b.k).replace(" 돈군", "") + " " + it.fc.p.feed
                 : it.feed
@@ -212,7 +213,7 @@ function itemShort(it) {
 function todoBtn(x) {
   const left = leftOf(x),
     fin = left === 0;
-  const who = (state.assign || {})[TODAY + "|" + x.k];
+  const who = assignOf(TODAY, x.k);
   const names =
     (who ? `${t("담당")} ${who} · ` : "") +
     x.items.map(itemShort).slice(0, 5).join(", ") +
@@ -231,6 +232,7 @@ function vTodo() {
     ? `<div class="todolist">${must.map(todoBtn).join("")}</div>`
     : `<div class="empty">${t("오늘 할 일이 없습니다.")}</div>`;
   if (!ROOKIE) h += closeBox();
+  h += dfBox();
   if (chk.length)
     h += `<div class="sec-t">${t("확인만")} <span>${t("퀘스트에 넣지 않음")}</span></div><div class="todolist tl-chk">${chk.map(todoBtn).join("")}</div>`;
   h += `<div class="sec-t">${t("장기 무변동 개체")} <span>${st.length}</span></div>`;
@@ -263,7 +265,7 @@ function openTodo(k) {
       const ck =
         x.k === "pending"
           ? ""
-          : `<div class="tdck"><label class="ckbox"><input type="checkbox" data-tdk="${key}" data-tdt="${esc(x.t)}" data-tdtarget="${esc(tdName(it))}" ${it.s ? `data-tdsow="${it.s.id}"` : ""} ${log ? "checked" : ""}><span>${log ? `${t("완료")} · ${esc(log.user)} ${kTime(log.at)}` : t("조치 완료 체크")}</span></label><input type="text" data-tdm="${key}" placeholder="${t("조치 내용 (예: 재발 없음, 수의사 확인)")}" value="${esc(log ? log.memo : ui.memo[key] || "")}" aria-label="${t("내용")}"></div>`;
+          : `<div class="tdck"><label class="ckbox"><input type="checkbox" data-tdk="${key}" data-tdt="${esc(x.t)}" data-tdtarget="${esc(tdName(it))}" ${it.s ? `data-tdsow="${it.s.id}"` : ""} ${log ? "checked" : ""}><span>${log ? `${t("완료")} · ${esc(log.user)} ${kTime(log.at)}` : t("조치 완료 체크")}</span></label><input type="text" data-tdm="${key}" placeholder="${t("조치 내용 (예: 재발 없음, 수의사 확인)")}" value="${esc(log ? log.memo : ui.memo[key] || "")}" aria-label="${t("내용")}">${!log && dfCan(k) ? dfBtn(dfKey(k, it), "미루기") : ""}</div>`;
       if (it.b)
         return `<div class="sow ${log ? "done" : ""}"><div class="sow-top"><b>${batchAt(it.b)} · ${it.v.p.name}</b><span class="dd" style="color:${it.sev === "bad" ? "var(--red)" : "var(--amber)"}">${VST[it.v.st][1]}</span></div><div class="sow-meta">${bAge(it.b)}w · ${t(stagePlan(bAge(it.b)))} · ${it.v.done}/${it.v.need}${t("두")}</div><div class="prog-bar"><i style="width:${Math.min(100, (it.v.done / it.v.need) * 100)}%"></i></div><div class="acts"><button class="act pri" type="button" data-a="input" data-v="돈군백신" data-batch="${it.b.k}" data-vax="${it.v.p.name}">${t("접종 기록")}</button></div>${ck}</div>`;
       if (it.item)
@@ -285,7 +287,7 @@ function openTodo(k) {
       if (it.fc)
         return `<div class="sow ${log ? "done" : ""}"><div class="sow-top"><b>${bName(it.fc.b.k)} → ${esc(it.fc.p.feed)}</b><span class="dd">${t(stagePlan(bAge(it.fc.b)))}</span></div><div class="sow-meta">${it.label}</div>${ck}</div>`;
       if (it.am)
-        return `<div class="sow"><div class="sow-top"><b>${esc(t(it.am.barn))}</b><span class="dd" style="color:${it.sev === "bad" ? "var(--red)" : it.sev === "warn" ? "var(--amber)" : "var(--muted)"}">${it.issue ? t("이상") : t("미점검")}</span></div><div class="sow-meta">${it.label}</div><div class="acts"><button class="act pri" type="button" data-a="tab" data-v="morning">${t("아침 점검")}</button></div></div>`;
+        return `<div class="sow"><div class="sow-top"><b>${esc(t(it.am.barn))}</b><span class="dd" style="color:${it.sev === "bad" ? "var(--red)" : it.sev === "warn" ? "var(--amber)" : "var(--muted)"}">${t("미점검")}</span></div><div class="sow-meta">${it.label}</div><div class="acts"><button class="act pri" type="button" data-a="tab" data-v="morning">${t("아침 점검")}</button></div></div>`;
       if (it.fdv)
         return `<div class="sow ${log ? "done" : ""}"><div class="sow-top"><b>${esc(it.fdv.f)}</b><span class="dd dv-${it.fdv.k}">${it.fdv.w.r >= 1 ? "+" : ""}${Math.round((it.fdv.w.r - 1) * 100)}% · ${t(it.fdv.l)}</span></div><div class="sow-meta">${esc(feedZone(it.fdv.f))}</div><div class="sow-meta">💡 ${devTip(it.fdv.f, it.fdv.k)}</div><div class="acts"><button class="act" type="button" data-a="chDetail" data-v="dev:${esc(it.fdv.f)}">${t("근거 보기")} ›</button></div>${ck}</div>`;
       if (it.fc2)
@@ -333,9 +335,9 @@ function openTodo(k) {
     })
     .join("");
   ctx = { k: "todo", v: k };
-  const who = (state.assign || {})[TODAY + "|" + k];
+  const who = assignOf(TODAY, k);
   $("#sheetRoot").innerHTML =
-    `<div class="scrim" data-a="scrim"><div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(t(x.t))}"><div class="sh-hd"><h2 style="flex-wrap:wrap">${t(x.t)} ${x.k === "pending" ? "" : `<span class="prog">${done}/${rows.length} ${t("완료")}</span>`}${can("assign") ? `<button type="button" class="sbtn" data-a="assign" data-v="${TODAY}|${k}">${who ? t("담당") + " " + who : t("담당 지정")}</button>` : who ? `<span class="sbtn">${t("담당")} ${who}</span>` : ""}</h2><button class="x" type="button" data-a="closeSheet">${t("닫기")}</button></div><div class="sh-bd">${x.k === "svax" && rows.length ? `<button class="act pri" type="button" data-a="vaxAll" style="width:100%;padding:12px">💉 ${t("남은 모돈 한꺼번에 접종 기록")} (${rows.length}${t("두")})</button>` : ""}${x.k === "pending" ? "" : `<div class="note">${t("조치를 마치면 체크하고 한 줄로 적어 두세요. 체크한 내용은 타임라인에 남습니다.")}</div>`}${items}</div></div></div>`;
+    `<div class="scrim" data-a="scrim"><div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(t(x.t))}"><div class="sh-hd"><h2 style="flex-wrap:wrap">${t(x.t)} ${x.k === "pending" ? "" : `<span class="prog">${done}/${rows.length} ${t("완료")}</span>`}${can("assign") ? `<button type="button" class="sbtn" data-a="assign" data-v="${TODAY}|${k}">${who ? t("담당") + " " + who : t("담당 지정")}</button>` : who ? `<span class="sbtn">${t("담당")} ${who}</span>` : ""}</h2><button class="x" type="button" data-a="closeSheet">${t("닫기")}</button></div><div class="sh-bd">${x.k === "svax" && rows.length ? `<button class="act pri" type="button" data-a="vaxAll" style="width:100%;padding:12px">💉 ${t("남은 모돈 한꺼번에 접종 기록")} (${rows.length}${t("두")})</button>` : ""}${x.k === "pending" ? "" : `<div class="note">${t("조치를 마치면 체크하고 한 줄로 적어 두세요. 체크한 내용은 타임라인에 남습니다.")}</div>`}${dfCan(k) && rows.length - done > 1 ? dfBtn(k + "|*", "남은 것 모두 미루기") : ""}${items}</div></div></div>`;
 }
 // 모돈 돈사 버튼: 칸 있는 돈사 = 배치도로, 칸 없는 위치(후보·격리 등) = 그 위치 목록으로
 function sowBarns() {

@@ -302,6 +302,7 @@ function buildTodos0() {
     { k: "withdraw", t: "휴약 종료 예정", items: g.withdraw, act: null },
     ...extraTodos()
   ]
+    .map(x => ({ ...x, items: x.items.filter(it => !dfHidden(x.k, it)) })) // 날짜를 정해 미룬 일(41b)
     .filter(x => x.items.length)
     .map(x => ({ ...x, sev: sevOf(x.items) }));
 }

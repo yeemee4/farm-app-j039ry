@@ -294,9 +294,12 @@ Object.assign(A, {
   assign: v => {
     state.assign = state.assign || {};
     const cyc = [null, ...WORKERS],
-      cur = state.assign[v] || null,
+      [d, k] = v.split("|"),
+      cur = assignOf(d, k) || null,
       n = cyc[(cyc.indexOf(cur) + 1) % cyc.length];
     if (n) state.assign[v] = n;
+    else if (assignDef(k))
+      state.assign[v] = ""; // 그날만 담당 없음
     else delete state.assign[v];
     save();
     render();

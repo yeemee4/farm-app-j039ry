@@ -10,6 +10,7 @@ const nowHM = () => {
   const n = new Date();
   return pad(n.getHours()) + ":" + pad(n.getMinutes());
 };
+// 저장하면 끝 — 이상(온도 낮음·폐사 등)은 기록으로 남고 홈 아침 점검 칸·아침 점검 화면·현황판에 보임(대표 2027-01-01 ‘저장으로 마무리가 안 된다’)
 function amTodos() {
   if (REF !== TODAY) return [];
   const D = amDay(TODAY),
@@ -17,10 +18,7 @@ function amTodos() {
   const left = FARM.morning.route
     .filter(r => !D[r.barn])
     .map(r => ({ am: r, label: `${FARM.morning.due}${t("까지")}`, sev: late ? "bad" : "ok" }));
-  const bad = FARM.morning.route
-    .filter(r => D[r.barn] && amIssues(r, D[r.barn]).length)
-    .map(r => ({ am: r, label: amIssues(r, D[r.barn]).join(" · "), sev: "warn", issue: true }));
-  return [{ k: "am", t: "아침 점검", items: [...left, ...bad], act: null }];
+  return [{ k: "am", t: "아침 점검", items: left, act: null }];
 }
 function waterAvg(barn) {
   const v = [];
@@ -70,8 +68,12 @@ function vMorning() {
 function amHomeCard() {
   const P = amProg(),
     late = nowHM() >= FARM.morning.due,
-    fin = P.done === P.all;
-  return `<button class="todo ${fin ? "alldone" : ""}" type="button" data-a="tab" data-v="morning"><span class="bar" style="background:${fin ? "var(--accent)" : late ? "var(--red)" : "var(--amber)"}"></span><span><b>${t("아침 점검")}</b><small>${fin ? t("모두 완료") : `${FARM.morning.due}${t("까지")} · ${t("남은")} ${P.all - P.done}`}</small></span><span class="n">${P.done}<small>/${P.all}</small></span></button>`;
+    fin = P.done === P.all,
+    D = amDay(TODAY),
+    iss = FARM.morning.route
+      .filter(r => D[r.barn] && amIssues(r, D[r.barn]).length)
+      .map(r => `${t(r.barn)} ${amIssues(r, D[r.barn]).join("·")}`);
+  return `<button class="todo ${fin ? "alldone" : ""}" type="button" data-a="tab" data-v="morning"><span class="bar" style="background:${fin ? "var(--accent)" : late ? "var(--red)" : "var(--amber)"}"></span><span><b>${t("아침 점검")}</b><small>${fin ? esc([t("모두 완료"), ...iss].join(" · ")) : `${FARM.morning.due}${t("까지")} · ${t("남은")} ${P.all - P.done}`}</small></span><span class="n">${P.done}<small>/${P.all}</small></span></button>`;
 }
 Object.assign(A, {
   amOpen: v => {

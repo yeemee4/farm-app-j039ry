@@ -320,7 +320,7 @@ const DASH_P = {
       `<div class="d-todo">${
         g
           .map(x => {
-            const who = (state.assign || {})[`${D}|${x.k}`];
+            const who = assignOf(D, x.k);
             return `<button type="button" data-a="todo" data-v="${x.k}"><i style="background:${x.sev === "bad" ? DST.crit : x.sev === "warn" ? DST.warn : "#6BB892"}"></i><span>${esc(t(x.t).replace(/ \(.*\)/, ""))}<small>${who ? t("담당") + " " + esc(who) + " · " : ""}${esc(x.items.map(itemShort).slice(0, 3).join(" · "))}</small></span><b>${x.items.length}</b></button>`;
           })
           .join("") || `<div class="d-mu">${t("오늘 할 일이 없습니다.")}</div>`

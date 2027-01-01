@@ -138,6 +138,13 @@ function supplyCard(todos) {
 }
 
 // ---- 대표 설정: 할 일 순서 · 백신·주사침 준비물 ----
+// 할 일 묶음 담당: 그날 정한 사람 → 없으면 늘 대표가 맡는 묶음(FARM.bossTodo)은 대표
+const assignDef = k =>
+  FARM.bossTodo.includes(k) ? (state.accounts.find(a => a.role === "admin" && !a.off) || {}).name || "" : "";
+function assignOf(day, k) {
+  const v = (state.assign || {})[day + "|" + k];
+  return v == null ? assignDef(k) : v;
+}
 function vTodoRankSet() {
   const r = todoRank(),
     nm = Object.fromEntries(TODO_KINDS);
