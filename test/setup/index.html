@@ -1235,7 +1235,7 @@ const ICON_IMG={"BCS": "data:image/webp;base64,UklGRmQIAABXRUJQVlA4IFgIAAAQKgCdA
 const BUILD_TAGS=true;
 const MODE="setup";
 const ENV="test";
-const BUILD_AT="01-01 20:55";
+const BUILD_AT="01-01 20:57";
 /* ================= 농장 설정 (비담농장) =================
    농장마다 다른 값은 모두 여기. 피드백으로 바뀌는 값은 이 파일만 고친다. */
 const APP_VER = "v1.0";
@@ -14103,6 +14103,8 @@ function pName(name) {
 }
 // 직함 + 이름: ‘대표 ○○○’ · ‘직원 ABC 가나’. 이름에 직함이 이미 있으면 한 번만
 function pTitle(a) {
+  if (a.role === "admin")
+    return `${t(ROLE.admin)} ${(me() || {}).role === "admin" ? pName(state.bossName) : ""}`.trim(); // 이름은 대표 화면에만
   const r = ROLE[a.role],
     n = String(a.name || "")
       .split(/\s+/)
@@ -19270,6 +19272,14 @@ Object.assign(A, {
 function renameAcc(id) {
   const a = state.accounts.find(x => x.id === id);
   if (!a || (id !== ME && !can("admin"))) return;
+  // 대표 이름은 대표 화면에만 보이는 값(state.bossName) — 계정·기록 이름은 늘 ‘대표’라 직원에게는 ‘대표’로 보임 (대표 2027-01-01)
+  if (a.role === "admin") {
+    const b = prompt(t("대표님 화면에만 보이는 이름"), state.bossName || "");
+    if (b === null) return;
+    state.bossName = b.trim().slice(0, 20);
+    save();
+    return render();
+  }
   const v = prompt(`${a.name} — ${t("새 이름")}`, a.name);
   if (v === null) return;
   const n = v.trim().slice(0, 20);

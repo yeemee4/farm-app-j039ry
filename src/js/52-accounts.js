@@ -58,6 +58,8 @@ function pName(name) {
 }
 // 직함 + 이름: ‘대표 ○○○’ · ‘직원 ABC 가나’. 이름에 직함이 이미 있으면 한 번만
 function pTitle(a) {
+  if (a.role === "admin")
+    return `${t(ROLE.admin)} ${(me() || {}).role === "admin" ? pName(state.bossName) : ""}`.trim(); // 이름은 대표 화면에만
   const r = ROLE[a.role],
     n = String(a.name || "")
       .split(/\s+/)

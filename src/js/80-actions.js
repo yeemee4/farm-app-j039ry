@@ -650,6 +650,14 @@ Object.assign(A, {
 function renameAcc(id) {
   const a = state.accounts.find(x => x.id === id);
   if (!a || (id !== ME && !can("admin"))) return;
+  // 대표 이름은 대표 화면에만 보이는 값(state.bossName) — 계정·기록 이름은 늘 ‘대표’라 직원에게는 ‘대표’로 보임 (대표 2027-01-01)
+  if (a.role === "admin") {
+    const b = prompt(t("대표님 화면에만 보이는 이름"), state.bossName || "");
+    if (b === null) return;
+    state.bossName = b.trim().slice(0, 20);
+    save();
+    return render();
+  }
   const v = prompt(`${a.name} — ${t("새 이름")}`, a.name);
   if (v === null) return;
   const n = v.trim().slice(0, 20);
