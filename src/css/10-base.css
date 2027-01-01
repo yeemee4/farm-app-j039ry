@@ -1,5 +1,7 @@
 /* Layout: 휴대폰 한 화면 앱. 상단 헤더 · 가운데 스크롤 본문 · 하단 고정 탭 5개 · 입력은 아래에서 올라오는 시트 */
+/* 화면 디자인은 이 ‘기본’ 하나(대표 2027-01-01, 다른 디자인·고르는 설정·어두운 화면 없앰) */
 :root{
+  color-scheme:light;
   --bg:#F3F5F2; --surface:#FFFFFF; --ink:#18211C; --muted:#5C6B62; --line:#D9E0DA;
   --accent:#2E6A4E; --accent-soft:#E2EEE6; --amber:#B7791F; --amber-soft:#FBF0DC;
   --red:#B4423A; --red-soft:#F8E3E0; --blue:#3A6EA5; --blue-soft:#E3ECF6; --grid:#E3E8E4; --scrim:rgba(16,22,19,.45);
@@ -7,14 +9,6 @@
   --body:"IBM Plex Sans KR","Noto Sans Thai","Noto Sans Khmer","Noto Sans Devanagari",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
   --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
 }
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#121815; --surface:#1A221E; --ink:#E6ECE8; --muted:#9AA9A0; --line:#2C3832;
-  --accent:#6BB892; --accent-soft:#1F3229; --amber:#E0A84A; --amber-soft:#33281A;
-  --red:#E07C72; --red-soft:#3A2220; --blue:#7FAEE0; --blue-soft:#1C2836; --grid:#26302B; --scrim:rgba(0,0,0,.6); color-scheme:dark}}
-:root[data-theme="dark"]{
-  --bg:#121815; --surface:#1A221E; --ink:#E6ECE8; --muted:#9AA9A0; --line:#2C3832;
-  --accent:#6BB892; --accent-soft:#1F3229; --amber:#E0A84A; --amber-soft:#33281A;
-  --red:#E07C72; --red-soft:#3A2220; --blue:#7FAEE0; --blue-soft:#1C2836; --grid:#26302B; --scrim:rgba(0,0,0,.6); color-scheme:dark}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
 body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.5}

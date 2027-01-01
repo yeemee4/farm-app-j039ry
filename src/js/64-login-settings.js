@@ -39,7 +39,6 @@ function vSettings() {
   if (P === "lists") return back + vLists();
   if (P === "labels") return back + vLabels();
   if (P === "dash") return back + vDashSet();
-  if (P === "skin") return back + vSkinSet();
   if (P === "todorank") return back + vTodoRankSet();
   if (P === "supply") return back + vSupplySet();
   if (P === "criteria") return back + vCriteria();
@@ -52,7 +51,7 @@ function vSettings() {
   if (P === "sync") return back + vSyncSet();
   let h = `<div class="pagehd"><h2>${t("설정")}</h2></div>`;
   h += `<div class="panel"><div class="sow-top"><b style="font-size:16px">${esc(m.name)}</b><span class="stage c-preg">${t(ROLE[m.role])}</span></div>
-    ${vMyDesign()}
+    ${pcSet() + bfSet()}
     <div class="f"><span class="lb">${t("언어")}</span><div class="chipwrap">${LANGS.map(([c, n]) => `<button type="button" class="chip wrap ${m.lang === c ? "on" : ""}" data-a="myLang" data-v="${c}">${n}</button>`).join("")}</div></div>
     ${ui.myPin ? `<div class="row2"><input type="password" id="myPin" inputmode="numeric" placeholder="${t("새 PIN (4~6자리)")}" aria-label="${t("새 PIN (4~6자리)")}"><button class="act pri" type="button" data-a="myPinSave">${t("저장")}</button></div>` : `<div class="acts"><button class="act" type="button" data-a="myName">${t("이름 바꾸기")}</button><button class="act" type="button" data-a="myPin">${t("PIN 변경")}</button><button class="act bad" type="button" data-a="logout">${t("로그아웃")}</button></div>`}</div>`;
   const menu = (k, ti, d) =>

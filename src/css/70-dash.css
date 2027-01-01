@@ -136,7 +136,7 @@ body.tv .stv{position:fixed;inset:0;z-index:30;padding:1.6vh 1.4vw;height:100vh;
   .stv-grid{gap:4px}.stv-grid .card{padding:4px 6px;border-radius:8px}.stv-grid .card h3{font-size:10.5px;margin-bottom:2px}.stv-grid .card h3 small,.stv-grid .legend{display:none}
   .stv-grid .hb{font-size:9px;grid-template-columns:42px 1fr 44px;gap:3px}.stv-grid .hbars{gap:2px}.stv-grid .wk{font-size:9px;gap:2px}.stv-grid .wk small{display:none}.stv-grid .hm{font-size:8px;grid-template-columns:44px repeat(var(--hc),minmax(0,1fr))}.stv-grid .empty{font-size:10px;padding:4px}
 }
-html[data-skin] .stv-grid .card,.stv-grid .card{background:var(--surface)!important;border-color:transparent!important;box-shadow:none!important;color:var(--ink)}
+.stv-grid .card{background:var(--surface)!important;border-color:transparent!important;box-shadow:none!important;color:var(--ink)}
 .stv-grid .hb-t,.stv-grid .wk-c i{background:var(--grid)}
 /* 그래프 상세 */
 .cd-go{cursor:pointer;display:flex;min-width:0}.cd-go>.card,.cd-go>section{flex:1;min-width:0}.chartgrid>.cd-go>.card{transition:transform .12s}.chartgrid>.cd-go:hover>.card{transform:translateY(-2px)}

@@ -82,8 +82,6 @@ input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and
 .sup-list{display:flex;flex-wrap:wrap;gap:6px 14px}.sup-list b{color:var(--accent)}.sup-list small{color:var(--muted)}.sup-nd{font-size:13px}
 /* 성적 분석 그래프 */
 :root{--c-a:#2a78d6;--c-b:#eb6834;--good:#1b8a3a}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--c-a:#3987e5;--c-b:#d95926;--good:#2fae55}}
-:root[data-theme="dark"]{--c-a:#3987e5;--c-b:#d95926;--good:#2fae55}
 .chartgrid{display:grid;gap:12px}
 @media (min-width:1024px){.chartgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .chartgrid .card h3{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}.chartgrid .card h3 small{font-size:12px;color:var(--muted);font-weight:500}
@@ -394,6 +392,5 @@ body.sa-padon{padding-bottom:250px}
 .backfab{position:fixed;right:14px;bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:18;display:flex;align-items:center;gap:5px;height:48px;padding:0 17px 0 13px;border:0;border-radius:24px;background:#1D2420;color:#fff;font:inherit;font-size:16px;font-weight:800;box-shadow:0 3px 12px rgba(0,0,0,.3);opacity:.94}
 .backfab[hidden],body.login .backfab,body.tv .backfab{display:none}.backfab i{font-style:normal;font-size:25px;line-height:1;margin-top:-4px}.backfab:active{transform:scale(.96)}
 .backfab.on-sheet{z-index:45}body.bf-right .tagbtn{right:auto;left:10px}
-html[data-skin="night"] .backfab,html[data-skin="sport"] .backfab{background:#F2F4F3;color:#1D2420}
 body:has(#backFab:not([hidden])) main{padding-bottom:calc(146px + env(safe-area-inset-bottom,0px))}
 body:has(#backFab.on-sheet) .sheet{padding-bottom:calc(68px + env(safe-area-inset-bottom,0px))}

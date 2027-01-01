@@ -30,7 +30,7 @@ Object.assign(A, {
   pcTog: () => A.pcMode(isPC() ? "off" : "on")
 });
 addEventListener("resize", () => {
-  if (pcMode() === "auto") applySkin();
+  if (pcMode() === "auto") applyPc();
 });
 // ---- 마우스로 끌어서 밀기 (대표 2027-01-01 ‘브라우저는 드래그가 안 되니’): 컴퓨터에서 휴대폰 화면으로 볼 때도
 //      옆으로 잘린 칩 줄·표·배치도를 손가락처럼 끌 수 있게. 손가락(touch)은 브라우저가 원래 함

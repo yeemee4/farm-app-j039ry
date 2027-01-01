@@ -32,7 +32,7 @@ function render() {
 function drawView() {
   SIDX = null;
   MEMO = {};
-  applySkin();
+  applyPc();
   const m = me();
   if (!m) {
     document.body.classList.add("login");

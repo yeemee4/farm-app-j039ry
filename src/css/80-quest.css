@@ -1,0 +1,9 @@
+/* 공통: 홈 퀘스트 게이지 */
+.qgauge{display:grid;grid-template-columns:132px 1fr;align-items:center;gap:14px;background:var(--surface);border:1.5px solid var(--line);border-radius:var(--rad,14px);padding:12px 16px}
+.qgauge svg{width:132px;height:auto}.qgauge .qg-n{font:800 22px/1 var(--display);fill:var(--ink)}.qgauge .qg-s{font-size:10px;fill:var(--muted)}
+.qgauge h3{margin:0 0 4px;font-size:17px}.qgauge p{margin:0;color:var(--muted);font-size:13.5px}.qgauge b.big{font-size:22px;color:var(--accent)}
+/* 그림이 없는 입력 아이콘 */
+.qgrid .qbtn.qx{padding:14px 4px 10px;gap:8px}
+.qgrid .qbtn.qx .ic{width:52px;height:52px}
+.qbtn.qx .cnt{top:-8px;right:-8px;min-width:28px;height:28px;padding:0 7px;border-radius:14px;display:grid;place-items:center;background:var(--red);color:#fff;font:800 20px/1 var(--mono);box-shadow:0 2px 5px rgba(0,0,0,.25);border:2px solid var(--surface);z-index:2}
+.qbtn.qx .cnt:empty{display:none}.qbtn.qx.zero .cnt{background:var(--blue)}.qbtn.qx.miss .cnt{color:#fff}
