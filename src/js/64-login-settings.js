@@ -86,7 +86,19 @@ function vAccounts() {
   h += state.accounts
     .map(
       a => `<div class="setrow" style="flex-wrap:wrap;${a.active ? "" : "opacity:.55"}"><span><b>${esc(a.name)}</b> <span class="sow-meta">${ROLE[a.role]} · ${(LANGS.find(l => l[0] === a.lang) || ["", ""])[1]} · PIN ${"•".repeat(a.pin.length)}</span></span>
-    <span class="acts"><button class="sbtn" type="button" data-a="accRole" data-v="${a.id}">권한 바꾸기</button><button class="sbtn" type="button" data-a="accLang" data-v="${a.id}">언어</button><button class="sbtn" type="button" data-a="accPin" data-v="${a.id}">PIN 바꾸기</button>${a.id === ME ? "" : `<button class="sbtn" type="button" data-a="accName" data-v="${a.id}">이름</button><button class="sbtn ${a.active ? "bad" : ""}" type="button" data-a="accActive" data-v="${a.id}">${a.active ? "정지" : "다시 사용"}</button>${a.id !== ME ? `<button class="sbtn" type="button" data-a="accDel" data-v="${a.id}" style="color:var(--red)">삭제</button>` : ""}`}</span></div>`
+    <span class="acts"><button class="sbtn" type="button" data-a="accRole" data-v="${a.id}">권한 바꾸기</button><button class="sbtn" type="button" data-a="accLang" data-v="${a.id}">언어</button><button class="sbtn" type="button" data-a="accPin" data-v="${a.id}">PIN 바꾸기</button>${a.id === ME ? "" : `<button class="sbtn" type="button" data-a="accName" data-v="${a.id}">이름</button><button class="sbtn ${a.active ? "bad" : ""}" type="button" data-a="accActive" data-v="${a.id}">${a.active ? "정지" : "다시 사용"}</button>${a.id !== ME ? `<button class="sbtn" type="button" data-a="accDel" data-v="${a.id}" style="color:var(--red)">삭제</button>` : ""}`}</span>${
+      a.role !== "worker" || !a.active
+        ? ""
+        : `<div class="chipwrap" style="width:100%;align-items:center;margin-top:4px"><small class="sow-meta">보이는 화면</small>${[
+            [1, "신입용 쉬운 화면"],
+            [0, "전체 화면"]
+          ]
+            .map(
+              ([k, n]) =>
+                `<button type="button" class="chip wrap ${(state.rk || {})[a.id] === k ? "on" : ""}" data-a="accRk" data-v="${a.id}" data-k="${k}">${n}</button>`
+            )
+            .join("")}</div>`
+    }</div>`
     )
     .join("");
   h += N

@@ -52,6 +52,7 @@ function drawView() {
   const h1 = $(".hd h1");
   if (h1 && h1.firstChild && h1.firstChild.nodeType === 3) h1.firstChild.textContent = FARM.name + " "; // 시연 농장 이름도
   $("#whoName").textContent = `${m.name} · ${t(ROLE[m.role])}`;
+  rookieNow();
   if (ROOKIE && !ROOKIE_TABS.includes(tab)) tab = "home"; // 신입 직원용 화면: 다른 화면으로 새지 않게
   renderTabs();
   const v = $("#view");

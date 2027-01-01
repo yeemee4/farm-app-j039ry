@@ -28,8 +28,15 @@ let ROOKIE = (() => {
   }
 })();
 const rookieNo = () => t(ROOKIE_NO);
+// 작업자는 대표가 계정마다 정한 값(state.rk[계정 id] 1·0, 설정 › 계정, 모든 휴대폰에 동기화)이 먼저, 안 정했으면 이 휴대폰 값 (대표 2027-01-01 ‘직원이 직접 켜고 끌 수 있더라’)
+let rookieHere = ROOKIE;
+function rookieNow() {
+  const m = me() || {},
+    v = (state.rk || {})[m.id];
+  ROOKIE = m.role === "worker" && v != null ? !!v : rookieHere;
+}
 function rookieSet(on) {
-  ROOKIE = on;
+  ROOKIE = rookieHere = on;
   try {
     on ? localStorage.setItem(ROOKIE_KEY, "1") : localStorage.removeItem(ROOKIE_KEY);
   } catch (e) {}
@@ -44,7 +51,7 @@ function vRookieHome() {
     myRecs = state.records
       .filter(r => r.workDate === TODAY && r.user === state.user)
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  let h = `<div class="banner info"><b>🔰</b><span>${t("신입 직원용 화면")}</span><button type="button" class="act" data-a="rookieOff">${t("끄기")}</button><button type="button" class="act" data-a="logout">${t("로그아웃")}</button></div>`;
+  let h = `<div class="banner info"><b>🔰</b><span>${t("신입 직원용 화면")}</span>${m.role === "worker" ? "" : `<button type="button" class="act" data-a="rookieOff">${t("끄기")}</button>`}<button type="button" class="act" data-a="logout">${t("로그아웃")}</button></div>`;
   h += dayCard() + questGauge(buildTodos()) + amHomeCard();
   h += `<div class="sec-t">${t("나에게 맡긴 일")}</div>`;
   h += mine.length ? mine.map(todoBtn).join("") : `<div class="empty">${t("오늘 나에게 맡긴 일이 없습니다.")}</div>`;
@@ -83,6 +90,12 @@ function vRookieHome() {
   return h;
 }
 Object.assign(A, {
+  accRk: (v, el) => {
+    if (!can("admin")) return;
+    (state.rk = state.rk || {})[v] = +el.dataset.k;
+    save();
+    render();
+  },
   tlMore: () => {
     ui.tlN = (ui.tlN || 100) + 100;
     keepScroll(render);
@@ -92,6 +105,7 @@ Object.assign(A, {
     render();
   },
   rookieOn: () => {
+    if ((me() || {}).role === "worker") return;
     if (!confirm(t("신입 직원용 화면을 켤까요? 이 휴대폰은 끄기 전까지 계속 이 화면으로 열립니다."))) return;
     rookieSet(true);
     go("home");
