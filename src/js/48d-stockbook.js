@@ -50,7 +50,7 @@ function vStockBook() {
     const v = P.d[it.id],
       lack = skLack(it, q),
       day = skDay(it, P.date),
-      nm = it.per ? `<b>${esc(t(it.grp))}</b><small>${esc(it.name)}</small>` : `<b>${esc(t(it.name))}</b>`,
+      nm = it.per ? `<b>${esc(t(it.grp))}</b><small>${esc(tn(it.name))}</small>` : `<b>${esc(t(it.name))}</b>`,
       u = esc(t(it.unit));
     return `<tr><td>${nm}${day ? `<small class="sk-day">${day}</small>` : ""}</td>
       <td>${q === null ? `<span class="sow-meta">${t("모름")}</span>` : `<b>${q}</b><small>${u}</small>`}</td>

@@ -72,7 +72,7 @@ function vaxPanel() {
     g.L.forEach(({ it, q }) => {
       const e = vxExp(it),
         on = E.id === it.id;
-      h += `<div class="vx-row"><div class="setrow">${vxPic(it) ? `<button type="button" class="vx-pic${adm ? "" : " big"}" data-a="vxView" data-v="${it.id}" aria-label="${t("병 사진")}"><img src="${vxPic(it)}" alt=""></button>` : adm ? "" : `<span class="vx-pic big none">${t("사진 아직 없음")}</span>`}<span style="flex:1"><b>${esc(it.name)}</b><br><small class="sow-meta">${t("1병")} ${it.per}${t("두분")} · <span style="color:${vxCol(e.sev)}">${e.txt}</span>${it.note ? `<br><span style="color:var(--amber)">${esc(t(it.note))}</span>` : ""}</small></span><b class="vx-q"${q > 0 ? "" : ` style="color:var(--red)"`}>${q === null ? "—" : q}${t("병")}</b></div>`;
+      h += `<div class="vx-row"><div class="setrow">${vxPic(it) ? `<button type="button" class="vx-pic${adm ? "" : " big"}" data-a="vxView" data-v="${it.id}" aria-label="${t("병 사진")}"><img src="${vxPic(it)}" alt=""></button>` : adm ? "" : `<span class="vx-pic big none">${t("사진 아직 없음")}</span>`}<span style="flex:1"><b>${esc(tn(it.name))}</b>${LANG === "ko" ? "" : ` <small class="sow-meta">(${esc(it.name)})</small>`}<br><small class="sow-meta">${t("1병")} ${it.per}${t("두분")} · <span style="color:${vxCol(e.sev)}">${e.txt}</span>${it.note ? `<br><span style="color:var(--amber)">${esc(t(it.note))}</span>` : ""}</small></span><b class="vx-q"${q > 0 ? "" : ` style="color:var(--red)"`}>${q === null ? "—" : q}${t("병")}</b></div>`;
       if (on)
         h += `<div class="f"><span class="lb">${t(E.mode === "사용" ? "몇 병 썼나요?" : "몇 병 들어왔나요?")}</span>${vxStep(1, `id="vxQty"`)}</div>${E.mode === "입고" ? `<div class="f"><label for="vxExp">${t("유효기한 (선택)")}</label><input type="date" id="vxExp"></div>` : ""}<div class="acts"><button class="act pri" type="button" data-a="vxSave" data-v="${it.id}">${t(E.mode === "사용" ? "사용 저장" : "입고 저장")}</button><button class="act" type="button" data-a="vxOpen" data-v="">${t("취소")}</button></div>`;
       else if (adm)
@@ -101,7 +101,7 @@ function vaxCountForm() {
     .flatMap(g => g.L.map(x => x.it))
     .map(it => {
       const q = stockOf(it).qty || 0;
-      return `<div class="setrow"><span><b>${esc(t(it.grp))}</b><br><small class="sow-meta">${esc(it.name)}<br>${t("장부")} ${q}${t("병")}</small></span>${vxStep(q, `data-vxc="${it.id}"`)}</div>`;
+      return `<div class="setrow"><span><b>${esc(t(it.grp))}</b><br><small class="sow-meta">${esc(tn(it.name))}<br>${t("장부")} ${q}${t("병")}</small></span>${vxStep(q, `data-vxc="${it.id}"`)}</div>`;
     })
     .join("")}</div><button class="save" type="button" data-a="vxCount">${t("실사 저장")}</button>`;
 }
@@ -121,7 +121,7 @@ Object.assign(A, {
   vxView: v => {
     const it = itemById(v);
     $("#sheetRoot").innerHTML =
-      `<div class="scrim" data-a="scrim"><div class="sheet"><div class="sh-hd"><h2>${esc(it.name)}</h2><button class="x" type="button" data-a="closeSheet">${t("닫기")}</button></div><div class="sh-bd"><b>${esc(t(it.grp))}</b><img src="${vxPic(it)}" alt="" style="width:100%;border-radius:14px"></div></div></div>`;
+      `<div class="scrim" data-a="scrim"><div class="sheet"><div class="sh-hd"><h2>${esc(tn(it.name))}</h2><button class="x" type="button" data-a="closeSheet">${t("닫기")}</button></div><div class="sh-bd"><b>${esc(t(it.grp))}</b><img src="${vxPic(it)}" alt="" style="width:100%;border-radius:14px"></div></div></div>`;
   },
   vxN: (v, el) => {
     const i = el.closest(".stepper").querySelector("input");

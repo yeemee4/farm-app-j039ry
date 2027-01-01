@@ -1291,7 +1291,7 @@ const ICON_IMG={"BCS": "data:image/webp;base64,UklGRmQIAABXRUJQVlA4IFgIAAAQKgCdA
 const BUILD_TAGS=true;
 const MODE="setup";
 const ENV="test";
-const BUILD_AT="01-01 20:37";
+const BUILD_AT="01-01 20:39";
 /* ================= 농장 설정 (비담농장) =================
    농장마다 다른 값은 모두 여기. 피드백으로 바뀌는 값은 이 파일만 고친다. */
 const APP_VER = "v1.0";
@@ -9977,7 +9977,7 @@ function vaxPanel() {
     g.L.forEach(({ it, q }) => {
       const e = vxExp(it),
         on = E.id === it.id;
-      h += `<div class="vx-row"><div class="setrow">${vxPic(it) ? `<button type="button" class="vx-pic${adm ? "" : " big"}" data-a="vxView" data-v="${it.id}" aria-label="${t("병 사진")}"><img src="${vxPic(it)}" alt=""></button>` : adm ? "" : `<span class="vx-pic big none">${t("사진 아직 없음")}</span>`}<span style="flex:1"><b>${esc(it.name)}</b><br><small class="sow-meta">${t("1병")} ${it.per}${t("두분")} · <span style="color:${vxCol(e.sev)}">${e.txt}</span>${it.note ? `<br><span style="color:var(--amber)">${esc(t(it.note))}</span>` : ""}</small></span><b class="vx-q"${q > 0 ? "" : ` style="color:var(--red)"`}>${q === null ? "—" : q}${t("병")}</b></div>`;
+      h += `<div class="vx-row"><div class="setrow">${vxPic(it) ? `<button type="button" class="vx-pic${adm ? "" : " big"}" data-a="vxView" data-v="${it.id}" aria-label="${t("병 사진")}"><img src="${vxPic(it)}" alt=""></button>` : adm ? "" : `<span class="vx-pic big none">${t("사진 아직 없음")}</span>`}<span style="flex:1"><b>${esc(tn(it.name))}</b>${LANG === "ko" ? "" : ` <small class="sow-meta">(${esc(it.name)})</small>`}<br><small class="sow-meta">${t("1병")} ${it.per}${t("두분")} · <span style="color:${vxCol(e.sev)}">${e.txt}</span>${it.note ? `<br><span style="color:var(--amber)">${esc(t(it.note))}</span>` : ""}</small></span><b class="vx-q"${q > 0 ? "" : ` style="color:var(--red)"`}>${q === null ? "—" : q}${t("병")}</b></div>`;
       if (on)
         h += `<div class="f"><span class="lb">${t(E.mode === "사용" ? "몇 병 썼나요?" : "몇 병 들어왔나요?")}</span>${vxStep(1, `id="vxQty"`)}</div>${E.mode === "입고" ? `<div class="f"><label for="vxExp">${t("유효기한 (선택)")}</label><input type="date" id="vxExp"></div>` : ""}<div class="acts"><button class="act pri" type="button" data-a="vxSave" data-v="${it.id}">${t(E.mode === "사용" ? "사용 저장" : "입고 저장")}</button><button class="act" type="button" data-a="vxOpen" data-v="">${t("취소")}</button></div>`;
       else if (adm)
@@ -10006,7 +10006,7 @@ function vaxCountForm() {
     .flatMap(g => g.L.map(x => x.it))
     .map(it => {
       const q = stockOf(it).qty || 0;
-      return `<div class="setrow"><span><b>${esc(t(it.grp))}</b><br><small class="sow-meta">${esc(it.name)}<br>${t("장부")} ${q}${t("병")}</small></span>${vxStep(q, `data-vxc="${it.id}"`)}</div>`;
+      return `<div class="setrow"><span><b>${esc(t(it.grp))}</b><br><small class="sow-meta">${esc(tn(it.name))}<br>${t("장부")} ${q}${t("병")}</small></span>${vxStep(q, `data-vxc="${it.id}"`)}</div>`;
     })
     .join("")}</div><button class="save" type="button" data-a="vxCount">${t("실사 저장")}</button>`;
 }
@@ -10026,7 +10026,7 @@ Object.assign(A, {
   vxView: v => {
     const it = itemById(v);
     $("#sheetRoot").innerHTML =
-      `<div class="scrim" data-a="scrim"><div class="sheet"><div class="sh-hd"><h2>${esc(it.name)}</h2><button class="x" type="button" data-a="closeSheet">${t("닫기")}</button></div><div class="sh-bd"><b>${esc(t(it.grp))}</b><img src="${vxPic(it)}" alt="" style="width:100%;border-radius:14px"></div></div></div>`;
+      `<div class="scrim" data-a="scrim"><div class="sheet"><div class="sh-hd"><h2>${esc(tn(it.name))}</h2><button class="x" type="button" data-a="closeSheet">${t("닫기")}</button></div><div class="sh-bd"><b>${esc(t(it.grp))}</b><img src="${vxPic(it)}" alt="" style="width:100%;border-radius:14px"></div></div></div>`;
   },
   vxN: (v, el) => {
     const i = el.closest(".stepper").querySelector("input");
@@ -10348,7 +10348,7 @@ function vStockBook() {
     const v = P.d[it.id],
       lack = skLack(it, q),
       day = skDay(it, P.date),
-      nm = it.per ? `<b>${esc(t(it.grp))}</b><small>${esc(it.name)}</small>` : `<b>${esc(t(it.name))}</b>`,
+      nm = it.per ? `<b>${esc(t(it.grp))}</b><small>${esc(tn(it.name))}</small>` : `<b>${esc(t(it.name))}</b>`,
       u = esc(t(it.unit));
     return `<tr><td>${nm}${day ? `<small class="sk-day">${day}</small>` : ""}</td>
       <td>${q === null ? `<span class="sow-meta">${t("모름")}</span>` : `<b>${q}</b><small>${u}</small>`}</td>
@@ -13870,22 +13870,22 @@ Object.assign(TR, {
   "분만 {n}주 전": ["{n} tuần trước đẻ", "ब्याउनु {n} हप्ता अघि", "{n} សប្តាហ៍មុនសម្រាល", "{n} สัปดาห์ก่อนคลอด"],
   "{n}차": ["lần {n}", "{n} औं पटक", "លើកទី {n}", "ครั้งที่ {n}"],
   대장균: ["E. coli", "ई. कोलाई", "E. coli", "อีโคไล"],
-  콜레라: ["Dịch tả heo", "हैजा (स्वाइन फिभर)", "ប៉េស្តជ្រូក", "อหิวาต์สุกร"],
+  콜레라: ["Dịch tả heo", "स्वाइन फिभर", "ប៉េស្តជ្រូក", "อหิวาต์สุกร"],
   돈단독: ["Đóng dấu lợn", "एरिसिपेलास", "ជំងឺក្រហមស្បែក", "ไฟลามทุ่ง"],
   사독: ["bất hoạt", "निष्क्रिय", "អសកម្ម", "เชื้อตาย"],
   생독: ["sống", "जीवित", "រស់", "เชื้อเป็น"],
   흉막: ["viêm phổi màng phổi", "फोक्सो झिल्ली रोग", "រលាកស្រោមសួត", "ปอดและเยื่อหุ้มปอด"],
   "좌우 이근부 각각": ["Mỗi bên cổ sau tai một mũi", "दुवै कानपछाडि एक-एक", "ម្ខាងម្តងក្រោយត្រចៀក", "หลังหูซ้ายขวาข้างละเข็ม"],
-  가나비강: ["Phòng cầu trùng/mũi (Ganabi)", "गानाबी", "Ganabi", "กานาบี"],
-  바이트릴: ["Baytril", "बेट्रिल", "Baytril", "เบทริล"],
+  가나비강: ["Ganabigang", "गानाबिगाङ", "Ganabigang", "กานาบีกัง"],
+  바이트릴: ["Baiteuril (Baytril)", "बाइट्रिल", "Baytril", "ไบทริล"],
   단미: ["Cắt đuôi", "पुच्छर काट्ने", "កាត់កន្ទុយ", "ตัดหาง"],
-  포세리스: ["Forceris", "फोर्सेरिस", "Forceris", "ฟอร์เซอริส"],
+  포세리스: ["Poserise (Forceris)", "फोसेरिस", "Forceris", "โพเซริส"],
   콕시듐: ["cầu trùng", "कोक्सिडिया", "កុកស៊ីឌី", "บิด"],
   철분: ["sắt", "आइरन", "ជាតិដែក", "ธาตุเหล็ก"],
   거세: ["Thiến", "खसी पार्ने", "ក្រៀវ", "ตอน"],
   처치: ["xử lý", "उपचार", "ព្យាបាល", "จัดการ"],
   듀록: ["Duroc", "ड्युरोक", "ឌូរ៉ុក", "ดูร็อค"],
-  포셉탈: ["Receptal", "फोर्सेप्टाल (Receptal)", "Receptal", "รีเซพทอล"],
+  포셉탈: ["Receptal (Poseptal)", "फोसेप्टाल", "Receptal", "โพเซ็บทัล"],
   인치: [" inch", " इन्च", " អ៊ីញ", " นิ้ว"],
   "{d}부터 교배 예정 {n}두": [
     "Phối từ {d}: {n} con",
@@ -13939,8 +13939,44 @@ Object.assign(TR, {
   "임신 진단": ["Khám thai", "गर्भ जाँच", "ពិនិត្យដើម", "ตรวจท้อง"],
   "급여량 변경": ["Đổi lượng cám", "दाना मात्रा फेर्ने", "ប្តូរបរិមាណចំណី", "เปลี่ยนปริมาณอาหาร"],
   "복별 처치": ["Xử lý theo ổ", "झोलअनुसार उपचार", "ព្យាបាលតាមសំបុក", "จัดการรายครอก"],
-  단콜: ["Dấu-Tả", "एरिसिपेलास-हैजा", "ក្រហម-ប៉េស្ត", "ไฟลามทุ่ง-อหิวาต์"],
-  "HE(단콜)": ["HE (dịch tả·đóng dấu)", "HE (हैजा·एरिसिपेलास)", "HE (ប៉េស្ត·ក្រហម)", "HE (อหิวาต์·ไฟลามทุ่ง)"]
+  단콜: ["Dankol", "दानकोल", "Dankol", "ดันคอล"],
+  "HE(단콜)": ["HE (Dankol)", "HE (दानकोल)", "HE (Dankol)", "HE (ดันคอล)"],
+  // 고유명사(제품 이름)는 뜻이 아니라 한국어 발음대로 (대표 2027-01-01)
+  "인겔백 써코플렉스": ["Ingelvac Circoflex", "इङ्गेलब्याक सर्कोफ्लेक्स", "Ingelvac Circoflex", "อินเกลแบก เซอร์โคเฟล็กซ์"],
+  "인겔백 마이코플렉스": ["Ingelvac Mycoflex", "इङ्गेलब्याक माइकोफ्लेक्स", "Ingelvac Mycoflex", "อินเกลแบก ไมโคเฟล็กซ์"],
+  히프라수이셍: ["Hiprasuiseng", "हिप्रासुइसेङ", "Hiprasuiseng", "ฮิปราซูอีเซ็ง"],
+  "수이샷 돈열마커단독": [
+    "Suishot Donyeol-Marker-Dandok",
+    "सुइस्यात दोनयल-मार्कर-दानदोक",
+    "Suishot Donyeol-Marker-Dandok",
+    "ซุยช็อต ดนยอลมาร์เกอร์ดันดก"
+  ],
+  "프로백 돼지열병 생마커·단독": [
+    "Provac Dwaeji-yeolbyeong Saeng-Marker·Dandok",
+    "प्रोब्याक द्वेजी-यलब्योङ सेङ-मार्कर·दानदोक",
+    "Provac Dwaeji-yeolbyeong Saeng-Marker·Dandok",
+    "โพรแบก ทเวจียอลบยอง แซงมาร์เกอร์·ดันดก"
+  ],
+  "녹십자 돼지 파보진": [
+    "Noksipja Dwaeji Parvojin",
+    "नोकसिप्जा द्वेजी पाबोजिन",
+    "Noksipja Dwaeji Parvojin",
+    "นกชิบจา ทเวจี พาโบจิน"
+  ],
+  "코미팜 프로백 돼지파보": [
+    "Komipharm Provac Dwaeji-Parvo",
+    "कोमिफाम प्रोब्याक द्वेजी-पाबो",
+    "Komipharm Provac Dwaeji-Parvo",
+    "โคมีพาม โพรแบก ทเวจีพาโบ"
+  ],
+  "피이디-엑스": ["PED-X", "पीईडी-एक्स", "PED-X", "พีอีดี-เอ็กซ์"],
+  "힘백 에프엠디": ["Himvac FMD", "हिमब्याक एफएमडी", "Himvac FMD", "ฮิมแบก เอฟเอ็มดี"],
+  "인겔백 피알알에스 생독": [
+    "Ingelvac PRRS Saengdok",
+    "इङ्गेलब्याक पीआरआरएस सेङदोक",
+    "Ingelvac PRRS Saengdok",
+    "อินเกลแบก พีอาร์อาร์เอส แซงดก"
+  ]
 });
 /* ================= v0.3 · 목록·계정·권한 ================= */
 const SEMENS = ["듀록 정액", "요크셔 정액", "랜드레이스 정액", "자연교배"],
