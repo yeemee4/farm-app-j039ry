@@ -13,6 +13,7 @@ function vxExp(it) {
     : { sev: d <= 60 ? "warn" : "", txt: `${t("유효기한")} ${it.exp}${d <= 60 ? ` · D−${d}` : ""}` };
 }
 // 병 사진(대표 2027-01-01: 외국인 직원이 병 모양으로 알아보게): state.vaxPic[품목 id] — 누구나 보고 누르면 크게, 대표만 넣음
+const vxAdm = () => can("admin") && !ROOKIE; // 신입 직원용 화면은 대표 계정이어도 보기만
 const vxPic = it => (state.vaxPic || {})[it.id];
 document.addEventListener("change", e => {
   const id = e.target.dataset && e.target.dataset.vxpic,
@@ -60,8 +61,8 @@ const vxStep = (v, attr) =>
   `<div class="stepper"><button type="button" data-a="vxN" data-v="-1" aria-label="${t("줄이기")}">−</button><input type="number" inputmode="numeric" min="0" value="${v}" ${attr} aria-label="${t("병 수")}"><button type="button" data-a="vxN" data-v="1" aria-label="${t("늘리기")}">+</button></div>`;
 function vaxPanel() {
   const P = vxProds(),
-    adm = can("admin"),
-    E = ui.vx || {};
+    adm = vxAdm(),
+    E = (adm && ui.vx) || {};
   let h = "";
   if (adm && vxCountDue().length)
     h += `<div class="banner"><b>${t("이번 달 백신 실사")}</b><span>${t("남은 병을 직접 세어 맞춰 주세요.")}</span><button class="act pri" type="button" data-a="vxOpen" data-v="count" style="flex:none;white-space:nowrap">${t("실사하기")}</button></div>`;
@@ -71,7 +72,7 @@ function vaxPanel() {
     g.L.forEach(({ it, q }) => {
       const e = vxExp(it),
         on = E.id === it.id;
-      h += `<div class="vx-row"><div class="setrow">${vxPic(it) ? `<button type="button" class="vx-pic" data-a="vxView" data-v="${it.id}" aria-label="${t("병 사진")}"><img src="${vxPic(it)}" alt=""></button>` : ""}<span style="flex:1"><b>${esc(it.name)}</b><br><small class="sow-meta">${t("1병")} ${it.per}${t("두분")} · <span style="color:${vxCol(e.sev)}">${e.txt}</span>${it.note ? `<br><span style="color:var(--amber)">${esc(it.note)}</span>` : ""}</small></span><b class="vx-q"${q > 0 ? "" : ` style="color:var(--red)"`}>${q === null ? "—" : q}${t("병")}</b></div>`;
+      h += `<div class="vx-row"><div class="setrow">${vxPic(it) ? `<button type="button" class="vx-pic${adm ? "" : " big"}" data-a="vxView" data-v="${it.id}" aria-label="${t("병 사진")}"><img src="${vxPic(it)}" alt=""></button>` : adm ? "" : `<span class="vx-pic big none">${t("사진 아직 없음")}</span>`}<span style="flex:1"><b>${esc(it.name)}</b><br><small class="sow-meta">${t("1병")} ${it.per}${t("두분")} · <span style="color:${vxCol(e.sev)}">${e.txt}</span>${it.note ? `<br><span style="color:var(--amber)">${esc(t(it.note))}</span>` : ""}</small></span><b class="vx-q"${q > 0 ? "" : ` style="color:var(--red)"`}>${q === null ? "—" : q}${t("병")}</b></div>`;
       if (on)
         h += `<div class="f"><span class="lb">${t(E.mode === "사용" ? "몇 병 썼나요?" : "몇 병 들어왔나요?")}</span>${vxStep(1, `id="vxQty"`)}</div>${E.mode === "입고" ? `<div class="f"><label for="vxExp">${t("유효기한 (선택)")}</label><input type="date" id="vxExp"></div>` : ""}<div class="acts"><button class="act pri" type="button" data-a="vxSave" data-v="${it.id}">${t(E.mode === "사용" ? "사용 저장" : "입고 저장")}</button><button class="act" type="button" data-a="vxOpen" data-v="">${t("취소")}</button></div>`;
       else if (adm)
@@ -105,8 +106,8 @@ function vaxCountForm() {
     .join("")}</div><button class="save" type="button" data-a="vxCount">${t("실사 저장")}</button>`;
 }
 function vVaxStock() {
-  const cnt = ui.vx && ui.vx.mode === "count" && can("admin");
-  return `<div class="pagehd"><button class="back" type="button" ${cnt ? `data-a="vxOpen" data-v=""` : `data-a="tab" data-v="drug"`}>‹ ${t(cnt ? "백신 재고" : "약품·재고")}</button><h2>${t(cnt ? "백신 재고 실사" : "백신 재고")}</h2></div>${cnt ? vaxCountForm() : `<div class="note">${t("‘사용했어요’로 넣은 만큼만 재고에서 빠집니다. 접종 기록으로는 빠지지 않습니다.")}</div>${vaxPanel()}`}`;
+  const cnt = ui.vx && ui.vx.mode === "count" && vxAdm();
+  return `<div class="pagehd"><button class="back" type="button" ${cnt ? `data-a="vxOpen" data-v=""` : `data-a="tab" data-v="${ROOKIE ? "home" : "drug"}"`}>‹ ${t(cnt ? "백신 재고" : ROOKIE ? "홈" : "약품·재고")}</button><h2>${t(cnt ? "백신 재고 실사" : "백신 재고")}</h2></div>${cnt ? vaxCountForm() : `<div class="note">${t(vxAdm() ? "‘사용했어요’로 넣은 만큼만 재고에서 빠집니다. 접종 기록으로는 빠지지 않습니다." : "병 사진을 누르면 크게 보입니다.")}</div>${vaxPanel()}`}`;
 }
 const vxDay = v => /^\d{4}-\d\d-\d\d$/.test(v || "");
 Object.assign(A, {

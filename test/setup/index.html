@@ -1123,6 +1123,9 @@ body.tv .d-vx button{font-size:1.9vh;grid-template-columns:1fr auto 6vw}
 .vx-row{display:grid;gap:8px;padding:10px 0;border-bottom:1px solid var(--grid)}.vx-row:last-child{border:0}.vx-row .setrow{border:0;padding:0}
 .vx-q{font-size:24px;white-space:nowrap}
 .vx-pic{all:unset;cursor:pointer;flex:none;margin-right:10px}.vx-pic img{width:64px;height:64px;object-fit:cover;border-radius:12px;display:block}
+.vx-pic.big{width:96px;height:96px}
+.vx-pic.big.none{display:flex;align-items:center;justify-content:center;text-align:center;font-size:12px;color:var(--muted);border:1px dashed var(--line);border-radius:12px}
+.vx-pic.big img{width:96px;height:96px}
 /* ===== v0.5 디자인 테마 (설정 › 디자인 테마 · html[data-skin]) =====
    1 clean  클린 라이트 (삼쩜삼·토스)   2 night 나이트 (알라미)
    3 fresh  프레시 그린 (네이버페이)    4 sport 스포츠 다크 (플랜핏)
@@ -1239,7 +1242,7 @@ const ICON_POLY={"BCS": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0
 const BUILD_TAGS=true;
 const MODE="setup";
 const ENV="test";
-const BUILD_AT="01-01 09:31";
+const BUILD_AT="01-01 09:35";
 /* ================= 농장 설정 (비담농장) =================
    농장마다 다른 값은 모두 여기. 피드백으로 바뀌는 값은 이 파일만 고친다. */
 const APP_VER = "v1.0";
@@ -9665,6 +9668,7 @@ function vxExp(it) {
     : { sev: d <= 60 ? "warn" : "", txt: `${t("유효기한")} ${it.exp}${d <= 60 ? ` · D−${d}` : ""}` };
 }
 // 병 사진(대표 2027-01-01: 외국인 직원이 병 모양으로 알아보게): state.vaxPic[품목 id] — 누구나 보고 누르면 크게, 대표만 넣음
+const vxAdm = () => can("admin") && !ROOKIE; // 신입 직원용 화면은 대표 계정이어도 보기만
 const vxPic = it => (state.vaxPic || {})[it.id];
 document.addEventListener("change", e => {
   const id = e.target.dataset && e.target.dataset.vxpic,
@@ -9712,8 +9716,8 @@ const vxStep = (v, attr) =>
   `<div class="stepper"><button type="button" data-a="vxN" data-v="-1" aria-label="${t("줄이기")}">−</button><input type="number" inputmode="numeric" min="0" value="${v}" ${attr} aria-label="${t("병 수")}"><button type="button" data-a="vxN" data-v="1" aria-label="${t("늘리기")}">+</button></div>`;
 function vaxPanel() {
   const P = vxProds(),
-    adm = can("admin"),
-    E = ui.vx || {};
+    adm = vxAdm(),
+    E = (adm && ui.vx) || {};
   let h = "";
   if (adm && vxCountDue().length)
     h += `<div class="banner"><b>${t("이번 달 백신 실사")}</b><span>${t("남은 병을 직접 세어 맞춰 주세요.")}</span><button class="act pri" type="button" data-a="vxOpen" data-v="count" style="flex:none;white-space:nowrap">${t("실사하기")}</button></div>`;
@@ -9723,7 +9727,7 @@ function vaxPanel() {
     g.L.forEach(({ it, q }) => {
       const e = vxExp(it),
         on = E.id === it.id;
-      h += `<div class="vx-row"><div class="setrow">${vxPic(it) ? `<button type="button" class="vx-pic" data-a="vxView" data-v="${it.id}" aria-label="${t("병 사진")}"><img src="${vxPic(it)}" alt=""></button>` : ""}<span style="flex:1"><b>${esc(it.name)}</b><br><small class="sow-meta">${t("1병")} ${it.per}${t("두분")} · <span style="color:${vxCol(e.sev)}">${e.txt}</span>${it.note ? `<br><span style="color:var(--amber)">${esc(it.note)}</span>` : ""}</small></span><b class="vx-q"${q > 0 ? "" : ` style="color:var(--red)"`}>${q === null ? "—" : q}${t("병")}</b></div>`;
+      h += `<div class="vx-row"><div class="setrow">${vxPic(it) ? `<button type="button" class="vx-pic${adm ? "" : " big"}" data-a="vxView" data-v="${it.id}" aria-label="${t("병 사진")}"><img src="${vxPic(it)}" alt=""></button>` : adm ? "" : `<span class="vx-pic big none">${t("사진 아직 없음")}</span>`}<span style="flex:1"><b>${esc(it.name)}</b><br><small class="sow-meta">${t("1병")} ${it.per}${t("두분")} · <span style="color:${vxCol(e.sev)}">${e.txt}</span>${it.note ? `<br><span style="color:var(--amber)">${esc(t(it.note))}</span>` : ""}</small></span><b class="vx-q"${q > 0 ? "" : ` style="color:var(--red)"`}>${q === null ? "—" : q}${t("병")}</b></div>`;
       if (on)
         h += `<div class="f"><span class="lb">${t(E.mode === "사용" ? "몇 병 썼나요?" : "몇 병 들어왔나요?")}</span>${vxStep(1, `id="vxQty"`)}</div>${E.mode === "입고" ? `<div class="f"><label for="vxExp">${t("유효기한 (선택)")}</label><input type="date" id="vxExp"></div>` : ""}<div class="acts"><button class="act pri" type="button" data-a="vxSave" data-v="${it.id}">${t(E.mode === "사용" ? "사용 저장" : "입고 저장")}</button><button class="act" type="button" data-a="vxOpen" data-v="">${t("취소")}</button></div>`;
       else if (adm)
@@ -9757,8 +9761,8 @@ function vaxCountForm() {
     .join("")}</div><button class="save" type="button" data-a="vxCount">${t("실사 저장")}</button>`;
 }
 function vVaxStock() {
-  const cnt = ui.vx && ui.vx.mode === "count" && can("admin");
-  return `<div class="pagehd"><button class="back" type="button" ${cnt ? `data-a="vxOpen" data-v=""` : `data-a="tab" data-v="drug"`}>‹ ${t(cnt ? "백신 재고" : "약품·재고")}</button><h2>${t(cnt ? "백신 재고 실사" : "백신 재고")}</h2></div>${cnt ? vaxCountForm() : `<div class="note">${t("‘사용했어요’로 넣은 만큼만 재고에서 빠집니다. 접종 기록으로는 빠지지 않습니다.")}</div>${vaxPanel()}`}`;
+  const cnt = ui.vx && ui.vx.mode === "count" && vxAdm();
+  return `<div class="pagehd"><button class="back" type="button" ${cnt ? `data-a="vxOpen" data-v=""` : `data-a="tab" data-v="${ROOKIE ? "home" : "drug"}"`}>‹ ${t(cnt ? "백신 재고" : ROOKIE ? "홈" : "약품·재고")}</button><h2>${t(cnt ? "백신 재고 실사" : "백신 재고")}</h2></div>${cnt ? vaxCountForm() : `<div class="note">${t(vxAdm() ? "‘사용했어요’로 넣은 만큼만 재고에서 빠집니다. 접종 기록으로는 빠지지 않습니다." : "병 사진을 누르면 크게 보입니다.")}</div>${vaxPanel()}`}`;
 }
 const vxDay = v => /^\d{4}-\d\d-\d\d$/.test(v || "");
 Object.assign(A, {
@@ -12956,6 +12960,30 @@ Object.assign(TR, {
   "AR(위축성비염)": ["AR (viêm teo mũi)", "AR (नाक सुक्ने रोग)", "AR (រលាកច្រមុះរួញ)", "AR (โพรงจมูกอักเสบ)"],
   글레서: ["Glasser", "ग्लासर", "Glasser", "แกลสเซอร์"],
   흉막폐렴: ["Viêm phổi màng phổi", "प्लुरोन्युमोनिया", "រលាកសួតនិងស្រោមសួត", "ปอดและเยื่อหุ้มปอดอักเสบ"]
+});
+Object.assign(TR, {
+  "백신 병 보기": ["Xem lọ vắc-xin", "खोपको सिसी हेर्नुहोस्", "មើលដបវ៉ាក់សាំង", "ดูขวดวัคซีน"],
+  "병 사진을 누르면 크게 보입니다.": [
+    "Nhấn vào ảnh lọ để xem lớn.",
+    "ठूलो हेर्न सिसीको फोटो थिच्नुहोस्।",
+    "ចុចលើរូបដបដើម្បីមើលធំ។",
+    "กดที่รูปขวดเพื่อดูภาพใหญ่"
+  ],
+  "사진 아직 없음": ["Chưa có ảnh", "फोटो अझै छैन", "មិនទាន់មានរូប", "ยังไม่มีรูป"]
+});
+Object.assign(TR, {
+  "얼었을 수 있음 · 쓰기 전 확인": [
+    "Có thể đã bị đông đá · Hỏi chủ trại trước khi dùng",
+    "जमेको हुन सक्छ · प्रयोग गर्नुअघि मालिकलाई सोध्नुहोस्",
+    "អាចបានកក · សួរម្ចាស់កសិដ្ឋានមុនប្រើ",
+    "อาจเคยแช่แข็ง · ถามเจ้าของก่อนใช้"
+  ],
+  "2ml 기준 · 초산돈은 5ml": [
+    "Chuẩn 2ml · Nái đẻ lứa đầu 5ml",
+    "२ml मापदण्ड · पहिलो पटक ब्याउने माउलाई ५ml",
+    "គិតតាម 2ml · មេជ្រូកកូនដំបូង 5ml",
+    "เกณฑ์ 2ml · แม่สุกรท้องแรก 5ml"
+  ]
 });
 /* ================= v0.3 · 목록·계정·권한 ================= */
 const SEMENS = ["듀록 정액", "요크셔 정액", "랜드레이스 정액", "자연교배"],
@@ -16594,11 +16622,11 @@ Object.assign(A, {
 });
 /* ================= 신입 직원용 화면 (대표 요청 2026-12-30) =================
    더보기 › 신입 직원용 화면 = 이 휴대폰만 쉬운 화면으로(localStorage, 동기화 안 함) · 앱을 다시 열어도 그대로
-   홈·할 일·모돈 현황판(종이 카드, 보기만)·배치도(보기만) · 오늘 입력은 ROOKIE_Q 만 · 끄기는 대표·팀장 계정만 (go·openInput·renderTabs·vHome·클릭(32)에서 확인)
+   홈·할 일·모돈 현황판(종이 카드, 보기만)·배치도(보기만)·백신 병 사진(보기만) · 오늘 입력은 ROOKIE_Q 만 · 끄기는 대표·팀장 계정만 (go·openInput·renderTabs·vHome·클릭(32)에서 확인)
    홈: 나에게 맡긴 일 → 입력 6종 → 모돈 번호 찾기(보기만) → 오늘 내가 한 일 → 인계 메모 → 다른 할 일 */
 const ROOKIE_KEY = KEY + "-rookie",
   ROOKIE_NAV = ["home", "todo", "sows"],
-  ROOKIE_TABS = ["home", "todo", "sows", "sow", "barnmap", "input", "morning", "feedchk", "week"],
+  ROOKIE_TABS = ["home", "todo", "sows", "sow", "barnmap", "input", "morning", "feedchk", "week", "vaxs"],
   ROOKIE_BLOCK = ["bmMove", "stallPut", "gfOv", "gfOvClr", "bcsSave", "bcsList", "sowAdd", "loc", "peOpen", "scEdit"], // 배치도·모돈 현황판은 보기만
   ROOKIE_Q = ["폐사", "이동", "사료", "특이사항", "소독", "분뇨"],
   ROOKIE_NO = "신입 직원용 화면에서는 쓸 수 없어요";
@@ -16637,6 +16665,7 @@ function vRookieHome() {
     .map(quickBtn)
     .join("")}</div>`;
   h += `<button class="act" type="button" data-a="tab" data-v="barnmap" style="width:100%;padding:12px;margin-top:8px">🗺 ${t("돈사 배치도 보기")}</button>`;
+  h += `<button class="act" type="button" data-a="tab" data-v="vaxs" style="width:100%;padding:12px;margin-top:8px">💉 ${t("백신 병 보기")}</button>`;
   h += `<div class="sec-t">${t("모돈 번호 찾기")}</div><div class="panel"><div class="row2"><input type="text" id="rkQ" inputmode="numeric" value="${esc(q)}" placeholder="${t("번호 (예: 6-001 또는 001)")}" aria-label="${t("모돈 번호 찾기")}"><button class="act pri" type="button" data-a="rkFind">${t("찾기")}</button></div>`;
   if (q)
     h += found.length

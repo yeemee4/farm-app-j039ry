@@ -41,5 +41,11 @@ let fail = 0; const ok = (name, got, want) => { const g = JSON.stringify(got), w
   await p.click(".vx-pic"); ok("병 사진: 직원도 보고 크게 열림", await p.evaluate(() => [!!document.querySelector(".sheet img"), document.querySelectorAll("[data-vxpic]").length]), [true, 0]);
   await p.evaluate(() => A.closeSheet());
   ok("직원은 보기만(버튼 없음)", await p.evaluate(() => document.querySelectorAll("#view [data-a=vxOpen], main [data-a=vxOpen]").length), 0);
+  await p.evaluate(() => { rookieSet(true); go("home") }); await p.click("[data-v=vaxs]");
+  ok("신입 직원용 화면 홈 → 백신 병 사진(보기만)", await p.evaluate(() => [tab, document.querySelectorAll(".vx-pic img").length, document.querySelectorAll("[data-a=vxOpen]").length]), ["vaxs", 1, 0]);
+  await p.click("button.vx-pic"); ok("신입 화면에서도 크게 열림", await p.evaluate(() => !!document.querySelector(".sheet img")), true); await p.evaluate(() => A.closeSheet());
+  await p.evaluate(() => { ME = state.accounts.find(a => a.role === "admin").id; render() }); ok("신입 화면은 대표 계정이어도 보기만", await p.evaluate(() => document.querySelectorAll("[data-a=vxOpen],[data-vxpic]").length), 0);
+  await p.evaluate(() => { const c = document.createElement("canvas"); c.width = c.height = 300; const x = c.getContext("2d"); x.fillStyle = "#9cf"; x.fillRect(0, 0, 300, 300); x.fillStyle = "#fff"; x.fillRect(100, 60, 100, 200); state.vaxPic.vp1 = c.toDataURL(); state.lang = "vi"; const m = me(); m.lang = "vi"; render() });
+  if (process.argv[2]) await p.screenshot({ path: process.argv[2] + "/vx-rookie.png" });
   await b.close(); console.log(fail ? `${fail}개 실패` : "모두 통과"); process.exit(fail ? 1 : 0);
 })().catch(e => { console.log("오류", e.message); process.exit(1) });

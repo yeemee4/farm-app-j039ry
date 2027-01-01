@@ -1,10 +1,10 @@
 /* ================= 신입 직원용 화면 (대표 요청 2026-12-30) =================
    더보기 › 신입 직원용 화면 = 이 휴대폰만 쉬운 화면으로(localStorage, 동기화 안 함) · 앱을 다시 열어도 그대로
-   홈·할 일·모돈 현황판(종이 카드, 보기만)·배치도(보기만) · 오늘 입력은 ROOKIE_Q 만 · 끄기는 대표·팀장 계정만 (go·openInput·renderTabs·vHome·클릭(32)에서 확인)
+   홈·할 일·모돈 현황판(종이 카드, 보기만)·배치도(보기만)·백신 병 사진(보기만) · 오늘 입력은 ROOKIE_Q 만 · 끄기는 대표·팀장 계정만 (go·openInput·renderTabs·vHome·클릭(32)에서 확인)
    홈: 나에게 맡긴 일 → 입력 6종 → 모돈 번호 찾기(보기만) → 오늘 내가 한 일 → 인계 메모 → 다른 할 일 */
 const ROOKIE_KEY = KEY + "-rookie",
   ROOKIE_NAV = ["home", "todo", "sows"],
-  ROOKIE_TABS = ["home", "todo", "sows", "sow", "barnmap", "input", "morning", "feedchk", "week"],
+  ROOKIE_TABS = ["home", "todo", "sows", "sow", "barnmap", "input", "morning", "feedchk", "week", "vaxs"],
   ROOKIE_BLOCK = ["bmMove", "stallPut", "gfOv", "gfOvClr", "bcsSave", "bcsList", "sowAdd", "loc", "peOpen", "scEdit"], // 배치도·모돈 현황판은 보기만
   ROOKIE_Q = ["폐사", "이동", "사료", "특이사항", "소독", "분뇨"],
   ROOKIE_NO = "신입 직원용 화면에서는 쓸 수 없어요";
@@ -43,6 +43,7 @@ function vRookieHome() {
     .map(quickBtn)
     .join("")}</div>`;
   h += `<button class="act" type="button" data-a="tab" data-v="barnmap" style="width:100%;padding:12px;margin-top:8px">🗺 ${t("돈사 배치도 보기")}</button>`;
+  h += `<button class="act" type="button" data-a="tab" data-v="vaxs" style="width:100%;padding:12px;margin-top:8px">💉 ${t("백신 병 보기")}</button>`;
   h += `<div class="sec-t">${t("모돈 번호 찾기")}</div><div class="panel"><div class="row2"><input type="text" id="rkQ" inputmode="numeric" value="${esc(q)}" placeholder="${t("번호 (예: 6-001 또는 001)")}" aria-label="${t("모돈 번호 찾기")}"><button class="act pri" type="button" data-a="rkFind">${t("찾기")}</button></div>`;
   if (q)
     h += found.length

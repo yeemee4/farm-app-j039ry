@@ -214,3 +214,6 @@ body.tv .d-vx button{font-size:1.9vh;grid-template-columns:1fr auto 6vw}
 .vx-row{display:grid;gap:8px;padding:10px 0;border-bottom:1px solid var(--grid)}.vx-row:last-child{border:0}.vx-row .setrow{border:0;padding:0}
 .vx-q{font-size:24px;white-space:nowrap}
 .vx-pic{all:unset;cursor:pointer;flex:none;margin-right:10px}.vx-pic img{width:64px;height:64px;object-fit:cover;border-radius:12px;display:block}
+.vx-pic.big{width:96px;height:96px}
+.vx-pic.big.none{display:flex;align-items:center;justify-content:center;text-align:center;font-size:12px;color:var(--muted);border:1px dashed var(--line);border-radius:12px}
+.vx-pic.big img{width:96px;height:96px}
