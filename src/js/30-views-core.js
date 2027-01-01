@@ -84,6 +84,7 @@ function go(t) {
   if (IS_SETUP && !SETUP_OK.includes(t)) t = "setup";
   if (ROOKIE && !ROOKIE_TABS.includes(t)) return toast(rookieNo());
   tab = t;
+  if (t !== "feedchk") ui.fcIn = ui.fcPlan = null; // 사료 점검 안 화면(입고·주문 계획)은 나가면 닫힘
   ui.delId = null;
   ui.dec = null;
   if (t === "todo") ui.closeDay = TODAY;
@@ -198,6 +199,7 @@ function openInput(type, opt = {}) {
   if (ROOKIE && !ROOKIE_Q.includes(type)) return toast(rookieNo());
   if (type === "돈군백신" && !opt.edit) return A.pvOpen("", opt); // 방별 백신 화면(48c)
   if (type === "재고" && !opt.edit) return openStock(opt); // 재고 입출고 표(48d)
+  if (type === "사료" && !opt.edit) return openFeed(opt.fv); // 잔량 점검·입고(47d·47h)
   ui.prev = tab === "input" ? ui.prev : tab;
   closeSheet();
   ui.in = {

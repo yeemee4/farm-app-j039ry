@@ -394,3 +394,4 @@ body.sa-padon{padding-bottom:250px}
 .backfab.on-sheet{z-index:45}body.bf-right .tagbtn{right:auto;left:10px}
 body:has(#backFab:not([hidden])) main{padding-bottom:calc(146px + env(safe-area-inset-bottom,0px))}
 body:has(#backFab.on-sheet) .sheet{padding-bottom:calc(68px + env(safe-area-inset-bottom,0px))}
+.fi-row{margin-bottom:8px}.fi-row.hit{border:2px solid var(--accent)}.setrow .stepper.fi{grid-template-columns:48px 84px 48px}.setrow .stepper.fi button{height:48px;font-size:24px}.setrow .stepper.fi input{height:48px}

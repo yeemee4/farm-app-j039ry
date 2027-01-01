@@ -263,7 +263,10 @@ function openBin(i) {
     .map(([l, f]) => `<button type="button" class="chip" data-a="binSet" data-v="${f}">${t(l)}</button>`)
     .join("")}</div>
 </div></div>
-  <div class="chipwrap" style="margin-top:8px">${["잔량", "입고 전", "입고 후"].map(m => `<button type="button" class="chip ${(ui.binMode || "잔량") === m ? "on" : ""}" data-a="binMode" data-v="${m}">${t(m)}</button>`).join("")}</div>
+  ${
+    !fcBoss()
+      ? ""
+      : `<div class="chipwrap" style="margin-top:8px">${["잔량", "입고 전", "입고 후"].map(m => `<button type="button" class="chip ${(ui.binMode || "잔량") === m ? "on" : ""}" data-a="binMode" data-v="${m}">${t(m)}</button>`).join("")}</div>
   <div class="note">${t("입고 날에는 ‘입고 전’과 ‘입고 후’를 한 번씩 기록하면 이 빈의 사료 비중을 자동으로 맞춥니다.")} ${(() => {
     const e = binDensEst(b),
       c = binCfg(b);
@@ -272,7 +275,8 @@ function openBin(i) {
       : e
         ? `${t("비중")} ${e.d.toFixed(2)} (${t("입고")} ${e.n}${t("회로 보정")})`
         : `${t("비중")} ${(FARM.feed.dens || 0.55).toFixed(2)} (${t("기본값")})`;
-  })()}</div>
+  })()}</div>`
+  }
   <div class="bv-ph"><span>${t("사진 (선택)")}</span><span id="bvPh" data-k="${esc(b.feed)}">${fcPhotoBtn(b.feed)}</span></div>
   <button class="save" type="button" data-a="binSave">${t("잔량 저장")}</button></div></div></div>`;
   binDraw();

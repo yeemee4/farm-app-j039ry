@@ -935,6 +935,7 @@ body.sa-padon{padding-bottom:250px}
 .backfab.on-sheet{z-index:45}body.bf-right .tagbtn{right:auto;left:10px}
 body:has(#backFab:not([hidden])) main{padding-bottom:calc(146px + env(safe-area-inset-bottom,0px))}
 body:has(#backFab.on-sheet) .sheet{padding-bottom:calc(68px + env(safe-area-inset-bottom,0px))}
+.fi-row{margin-bottom:8px}.fi-row.hit{border:2px solid var(--accent)}.setrow .stepper.fi{grid-template-columns:48px 84px 48px}.setrow .stepper.fi button{height:48px;font-size:24px}.setrow .stepper.fi input{height:48px}
 /* ===== v0.5 현황판 대시보드 ===== */
 .dash{--bg:#0E1411;--sf:#17201B;--ln:#2A3630;--fg:#EEF3EF;--mu:#9DB0A5;--tr:#22302a;background:var(--bg);color:var(--fg);border-radius:16px;padding:14px;display:grid;gap:12px;grid-template-columns:1fr;grid-template-areas:"top" "main" "side" "strip"}
 .dash.has-side{grid-template-columns:minmax(0,1fr) minmax(300px,24%);grid-template-areas:"top top" "main side" "strip side"}
@@ -1233,7 +1234,7 @@ const ICON_IMG={"BCS": "data:image/webp;base64,UklGRmQIAABXRUJQVlA4IFgIAAAQKgCdA
 const BUILD_TAGS=true;
 const MODE="setup";
 const ENV="test";
-const BUILD_AT="01-01 20:48";
+const BUILD_AT="01-01 20:51";
 /* ================= 농장 설정 (비담농장) =================
    농장마다 다른 값은 모두 여기. 피드백으로 바뀌는 값은 이 파일만 고친다. */
 const APP_VER = "v1.0";
@@ -1470,7 +1471,7 @@ FARM.confirm = [
 // 확인 끝: 포세리스 = 콕시듐·철분 복합제 · 포대 1포 20kg · 아침 점검 목표 온도는 지금 값 · 날씨 경고 = 영하권 진입 전날·37℃ 이상
 
 // 늘 대표가 맡는 할 일 묶음(날마다 담당을 안 눌러도 대표 · 그날 따로 정하면 그 사람) (대표 2027-01-01)
-FARM.bossTodo = ["annual"];
+FARM.bossTodo = ["annual", "feedord", "binempty"];
 
 // 백신 준비물 기본값 (대표 설정 › 백신·주사침 준비물에서 고침)
 FARM.supply = {
@@ -3146,6 +3147,7 @@ function go(t) {
   if (IS_SETUP && !SETUP_OK.includes(t)) t = "setup";
   if (ROOKIE && !ROOKIE_TABS.includes(t)) return toast(rookieNo());
   tab = t;
+  if (t !== "feedchk") ui.fcIn = ui.fcPlan = null; // 사료 점검 안 화면(입고·주문 계획)은 나가면 닫힘
   ui.delId = null;
   ui.dec = null;
   if (t === "todo") ui.closeDay = TODAY;
@@ -3260,6 +3262,7 @@ function openInput(type, opt = {}) {
   if (ROOKIE && !ROOKIE_Q.includes(type)) return toast(rookieNo());
   if (type === "돈군백신" && !opt.edit) return A.pvOpen("", opt); // 방별 백신 화면(48c)
   if (type === "재고" && !opt.edit) return openStock(opt); // 재고 입출고 표(48d)
+  if (type === "사료" && !opt.edit) return openFeed(opt.fv); // 잔량 점검·입고(47d·47h)
   ui.prev = tab === "input" ? ui.prev : tab;
   closeSheet();
   ui.in = {
@@ -8546,7 +8549,10 @@ function openBin(i) {
     .map(([l, f]) => `<button type="button" class="chip" data-a="binSet" data-v="${f}">${t(l)}</button>`)
     .join("")}</div>
 </div></div>
-  <div class="chipwrap" style="margin-top:8px">${["잔량", "입고 전", "입고 후"].map(m => `<button type="button" class="chip ${(ui.binMode || "잔량") === m ? "on" : ""}" data-a="binMode" data-v="${m}">${t(m)}</button>`).join("")}</div>
+  ${
+    !fcBoss()
+      ? ""
+      : `<div class="chipwrap" style="margin-top:8px">${["잔량", "입고 전", "입고 후"].map(m => `<button type="button" class="chip ${(ui.binMode || "잔량") === m ? "on" : ""}" data-a="binMode" data-v="${m}">${t(m)}</button>`).join("")}</div>
   <div class="note">${t("입고 날에는 ‘입고 전’과 ‘입고 후’를 한 번씩 기록하면 이 빈의 사료 비중을 자동으로 맞춥니다.")} ${(() => {
     const e = binDensEst(b),
       c = binCfg(b);
@@ -8555,7 +8561,8 @@ function openBin(i) {
       : e
         ? `${t("비중")} ${e.d.toFixed(2)} (${t("입고")} ${e.n}${t("회로 보정")})`
         : `${t("비중")} ${(FARM.feed.dens || 0.55).toFixed(2)} (${t("기본값")})`;
-  })()}</div>
+  })()}</div>`
+  }
   <div class="bv-ph"><span>${t("사진 (선택)")}</span><span id="bvPh" data-k="${esc(b.feed)}">${fcPhotoBtn(b.feed)}</span></div>
   <button class="save" type="button" data-a="binSave">${t("잔량 저장")}</button></div></div></div>`;
   binDraw();
@@ -8761,6 +8768,8 @@ function fcTodos() {
   ];
 }
 function vFeedCheck() {
+  if (ui.fcIn && fcBoss()) return vFeedIn(); // 입고(47h)
+  if (ui.fcPlan && fcBoss()) return vFeedPlanPage();
   const T = feedTable(),
     it = fcItems(),
     left = fcLeft().length,
@@ -8768,12 +8777,14 @@ function vFeedCheck() {
     late = nowHM() >= cb && left;
   ui.bags = ui.bags || {};
   let h = `<div class="pagehd"><button class="back" type="button" data-a="tab" data-v="home">‹ ${t("홈")}</button><h2>${t("사료 잔량 점검")}</h2></div>`;
-  h += `<div class="banner ${left ? (late ? "" : "warn-b") : "info"}"><b>${left ? `${t("남은")} ${left}` : t("오늘 점검 완료")}</b><span>${left ? `${t("오전")} ${cb}${t("까지")} · ${t("빈을 눌러 양쪽 높이를 맞추고 저장하세요")}` : t("아래 주문 권장을 확인하세요")}</span></div>`;
+  h += `<div class="banner ${left ? (late ? "" : "warn-b") : "info"}"><b>${left ? `${t("남은")} ${left}` : t("오늘 점검 완료")}</b><span>${left ? `${t("오전")} ${cb}${t("까지")} · ${t("빈을 눌러 양쪽 높이를 맞추고 저장하세요")}` : fcBoss() ? (feedOrderToday().length ? t("아래 주문할 사료를 확인하세요") : "") : ""}</span></div>`;
+  if (fcBoss())
+    h += `<button class="act pri" type="button" data-a="fiOpen" data-v="1" style="width:100%;padding:15px;font-size:17px">🚚 ${t("사료 들어왔어요")}</button>`;
   const od = feedOrderToday();
-  if (!left || od.some(o => o.short))
+  if (fcBoss() && (!left || od.some(o => o.short)))
     h += od.length
       ? `<div class="panel fc-order"><b>${t("오늘 주문할 사료")}</b>${od.map(o => `<div class="fc-o"><span>${esc(tn(o.f))} <small>${o.bin ? esc(tn(o.bin.name)) : t("포대")}</small></span><b>${o.bin ? o.qty.toLocaleString() + "kg" : o.qtyBags + t("포")}</b><small>${t("도착")} ${kDate(o.arrive)}${o.weekend ? ` · <span class="wkn">${t("주말 전 주문")}</span>` : ""}${o.short ? ` · <span class="late">⚠ ${o.short}${t("일 비게 됨")}</span>` : ""}</small></div>`).join("")}${od.filter(o => o.bin).length > 1 ? `<div class="fc-sum">${t("벌크 합계")} ${(od.filter(o => o.bin).reduce((s2, o) => s2 + o.qty, 0) / 1000).toFixed(1)}t · ${t("한 차로 주문")}</div>` : ""}</div>`
-      : `<div class="banner info"><b>${t("오늘 주문 없음")}</b><span>${t("다음 주문은 아래 사료 계획을 보세요")}</span></div>`;
+      : `<div class="banner info"><b>${t("오늘 주문 없음")}</b><span>${t("다음 주문은 아래 ‘주문 계획’에서 보세요")}</span></div>`;
   h += `<div class="sec-t">${t("사료 빈")}</div><div class="bins">${FARM.feed.bins
     .map((b, i) => {
       const x = T.find(r => r.f === b.feed) || {},
@@ -8795,12 +8806,14 @@ function vFeedCheck() {
       .join(
         ""
       )}<button class="act pri" type="button" data-a="fcBagSave" style="width:100%;margin-top:8px">${t("포대 수 저장")}</button></div>`;
-  if (!left) h += vFeedDev() + vFeedPlan();
-  return (
-    h +
-    `<div class="acts"><button class="act" type="button" data-a="input" data-v="사료">${t("입고 기록")} ›</button>${left ? `<button class="act" type="button" data-a="fcPlan">${t("주문 권장 보기")}</button>` : ""}</div>` +
-    (ui.fcPlan && left ? vFeedPlan() : "")
-  );
+  if (!fcBoss()) return h; // 직원은 잔량만
+  return h + fcPlanBtn();
+}
+// 급여 점검·주문 계획은 버튼 하나 안에(대표 2027-01-01 ‘버튼을 하나 만들어 그 안에’)
+const fcPlanBtn = () =>
+  `<button class="act" type="button" data-a="fcPlan" data-v="1" style="width:100%;padding:15px;font-size:16px;margin-top:14px">📋 ${t("급여 점검·주문 계획 보기")} ›</button>`;
+function vFeedPlanPage() {
+  return `<div class="pagehd"><button class="back" type="button" data-a="fcPlan" data-v="">‹ ${t("사료 점검")}</button><h2>${t("급여 점검·주문 계획")}</h2></div>${vFeedDev()}${vFeedPlan()}`;
 }
 function localTimeOf(iso) {
   try {
@@ -8833,9 +8846,10 @@ Object.assign(A, {
     render();
     toast(t("포대 수를 저장했습니다"));
   },
-  fcPlan: () => {
-    ui.fcPlan = !ui.fcPlan;
+  fcPlan: v => {
+    ui.fcPlan = !!v;
     render();
+    window.scrollTo(0, 0);
   },
   fcByT: v => {
     state.feedCheckBy = v;
@@ -9416,6 +9430,78 @@ Object.assign(A, {
     state.gest = {};
     save();
     render();
+  }
+});
+/* ===== 사료 입고 (대표 2027-01-01 ‘직원은 잔량 체크만, 대표는 입고 기능이 있어야 돼’) =====
+   사료 점검 화면(47d) 맨 위 [사료 들어왔어요] → 차 한 대로 온 것을 한 번에: 사료마다 −·＋ → 저장 = 사료마다 ‘사료’ 기록 입고.
+   대표만(fcBoss). 직원은 잔량만: 입고·주문·급여 점검·사료 계획이 안 보이고, ‘사료’ 입력을 여는 버튼은 모두 잔량 점검으로 감(openInput 30) */
+const fcBoss = () => can("admin") && !ROOKIE;
+const fiStep = f => (feedBin(f) ? 500 : 1); // 빈 = kg, 포대 = 포
+function openFeed(fv = {}) {
+  closeSheet();
+  ui.fcIn = fcBoss() && fv.mode !== "빈 잔량" ? { f: fv.kind || "" } : null;
+  ui.fcPlan = null;
+  go("feedchk");
+}
+function vFeedIn() {
+  const T = feedTable(),
+    done = recsOf("사료")
+      .filter(r => r.data.mode === "입고" && r.workDate >= addDays(TODAY, -6))
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const row = f => {
+    const b = feedBin(f),
+      x = T.find(r => r.f === f) || {},
+      n = b ? x.kg : x.kg == null ? null : Math.floor(x.kg / feedBag(f).kg);
+    return `<div class="setrow fi-row ${ui.fcIn.f === f ? "hit" : ""}"><span><b>${esc(tn(b ? b.name : f))}</b><br><small class="sow-meta">${b ? esc(tn(f)) + " · " : ""}${t("지금")} ${n == null ? "?" : n.toLocaleString() + (b ? "kg" : t("포"))}</small></span><div class="stepper fi"><button type="button" data-a="fiN" data-v="-1" data-k="${esc(f)}" aria-label="−">−</button><input type="number" inputmode="numeric" min="0" data-fi="${esc(f)}" placeholder="0" aria-label="${esc(tn(f))} ${t("들어온 양")}"><button type="button" data-a="fiN" data-v="1" data-k="${esc(f)}" aria-label="+">+</button></div></div>`;
+  };
+  return (
+    `<div class="pagehd"><button class="back" type="button" data-a="fiOpen" data-v="">‹ ${t("사료 점검")}</button><h2>${t("사료 얼마나 들어왔나요?")}</h2></div>` +
+    `<div class="f"><label for="fiDay">${t("들어온 날")}</label><input type="date" id="fiDay" value="${TODAY}" max="${TODAY}"></div>` +
+    `<div class="sec-t">${t("사료 빈")} <span>kg</span></div>${FARM.feed.bins.map(b => row(b.feed)).join("")}` +
+    `<div class="sec-t">${t("포대 사료")} <span>${t("포")}</span></div>${FARM.feed.bags.map(b => row(b.feed)).join("")}` +
+    `<button class="act pri" type="button" data-a="fiSave" style="width:100%;padding:15px;font-size:17px">${t("저장")}</button>` +
+    (done.length
+      ? `<div class="sec-t">${t("최근 7일 들어온 사료")}</div><div class="panel">${done
+          .map(
+            r =>
+              `<div class="setrow"><span><b>${esc(tn(r.data.kind))}</b> ${Number(r.data.kg).toLocaleString()}kg<br><small class="sow-meta">${kDate(r.workDate)} · ${esc(r.user)}</small></span><button class="sbtn" type="button" data-a="editRec" data-v="${r.id}">${t("수정")}</button></div>`
+          )
+          .join("")}</div>`
+      : "")
+  );
+}
+Object.assign(A, {
+  fiOpen: v => {
+    if (v && !fcBoss()) return;
+    ui.fcIn = v ? { f: "" } : null;
+    render();
+    window.scrollTo(0, 0);
+  },
+  fiN: (v, el) => {
+    const i = document.querySelector(`[data-fi="${el.dataset.k}"]`);
+    i.value = Math.max(0, (+i.value || 0) + v * fiStep(el.dataset.k)) || "";
+  },
+  fiSave: () => {
+    if (!fcBoss()) return;
+    const day = $("#fiDay").value || TODAY,
+      L = [...document.querySelectorAll("[data-fi]")]
+        .map(i => ({ f: i.dataset.fi, n: Math.round(+i.value || 0) }))
+        .filter(x => x.n > 0)
+        .map(x => ({ kind: x.f, mode: "입고", kg: feedBin(x.f) ? x.n : x.n * feedBag(x.f).kg }));
+    if (day > TODAY) return toast(t("앞날은 넣을 수 없어요"));
+    if (!L.length) return toast(t("들어온 사료에 + 를 눌러 주세요"));
+    for (const d of L) {
+      const w = FORMS.사료.warn(d);
+      if (w && !confirm(`${tn(d.kind)}: ${w}`)) return;
+    }
+    const ids = L.map(d => addRecord("사료", day, d).id);
+    ui.fcIn = null;
+    render();
+    window.scrollTo(0, 0);
+    undoToast(
+      `${t("입고를 저장했습니다")} · ${L.map(d => `${tn(d.kind)} ${d.kg.toLocaleString()}kg`).join(", ")}`,
+      ids
+    );
   }
 });
 /* ================= v0.2 · 돈군 탭 ================= */
@@ -13893,7 +13979,44 @@ Object.assign(TR, {
     "បញ្ចូលយឺត · ថ្ងៃធ្វើការ",
     "บันทึกช้า · วันทำงาน"
   ],
-  "발정동기화 시작": ["Bắt đầu đồng bộ động dục", "राँकी मिलाउन सुरु", "ចាប់ផ្តើមសមកាល", "เริ่มเหนี่ยวนำสัด"]
+  "발정동기화 시작": ["Bắt đầu đồng bộ động dục", "राँकी मिलाउन सुरु", "ចាប់ផ្តើមសមកាល", "เริ่มเหนี่ยวนำสัด"],
+  "사료 들어왔어요": ["Cám đã về", "दाना आयो", "ចំណីមកដល់", "อาหารมาแล้ว"],
+  "사료 얼마나 들어왔나요?": ["Cám về bao nhiêu?", "कति दाना आयो?", "ចំណីចូលប៉ុន្មាន?", "อาหารเข้ามาเท่าไร?"],
+  "들어온 날": ["Ngày về", "आएको दिन", "ថ្ងៃចូល", "วันที่เข้า"],
+  "들어온 양": ["Lượng về", "आएको मात्रा", "បរិមាណចូល", "ปริมาณเข้า"],
+  "최근 7일 들어온 사료": ["Cám về 7 ngày qua", "पछिल्लो ७ दिन आएको दाना", "ចំណីចូល 7 ថ្ងៃចុងក្រោយ", "อาหารเข้า 7 วันล่าสุด"],
+  "앞날은 넣을 수 없어요": ["Không nhập được ngày sau", "भोलिपछिको दिन राख्न मिल्दैन", "មិនអាចបញ្ចូលថ្ងៃមុខ", "ใส่วันล่วงหน้าไม่ได้"],
+  "들어온 사료에 + 를 눌러 주세요": [
+    "Bấm + ở loại cám đã về",
+    "आएको दानामा + थिच्नुहोस्",
+    "ចុច + លើចំណីដែលចូល",
+    "กด + ที่อาหารที่เข้ามา"
+  ],
+  "입고를 저장했습니다": ["Đã lưu cám về", "आएको दाना सेभ भयो", "បានរក្សាទុកការចូល", "บันทึกอาหารเข้าแล้ว"],
+  "급여 점검·주문 계획": [
+    "Kiểm tra cho ăn · kế hoạch đặt cám",
+    "दाना जाँच · अर्डर योजना",
+    "ពិនិត្យចំណី · ផែនការកម្ម៉ង់",
+    "ตรวจการให้อาหาร · แผนสั่งซื้อ"
+  ],
+  "급여 점검·주문 계획 보기": [
+    "Xem kiểm tra cho ăn · kế hoạch đặt cám",
+    "दाना जाँच · अर्डर योजना हेर्ने",
+    "មើលការពិនិត្យចំណី · ផែនការកម្ម៉ង់",
+    "ดูการให้อาหาร · แผนสั่งซื้อ"
+  ],
+  "아래 주문할 사료를 확인하세요": [
+    "Xem cám cần đặt bên dưới",
+    "तल अर्डर गर्ने दाना हेर्नुहोस्",
+    "សូមមើលចំណីត្រូវកម្ម៉ង់ខាងក្រោម",
+    "ดูอาหารที่ต้องสั่งด้านล่าง"
+  ],
+  "다음 주문은 아래 ‘주문 계획’에서 보세요": [
+    "Lần đặt sau xem ở ‘kế hoạch đặt cám’ bên dưới",
+    "अर्को अर्डर तलको ‘अर्डर योजना’ मा हेर्नुहोस्",
+    "ការកម្ម៉ង់បន្ទាប់ មើលក្នុង ‘ផែនការកម្ម៉ង់’ ខាងក្រោម",
+    "การสั่งครั้งต่อไปดูใน ‘แผนสั่งซื้อ’ ด้านล่าง"
+  ]
 });
 /* ================= v0.3 · 목록·계정·권한 ================= */
 const SEMENS = ["듀록 정액", "요크셔 정액", "랜드레이스 정액", "자연교배"],
@@ -14421,9 +14544,9 @@ function openTodo(k) {
       if (it.rg)
         return `<div class="sow"><div class="sow-top"><b>${t("레규메이트 급여")}</b><span class="dd" style="color:${it.sev === "bad" ? "var(--red)" : "var(--amber)"}">${esc(it.label.split(" · ")[0])}</span></div><div class="sow-meta">${esc(it.label)}</div><div class="acts"><button class="act pri" type="button" data-a="reguFeed" data-v="${esc(it.rg)}">${t("급여 완료")}</button></div></div>`;
       if (it.emp)
-        return `<div class="sow ${log ? "done" : ""}"><div class="sow-top"><b>${esc(it.emp.name)}</b><span class="dd" style="color:var(--red)">${t("비었음")} ${it.emp.days}${t("일째")}</span></div><div class="sow-meta">${it.label}</div><div class="acts"><button class="act pri" type="button" data-a="empIn" data-v="${esc(it.emp.f)}">${t("입고 기록")}</button><button class="act" type="button" data-a="tab" data-v="feedchk">${t("잔량 다시 보기")}</button></div>${ck}</div>`;
+        return `<div class="sow ${log ? "done" : ""}"><div class="sow-top"><b>${esc(it.emp.name)}</b><span class="dd" style="color:var(--red)">${t("비었음")} ${it.emp.days}${t("일째")}</span></div><div class="sow-meta">${it.label}</div><div class="acts">${fcBoss() ? `<button class="act pri" type="button" data-a="empIn" data-v="${esc(it.emp.f)}">${t("입고 기록")}</button>` : ""}<button class="act" type="button" data-a="tab" data-v="feedchk">${t("잔량 다시 보기")}</button></div>${ck}</div>`;
       if (it.feed)
-        return `<div class="sow ${log ? "done" : ""}"><div class="sow-top"><b>${esc(tn(it.feed.f))}</b><span class="dd" style="color:${it.sev === "bad" ? "var(--red)" : "var(--amber)"}">${it.feed.days}${t("일분")}</span></div><div class="sow-meta">${it.label}</div><div class="acts"><button class="act pri" type="button" data-a="input" data-v="사료">${t("입고 기록")}</button></div>${ck}</div>`;
+        return `<div class="sow ${log ? "done" : ""}"><div class="sow-top"><b>${esc(tn(it.feed.f))}</b><span class="dd" style="color:${it.sev === "bad" ? "var(--red)" : "var(--amber)"}">${it.feed.days}${t("일분")}</span></div><div class="sow-meta">${it.label}</div>${fcBoss() ? `<div class="acts"><button class="act pri" type="button" data-a="input" data-v="사료">${t("입고 기록")}</button></div>` : ""}${ck}</div>`;
       if (it.fc)
         return `<div class="sow ${log ? "done" : ""}"><div class="sow-top"><b>${bName(it.fc.b.k)} → ${esc(tn(it.fc.p.feed))}</b><span class="dd">${t(stagePlan(bAge(it.fc.b)))}</span></div><div class="sow-meta">${it.label}</div>${ck}</div>`;
       if (it.am)
