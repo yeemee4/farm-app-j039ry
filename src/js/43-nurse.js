@@ -19,7 +19,7 @@ function vLacBox(s, i) {
     <div class="f"><span class="lb">${t("언제까지")}</span><div class="chipwrap">${[3, 7, 10, 14].map(n => `<button type="button" class="chip wrap ${H.days === n ? "on" : ""}" data-a="holdDays" data-v="${n}">${n}${t("일")} (${kDate(addDays(REF, n))})</button>`).join("")}</div></div>
     <div class="acts"><button class="act pri" type="button" data-a="holdSave">${t("저장")}</button><button class="act" type="button" data-a="holdCancel">${t("취소")}</button></div>`;
   else if (wh)
-    h += `<div class="setrow"><span><b>${t("이유 보류")} ~${kDate(wh.until)}</b><br><small class="sow-meta">${esc(t(wh.reason))} · ${esc(wh.user)}</small></span><button class="act" type="button" data-a="holdOff" data-v="${s.id}">${t("보류 해제")}</button></div>`;
+    h += `<div class="setrow"><span><b>${t("이유 보류")} ~${kDate(wh.until)}</b><br><small class="sow-meta">${esc(t(wh.reason))} · ${esc(pName(wh.user))}</small></span><button class="act" type="button" data-a="holdOff" data-v="${s.id}">${t("보류 해제")}</button></div>`;
   else
     h += `<div class="setrow"><span><b>${t("이유 보류")}</b><br><small class="sow-meta">${t("정해진 날 이유하지 않을 때 · 사유와 날짜를 남김")}</small></span><button class="act" type="button" data-a="holdOpen" data-v="${s.id}">${t("이유 보류")}</button></div>`;
   const F = ui.fos && ui.fos.id === s.id ? ui.fos : null,

@@ -32,7 +32,39 @@ function syncLists() {
 let ME = null;
 const SKEY = KEY + "-session";
 const me = () => (state.accounts || []).find(a => a.id === ME && a.active);
-const ROLE = { admin: "대표", leader: "팀장", worker: "작업자" };
+const ROLE = { admin: "대표", leader: "팀장", worker: "직원" };
+// 사람 이름 (대표 2027-01-01 ‘그 페이지에 있는 언어가 그 나라 말이어야 해’): 한국어는 그대로 · 외국어 화면에서는 직함만 번역하고,
+// 로마자가 같이 있으면 로마자만(‘ABC 가나’ → ABC), 한글뿐이면 소리 나는 대로 로마자로
+function roman(s) {
+  const C = "g kk n d tt r m b pp s ss  j jj ch k t p h".split(" "),
+    V = "a ae ya yae eo e yeo ye o wa wae oe yo u wo we wi yu eu ui i".split(" "),
+    E = " k k k n n n t l k m l l l p l m p p t t ng t t k t p t".split(" ");
+  const out = [...s].map(c => {
+    const n = c.charCodeAt(0) - 0xac00;
+    return n < 0 || n > 11171 ? c : C[Math.floor(n / 588)] + V[Math.floor((n % 588) / 28)] + E[n % 28];
+  });
+  const cap = x => x.charAt(0).toUpperCase() + x.slice(1);
+  return s.length > 1 && s.length < 5 ? cap(out[0]) + " " + cap(out.slice(1).join("")) : cap(out.join(""));
+}
+function pName(name) {
+  const n = String(name || "");
+  if (LANG === "ko" || !/[가-힣]/.test(n)) return n;
+  const w = n.split(/\s+/),
+    lat = w.some(x => /[A-Za-z]/.test(x));
+  return w
+    .filter(x => !(lat && /[가-힣]/.test(x)))
+    .map(x => (/[가-힣]/.test(x) ? (t(x) !== x ? t(x) : roman(x)) : x))
+    .join(" ");
+}
+// 직함 + 이름: ‘대표 ○○○’ · ‘직원 ABC 가나’. 이름에 직함이 이미 있으면 한 번만
+function pTitle(a) {
+  const r = ROLE[a.role],
+    n = String(a.name || "")
+      .split(/\s+/)
+      .filter(x => x !== r)
+      .join(" ");
+  return `${t(r)} ${pName(n)}`.trim();
+}
 function can(x, r) {
   const m = me();
   if (!m) return false;

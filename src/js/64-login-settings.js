@@ -10,12 +10,12 @@ function vLogin() {
       .filter(a => a.active)
       .map(
         a =>
-          `<button type="button" class="accbtn" data-a="loginPick" data-v="${a.id}"><b>${esc(a.name)}</b><small>${t(ROLE[a.role])} · ${(LANGS.find(l => l[0] === a.lang) || ["", "한국어"])[1]}</small></button>`
+          `<button type="button" class="accbtn" data-a="loginPick" data-v="${a.id}"><b>${esc(pTitle(a))}</b><small>${(LANGS.find(l => l[0] === a.lang) || ["", "한국어"])[1]}</small></button>`
       )
       .join("")}</div>`;
     h += `<div class="note" style="text-align:center">PIN은 대표님께 받으세요.</div>`;
   } else {
-    h += `<h2 style="text-align:center;margin:8px 0 0">${esc(sel.name)}</h2><div class="small" style="text-align:center">${t("PIN 번호")}</div>
+    h += `<h2 style="text-align:center;margin:8px 0 0">${esc(pTitle(sel))}</h2><div class="small" style="text-align:center">${t("PIN 번호")}</div>
       <div class="pindots">${[0, 1, 2, 3, 4, 5]
         .slice(0, Math.max(4, sel.pin.length))
         .map(i => `<i class="${i < pin.length ? "on" : ""}"></i>`)
@@ -50,7 +50,7 @@ function vSettings() {
   if (P === "statset") return back + vStatSet();
   if (P === "sync") return back + vSyncSet();
   let h = `<div class="pagehd"><h2>${t("설정")}</h2></div>`;
-  h += `<div class="panel"><div class="sow-top"><b style="font-size:16px">${esc(m.name)}</b><span class="stage c-preg">${t(ROLE[m.role])}</span></div>
+  h += `<div class="panel"><div class="sow-top"><b style="font-size:16px">${esc(pTitle(m))}</b></div>
     ${pcSet() + bfSet()}
     <div class="f"><span class="lb">${t("언어")}</span><div class="chipwrap">${LANGS.map(([c, n]) => `<button type="button" class="chip wrap ${m.lang === c ? "on" : ""}" data-a="myLang" data-v="${c}">${n}</button>`).join("")}</div></div>
     ${ui.myPin ? `<div class="row2"><input type="password" id="myPin" inputmode="numeric" placeholder="${t("새 PIN (4~6자리)")}" aria-label="${t("새 PIN (4~6자리)")}"><button class="act pri" type="button" data-a="myPinSave">${t("저장")}</button></div>` : `<div class="acts"><button class="act" type="button" data-a="myName">${t("이름 바꾸기")}</button><button class="act" type="button" data-a="myPin">${t("PIN 변경")}</button><button class="act bad" type="button" data-a="logout">${t("로그아웃")}</button></div>`}</div>`;
@@ -83,8 +83,8 @@ function vSettings() {
 function vAccounts() {
   const N = ui.newAcc;
   let h = `<h2>계정 관리</h2><div class="note">작업자는 기록 입력과 자기 기록 수정, 할 일 체크만 할 수 있습니다. 팀장은 삭제, 담당 지정, 도태까지 할 수 있습니다. 설정은 대표만 바꿉니다. 퇴사자는 정지하면 로그인만 막히고 기록은 남습니다.</div>`;
-  h += state.accounts
-    .map(
+  const row = L =>
+    L.map(
       a => `<div class="setrow" style="flex-wrap:wrap;${a.active ? "" : "opacity:.55"}"><span><b>${esc(a.name)}</b> <span class="sow-meta">${ROLE[a.role]} · ${(LANGS.find(l => l[0] === a.lang) || ["", ""])[1]} · PIN ${"•".repeat(a.pin.length)}</span></span>
     <span class="acts"><button class="sbtn" type="button" data-a="accRole" data-v="${a.id}">권한 바꾸기</button><button class="sbtn" type="button" data-a="accLang" data-v="${a.id}">언어</button><button class="sbtn" type="button" data-a="accPin" data-v="${a.id}">PIN 바꾸기</button>${a.id === ME ? "" : `<button class="sbtn" type="button" data-a="accName" data-v="${a.id}">이름</button><button class="sbtn ${a.active ? "bad" : ""}" type="button" data-a="accActive" data-v="${a.id}">${a.active ? "정지" : "다시 사용"}</button>${a.id !== ME ? `<button class="sbtn" type="button" data-a="accDel" data-v="${a.id}" style="color:var(--red)">삭제</button>` : ""}`}</span>${
       a.role !== "worker" || !a.active
@@ -99,8 +99,12 @@ function vAccounts() {
             )
             .join("")}</div>`
     }</div>`
-    )
-    .join("");
+    ).join("");
+  const off = state.accounts.filter(a => !a.active);
+  h += row(state.accounts.filter(a => a.active));
+  // 정지(퇴사)한 계정은 접어 둠 (대표 2027-01-01 ‘봉인, 보이지 않는 거지’)
+  if (off.length)
+    h += `<button class="act" type="button" data-a="accOff" style="justify-self:start">${t("정지한 계정")} ${off.length} ${ui.accOff ? "▴" : "▾"}</button>${ui.accOff ? row(off) : ""}`;
   h += N
     ? `<div class="panel"><h3 style="margin:0">직원 추가</h3><div class="f"><label for="naName">이름</label><input type="text" id="naName" value="${esc(N.name || "")}" placeholder="예: Tran Van B"></div>
     <div class="f"><span class="lb">권한</span><div class="chipwrap">${Object.entries(ROLE)

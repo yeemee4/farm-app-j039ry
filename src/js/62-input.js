@@ -109,7 +109,7 @@ function stackRow(r) {
   const I = ui.in,
     flash = I.flash.includes(r.id),
     late = r.workDate < localDateOf(r.createdAt);
-  let h = `<div class="srow ${flash ? "flash" : ""}" id="r-${r.id}"><div class="top"><span class="tm">${kTime(r.createdAt)}</span><div class="txt">${esc(summary(r))}${r.data && r.data.photo ? `<button type="button" class="pthumb" data-a="photoView" data-v="${r.id}"><img src="${r.data.photo}" alt=""></button>` : ""}<div class="who2">${esc(r.user)}${late ? " · " + t("지연 입력") : ""}${r.edited ? " · " + t("수정됨") : ""}</div></div>
+  let h = `<div class="srow ${flash ? "flash" : ""}" id="r-${r.id}"><div class="top"><span class="tm">${kTime(r.createdAt)}</span><div class="txt">${esc(summary(r))}${r.data && r.data.photo ? `<button type="button" class="pthumb" data-a="photoView" data-v="${r.id}"><img src="${r.data.photo}" alt=""></button>` : ""}<div class="who2">${esc(pName(r.user))}${late ? " · " + t("지연 입력") : ""}${r.edited ? " · " + t("수정됨") : ""}</div></div>
     <div class="rbtns">${ui.delId === r.id ? `<button class="sbtn bad" type="button" data-a="delOk" data-v="${r.id}">${t("삭제 확정")}</button><button class="sbtn" type="button" data-a="delNo">${t("취소")}</button>` : `${can("edit", r) ? `<button class="sbtn" type="button" data-a="edit" data-v="${r.id}">${t("수정")}</button>` : ""}${can("delete") ? `<button class="sbtn" type="button" data-a="del" data-v="${r.id}">${t("삭제")}</button>` : ""}`}</div></div>`;
   if (r.type === "폐사") h += decisionHtml(r);
   return h + `</div>`;
@@ -120,7 +120,7 @@ function decBox(id, causes) {
     const rec = [...new Set(causes.flatMap(c => REC[c] || []))];
     return `<div class="dec"><span class="q">${t("필요한 조치를 고르세요 (여러 개)")}</span><div class="chipwrap">${ACTIONS.map(a => `<button type="button" class="chip wrap ${D.acts.includes(a) ? "on" : ""} ${rec.includes(a) ? "rec" : ""}" data-a="decAct" data-v="${esc(a)}">${esc(t(a))}</button>`).join("")}</div>
       <span class="q" style="color:var(--muted)">${t("언제")}</span><div class="chipwrap">${["오늘 중", "내일", "모레"].map(w => `<button type="button" class="chip wrap ${D.when === w ? "on" : ""}" data-a="decWhen" data-v="${w}">${t(w)}</button>`).join("")}</div>
-      <span class="q" style="color:var(--muted)">${t("담당")}</span><div class="chipwrap">${WORKERS.map(w => `<button type="button" class="chip wrap ${D.who === w ? "on" : ""}" data-a="decWho" data-v="${esc(w)}">${esc(w)}</button>`).join("")}</div>
+      <span class="q" style="color:var(--muted)">${t("담당")}</span><div class="chipwrap">${WORKERS.map(w => `<button type="button" class="chip wrap ${D.who === w ? "on" : ""}" data-a="decWho" data-v="${esc(w)}">${esc(pName(w))}</button>`).join("")}</div>
       <input type="text" id="decMemo" placeholder="${t("메모 (선택)")}" value="${esc(D.memo)}" aria-label="${t("메모 (선택)")}">
       <div class="acts"><button class="act pri" type="button" data-a="decSave" ${D.acts.length ? "" : "disabled style='opacity:.45'"}>${t("할 일에 추가")}</button><button class="act" type="button" data-a="decCancel">${t("취소")}</button></div></div>`;
   }
@@ -139,10 +139,10 @@ function decisionHtml(r) {
   const tk = (state.tasks || []).find(x => x.id === d.decision);
   if (!tk) return "";
   const done = tdLog(tdKey("task", tk.id));
-  return `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${done ? `<span class="dstate ds-done">${t("조치 완료")} ✓</span>` : `<span class="dstate ds-task">${t("조치 예정")} · ${tk.due === TODAY ? t("오늘") : kDate(tk.due)} · ${esc(tk.who)}</span>`}<span class="sow-meta">${tk.acts.map(t).join(", ")}</span></div>`;
+  return `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${done ? `<span class="dstate ds-done">${t("조치 완료")} ✓</span>` : `<span class="dstate ds-task">${t("조치 예정")} · ${tk.due === TODAY ? t("오늘") : kDate(tk.due)} · ${esc(pName(tk.who))}</span>`}<span class="sow-meta">${tk.acts.map(t).join(", ")}</span></div>`;
 }
 function recRow(r) {
-  return `<div class="srow"><div class="top">${icon(r.type, 1)}<div class="txt">${esc(summary(r))}${r.data && r.data.photo ? `<button type="button" class="pthumb" data-a="photoView" data-v="${r.id}"><img src="${r.data.photo}" alt=""></button>` : ""}<div class="who2">${kDate(r.workDate)} · ${esc(r.user)}${r.edited ? " · " + t("수정됨") : ""}</div></div>
+  return `<div class="srow"><div class="top">${icon(r.type, 1)}<div class="txt">${esc(summary(r))}${r.data && r.data.photo ? `<button type="button" class="pthumb" data-a="photoView" data-v="${r.id}"><img src="${r.data.photo}" alt=""></button>` : ""}<div class="who2">${kDate(r.workDate)} · ${esc(pName(r.user))}${r.edited ? " · " + t("수정됨") : ""}</div></div>
   <div class="rbtns">${ui.delId === r.id ? `<button class="sbtn bad" type="button" data-a="delOk" data-v="${r.id}">${t("삭제 확정")}</button><button class="sbtn" type="button" data-a="delNo">${t("취소")}</button>` : `${EDITABLE(r.type) && !r.data.pens && can("edit", r) ? `<button class="sbtn" type="button" data-a="editRec" data-v="${r.id}">${t("수정")}</button>` : ""}${can("delete") ? `<button class="sbtn" type="button" data-a="del" data-v="${r.id}">${t("삭제")}</button>` : ""}`}</div></div></div>`;
 }
 

@@ -936,6 +936,7 @@ body.sa-padon{padding-bottom:250px}
 body:has(#backFab:not([hidden])) main{padding-bottom:calc(146px + env(safe-area-inset-bottom,0px))}
 body:has(#backFab.on-sheet) .sheet{padding-bottom:calc(68px + env(safe-area-inset-bottom,0px))}
 .fi-row{margin-bottom:8px}.fi-row.hit{border:2px solid var(--accent)}.setrow .stepper.fi{grid-template-columns:48px 84px 48px}.setrow .stepper.fi button{height:48px;font-size:24px}.setrow .stepper.fi input{height:48px}
+.rk-hi{display:flex;align-items:center;gap:8px;font-size:20px}.rk-hi b{flex:1;font-weight:800}.rk-off{min-height:44px;padding:0 14px;color:var(--muted);font-size:14px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
 /* ===== v0.5 현황판 대시보드 ===== */
 .dash{--bg:#0E1411;--sf:#17201B;--ln:#2A3630;--fg:#EEF3EF;--mu:#9DB0A5;--tr:#22302a;background:var(--bg);color:var(--fg);border-radius:16px;padding:14px;display:grid;gap:12px;grid-template-columns:1fr;grid-template-areas:"top" "main" "side" "strip"}
 .dash.has-side{grid-template-columns:minmax(0,1fr) minmax(300px,24%);grid-template-areas:"top top" "main side" "strip side"}
@@ -1234,7 +1235,7 @@ const ICON_IMG={"BCS": "data:image/webp;base64,UklGRmQIAABXRUJQVlA4IFgIAAAQKgCdA
 const BUILD_TAGS=true;
 const MODE="setup";
 const ENV="test";
-const BUILD_AT="01-01 20:52";
+const BUILD_AT="01-01 20:55";
 /* ================= 농장 설정 (비담농장) =================
    농장마다 다른 값은 모두 여기. 피드백으로 바뀌는 값은 이 파일만 고친다. */
 const APP_VER = "v1.0";
@@ -2590,7 +2591,7 @@ function buildTodos0() {
     .sort((a, b) => a.due.localeCompare(b.due))
     .map(tk => ({
       t: tk,
-      label: `${tk.due < REF ? `${diff(tk.due, REF)}${t("일 지남")}` : tk.due === REF ? t("오늘") : kDate(tk.due)} · ${t("담당")} ${tk.who}`,
+      label: `${tk.due < REF ? `${diff(tk.due, REF)}${t("일 지남")}` : tk.due === REF ? t("오늘") : kDate(tk.due)} · ${t("담당")} ${pName(tk.who)}`,
       sev: tk.due < REF ? "bad" : tk.due === REF ? "warn" : "ok"
     }));
   const sevOf = a => (a.some(x => x.sev === "bad") ? "bad" : a.some(x => x.sev === "warn") ? "warn" : "ok");
@@ -3480,10 +3481,7 @@ function vMore() {
     ["tl", "타임라인", "모든 기록을 시간순으로", ""],
     ["settings", "설정", "언어, 가이드, 계정·목록·기준(대표)", ""]
   ];
-  const rookie =
-    (me() || {}).role === "worker"
-      ? ""
-      : `<button class="mitem" type="button" data-a="rookieOn"><span class="ic" style="background:var(--accent-soft);color:var(--accent)">🔰</span><span><b>${t("신입 직원용 화면")}</b><small>${t("꼭 필요한 기능만 보이는 쉬운 화면")}</small></span><span>›</span></button>`;
+  const rookie = `<button class="mitem" type="button" data-a="rookieOn"><span class="ic" style="background:var(--accent-soft);color:var(--accent)">🔰</span><span><b>${t("신입 직원용 화면")}</b><small>${t("꼭 필요한 기능만 보이는 쉬운 화면")}</small></span><span>›</span></button>`;
   const breed = `<button class="mitem" type="button" data-a="tab" data-v="breed"><span class="ic" style="background:var(--accent-soft);color:var(--accent)"></span><span><b>${t("번식")}</b><small>${t("교배 → 임신 → 분만 → 이유 사이클 한 화면")}</small></span><span>›</span></button>`;
   return `<div class="pagehd"><h2>${t("더보기")}</h2></div><div class="more">${items.map(([k, ti, d, s]) => `${k === "stats" ? breed : ""}<button class="mitem" type="button" data-a="tab" data-v="${k}"><span class="ic" style="background:var(--accent-soft);color:var(--accent)"><svg viewBox="0 0 24 24" style="width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round">${ICONS[k]}</svg></span><span><b>${esc(navLabel(k))}</b><small>${t(d)}</small></span>${s ? `<span class="soon">${s}</span>` : "<span>›</span>"}</button>`).join("")}${rookie}</div>`;
 }
@@ -3506,7 +3504,7 @@ function vTimeline() {
       last = day;
     }
     const late = r.workDate < day;
-    h += `<div class="ev">${icon(r.type)}<div style="min-width:0"><div class="meta"><span>${esc(t(r.user))} · ${kTime(r.createdAt)}</span>${late ? `<span class="tag late">${t("지연 입력 · 작업일")} ${kDate(r.workDate)}</span>` : ""}${r.edited ? `<span class="tag zero">${t("수정됨")}</span>` : ""}${r.data && r.data.sow ? `<button type="button" class="mini-link" data-a="sowd" data-v="${r.data.sow}">${r.data.sow}${LANG === "ko" ? "번" : ""} ${t("보기")}</button>` : ""}</div><div class="txt">${esc(summary(r))}${r.data && r.data.photo ? `<button type="button" class="pthumb" data-a="photoView" data-v="${r.id}" aria-label="${t("사진")}"><img src="${r.data.photo}" alt=""></button>` : ""}</div></div>
+    h += `<div class="ev">${icon(r.type)}<div style="min-width:0"><div class="meta"><span>${esc(pName(r.user))} · ${kTime(r.createdAt)}</span>${late ? `<span class="tag late">${t("지연 입력 · 작업일")} ${kDate(r.workDate)}</span>` : ""}${r.edited ? `<span class="tag zero">${t("수정됨")}</span>` : ""}${r.data && r.data.sow ? `<button type="button" class="mini-link" data-a="sowd" data-v="${r.data.sow}">${r.data.sow}${LANG === "ko" ? "번" : ""} ${t("보기")}</button>` : ""}</div><div class="txt">${esc(summary(r))}${r.data && r.data.photo ? `<button type="button" class="pthumb" data-a="photoView" data-v="${r.id}" aria-label="${t("사진")}"><img src="${r.data.photo}" alt=""></button>` : ""}</div></div>
       <div class="del">${ROOKIE ? "" : ui.delId === r.id ? `<button class="act bad" type="button" data-a="delOk" data-v="${r.id}">${t("삭제 확정")}</button><button class="act" type="button" data-a="delNo">${t("취소")}</button>` : can("delete") ? `<button class="act" type="button" data-a="del" data-v="${r.id}" style="font-size:12px;padding:4px 10px">${t("삭제")}</button>` : ""}</div></div>`;
   });
   if (!list.length) h += `<div class="empty">${t("기록이 없습니다.")}</div>`;
@@ -4644,7 +4642,7 @@ function dfBox() {
   if (!L.length || ROOKIE) return "";
   return `<div class="sec-t">${t("미룬 일")} <span>${L.length}</span></div><div class="panel">${L.map(
     ([key, d]) =>
-      `<div class="setrow"><span><b>${kDate(d.to)}</b> · ${esc(d.n)}<br><small class="sow-meta">${dfTitle(d.k)} · ${esc(d.by)}</small></span>${can("assign") ? `<button type="button" class="act" data-a="dfBack" data-v="${esc(key)}">${t("오늘로 되돌리기")}</button>` : ""}</div>`
+      `<div class="setrow"><span><b>${kDate(d.to)}</b> · ${esc(d.n)}<br><small class="sow-meta">${dfTitle(d.k)} · ${esc(pName(d.by))}</small></span>${can("assign") ? `<button type="button" class="act" data-a="dfBack" data-v="${esc(key)}">${t("오늘로 되돌리기")}</button>` : ""}</div>`
   ).join("")}</div>`;
 }
 Object.assign(A, {
@@ -5755,7 +5753,7 @@ function vLacBox(s, i) {
     <div class="f"><span class="lb">${t("언제까지")}</span><div class="chipwrap">${[3, 7, 10, 14].map(n => `<button type="button" class="chip wrap ${H.days === n ? "on" : ""}" data-a="holdDays" data-v="${n}">${n}${t("일")} (${kDate(addDays(REF, n))})</button>`).join("")}</div></div>
     <div class="acts"><button class="act pri" type="button" data-a="holdSave">${t("저장")}</button><button class="act" type="button" data-a="holdCancel">${t("취소")}</button></div>`;
   else if (wh)
-    h += `<div class="setrow"><span><b>${t("이유 보류")} ~${kDate(wh.until)}</b><br><small class="sow-meta">${esc(t(wh.reason))} · ${esc(wh.user)}</small></span><button class="act" type="button" data-a="holdOff" data-v="${s.id}">${t("보류 해제")}</button></div>`;
+    h += `<div class="setrow"><span><b>${t("이유 보류")} ~${kDate(wh.until)}</b><br><small class="sow-meta">${esc(t(wh.reason))} · ${esc(pName(wh.user))}</small></span><button class="act" type="button" data-a="holdOff" data-v="${s.id}">${t("보류 해제")}</button></div>`;
   else
     h += `<div class="setrow"><span><b>${t("이유 보류")}</b><br><small class="sow-meta">${t("정해진 날 이유하지 않을 때 · 사유와 날짜를 남김")}</small></span><button class="act" type="button" data-a="holdOpen" data-v="${s.id}">${t("이유 보류")}</button></div>`;
   const F = ui.fos && ui.fos.id === s.id ? ui.fos : null,
@@ -10780,7 +10778,7 @@ const DASH_P = {
         g
           .map(x => {
             const who = assignOf(D, x.k);
-            return `<button type="button" data-a="todo" data-v="${x.k}"><i style="background:${x.sev === "bad" ? DST.crit : x.sev === "warn" ? DST.warn : "#6BB892"}"></i><span>${esc(t(x.t).replace(/ \(.*\)/, ""))}<small>${who ? t("담당") + " " + esc(who) + " · " : ""}${esc(x.items.map(itemShort).slice(0, 3).join(" · "))}</small></span><b>${x.items.length}</b></button>`;
+            return `<button type="button" data-a="todo" data-v="${x.k}"><i style="background:${x.sev === "bad" ? DST.crit : x.sev === "warn" ? DST.warn : "#6BB892"}"></i><span>${esc(t(x.t).replace(/ \(.*\)/, ""))}<small>${who ? t("담당") + " " + esc(pName(who)) + " · " : ""}${esc(x.items.map(itemShort).slice(0, 3).join(" · "))}</small></span><b>${x.items.length}</b></button>`;
           })
           .join("") || `<div class="d-mu">${t("오늘 할 일이 없습니다.")}</div>`
       }</div>`
@@ -14020,7 +14018,30 @@ Object.assign(TR, {
     "अर्को अर्डर तलको ‘अर्डर योजना’ मा हेर्नुहोस्",
     "ការកម្ម៉ង់បន្ទាប់ មើលក្នុង ‘ផែនការកម្ម៉ង់’ ខាងក្រោម",
     "การสั่งครั้งต่อไปดูใน ‘แผนสั่งซื้อ’ ด้านล่าง"
-  ]
+  ],
+  직원: ["Nhân viên", "कर्मचारी", "បុគ្គលិក", "พนักงาน"],
+  "신입 직원용 화면을 켤까요? 끄려면 대표님 비밀번호가 필요합니다.": [
+    "Bật màn hình nhân viên mới? Muốn tắt cần mật khẩu của giám đốc.",
+    "नयाँ कर्मचारी स्क्रिन खोल्ने? बन्द गर्न मालिकको पासवर्ड चाहिन्छ।",
+    "បើកអេក្រង់បុគ្គលិកថ្មី? បិទត្រូវការលេខសម្ងាត់ថៅកែ។",
+    "เปิดหน้าจอพนักงานใหม่? ถ้าจะปิดต้องใช้รหัสของเจ้าของ"
+  ],
+  "신입 화면 끄기": ["Tắt màn hình nhân viên mới", "नयाँ कर्मचारी स्क्रिन बन्द", "បិទអេក្រង់បុគ្គលិកថ្មី", "ปิดหน้าจอพนักงานใหม่"],
+  "대표님 비밀번호를 넣어 주세요": [
+    "Nhập mật khẩu của giám đốc",
+    "मालिकको पासवर्ड हाल्नुहोस्",
+    "បញ្ចូលលេខសម្ងាត់ថៅកែ",
+    "ใส่รหัสของเจ้าของ"
+  ],
+  "신입 화면을 껐습니다": [
+    "Đã tắt màn hình nhân viên mới",
+    "नयाँ कर्मचारी स्क्रिन बन्द भयो",
+    "បានបិទអេក្រង់បុគ្គលិកថ្មី",
+    "ปิดหน้าจอพนักงานใหม่แล้ว"
+  ],
+  "인터넷이 필요합니다": ["Cần có internet", "इन्टरनेट चाहिन्छ", "ត្រូវការអ៊ីនធឺណិត", "ต้องใช้อินเทอร์เน็ต"],
+  "3번 틀렸습니다": ["Sai 3 lần", "३ पटक गलत भयो", "ខុស 3 ដង", "ผิด 3 ครั้ง"],
+  "비밀번호가 맞지 않습니다": ["Mật khẩu không đúng", "पासवर्ड मिलेन", "លេខសម្ងាត់មិនត្រឹមត្រូវ", "รหัสไม่ถูกต้อง"]
 });
 /* ================= v0.3 · 목록·계정·권한 ================= */
 const SEMENS = ["듀록 정액", "요크셔 정액", "랜드레이스 정액", "자연교배"],
@@ -14056,7 +14077,39 @@ function syncLists() {
 let ME = null;
 const SKEY = KEY + "-session";
 const me = () => (state.accounts || []).find(a => a.id === ME && a.active);
-const ROLE = { admin: "대표", leader: "팀장", worker: "작업자" };
+const ROLE = { admin: "대표", leader: "팀장", worker: "직원" };
+// 사람 이름 (대표 2027-01-01 ‘그 페이지에 있는 언어가 그 나라 말이어야 해’): 한국어는 그대로 · 외국어 화면에서는 직함만 번역하고,
+// 로마자가 같이 있으면 로마자만(‘ABC 가나’ → ABC), 한글뿐이면 소리 나는 대로 로마자로
+function roman(s) {
+  const C = "g kk n d tt r m b pp s ss  j jj ch k t p h".split(" "),
+    V = "a ae ya yae eo e yeo ye o wa wae oe yo u wo we wi yu eu ui i".split(" "),
+    E = " k k k n n n t l k m l l l p l m p p t t ng t t k t p t".split(" ");
+  const out = [...s].map(c => {
+    const n = c.charCodeAt(0) - 0xac00;
+    return n < 0 || n > 11171 ? c : C[Math.floor(n / 588)] + V[Math.floor((n % 588) / 28)] + E[n % 28];
+  });
+  const cap = x => x.charAt(0).toUpperCase() + x.slice(1);
+  return s.length > 1 && s.length < 5 ? cap(out[0]) + " " + cap(out.slice(1).join("")) : cap(out.join(""));
+}
+function pName(name) {
+  const n = String(name || "");
+  if (LANG === "ko" || !/[가-힣]/.test(n)) return n;
+  const w = n.split(/\s+/),
+    lat = w.some(x => /[A-Za-z]/.test(x));
+  return w
+    .filter(x => !(lat && /[가-힣]/.test(x)))
+    .map(x => (/[가-힣]/.test(x) ? (t(x) !== x ? t(x) : roman(x)) : x))
+    .join(" ");
+}
+// 직함 + 이름: ‘대표 ○○○’ · ‘직원 ABC 가나’. 이름에 직함이 이미 있으면 한 번만
+function pTitle(a) {
+  const r = ROLE[a.role],
+    n = String(a.name || "")
+      .split(/\s+/)
+      .filter(x => x !== r)
+      .join(" ");
+  return `${t(r)} ${pName(n)}`.trim();
+}
 function can(x, r) {
   const m = me();
   if (!m) return false;
@@ -14315,7 +14368,7 @@ function drawView() {
   $("#hdVer").textContent = APP_VER;
   const h1 = $(".hd h1");
   if (h1 && h1.firstChild && h1.firstChild.nodeType === 3) h1.firstChild.textContent = FARM.name + " "; // 시연 농장 이름도
-  $("#whoName").textContent = `${m.name} · ${t(ROLE[m.role])}`;
+  $("#whoName").textContent = pTitle(m);
   rookieNow();
   if (ROOKIE && !ROOKIE_TABS.includes(tab)) tab = "home"; // 신입 직원용 화면: 다른 화면으로 새지 않게
   renderTabs();
@@ -14570,7 +14623,7 @@ function openTodo(k) {
       if (it.pending && it.day)
         return `<div class="sow"><div class="sow-top"><b>${esc(it.day.barn)} · ${t("하루 합계")} ${it.day.total}${t("두")}</b></div><div class="sow-meta">${kDate(it.day.date)} · ${it.day.cnt}${t("건")}</div><div class="acts"><button class="act pri" type="button" data-a="judge" data-v="d:${it.day.date}">${t("판단하러 가기")}</button></div></div>`;
       if (it.pending)
-        return `<div class="sow"><div class="sow-top"><b>${esc(summary(it.r))}</b></div><div class="sow-meta">${kDate(it.r.workDate)} · ${esc(it.r.user)}</div><div class="acts"><button class="act pri" type="button" data-a="judge" data-v="d:${it.r.workDate}">${t("판단하러 가기")}</button></div></div>`;
+        return `<div class="sow"><div class="sow-top"><b>${esc(summary(it.r))}</b></div><div class="sow-meta">${kDate(it.r.workDate)} · ${esc(pName(it.r.user))}</div><div class="acts"><button class="act pri" type="button" data-a="judge" data-v="d:${it.r.workDate}">${t("판단하러 가기")}</button></div></div>`;
       if (it.t)
         return `<div class="sow ${log ? "done" : ""}"><div class="sow-top"><b>${esc(it.t.title)}</b><span class="dd" style="color:${it.sev === "bad" ? "var(--red)" : "var(--muted)"}">${it.label}</span></div><div class="chipwrap">${it.t.acts.map(a => `<span class="chip wrap" style="padding:4px 10px;font-size:12.5px">${esc(t(a))}</span>`).join("")}</div>${it.t.memo ? `<div class="sow-meta">${esc(it.t.memo)}</div>` : ""}${ck}</div>`;
       if (!it.s)
@@ -15449,7 +15502,7 @@ function stackRow(r) {
   const I = ui.in,
     flash = I.flash.includes(r.id),
     late = r.workDate < localDateOf(r.createdAt);
-  let h = `<div class="srow ${flash ? "flash" : ""}" id="r-${r.id}"><div class="top"><span class="tm">${kTime(r.createdAt)}</span><div class="txt">${esc(summary(r))}${r.data && r.data.photo ? `<button type="button" class="pthumb" data-a="photoView" data-v="${r.id}"><img src="${r.data.photo}" alt=""></button>` : ""}<div class="who2">${esc(r.user)}${late ? " · " + t("지연 입력") : ""}${r.edited ? " · " + t("수정됨") : ""}</div></div>
+  let h = `<div class="srow ${flash ? "flash" : ""}" id="r-${r.id}"><div class="top"><span class="tm">${kTime(r.createdAt)}</span><div class="txt">${esc(summary(r))}${r.data && r.data.photo ? `<button type="button" class="pthumb" data-a="photoView" data-v="${r.id}"><img src="${r.data.photo}" alt=""></button>` : ""}<div class="who2">${esc(pName(r.user))}${late ? " · " + t("지연 입력") : ""}${r.edited ? " · " + t("수정됨") : ""}</div></div>
     <div class="rbtns">${ui.delId === r.id ? `<button class="sbtn bad" type="button" data-a="delOk" data-v="${r.id}">${t("삭제 확정")}</button><button class="sbtn" type="button" data-a="delNo">${t("취소")}</button>` : `${can("edit", r) ? `<button class="sbtn" type="button" data-a="edit" data-v="${r.id}">${t("수정")}</button>` : ""}${can("delete") ? `<button class="sbtn" type="button" data-a="del" data-v="${r.id}">${t("삭제")}</button>` : ""}`}</div></div>`;
   if (r.type === "폐사") h += decisionHtml(r);
   return h + `</div>`;
@@ -15460,7 +15513,7 @@ function decBox(id, causes) {
     const rec = [...new Set(causes.flatMap(c => REC[c] || []))];
     return `<div class="dec"><span class="q">${t("필요한 조치를 고르세요 (여러 개)")}</span><div class="chipwrap">${ACTIONS.map(a => `<button type="button" class="chip wrap ${D.acts.includes(a) ? "on" : ""} ${rec.includes(a) ? "rec" : ""}" data-a="decAct" data-v="${esc(a)}">${esc(t(a))}</button>`).join("")}</div>
       <span class="q" style="color:var(--muted)">${t("언제")}</span><div class="chipwrap">${["오늘 중", "내일", "모레"].map(w => `<button type="button" class="chip wrap ${D.when === w ? "on" : ""}" data-a="decWhen" data-v="${w}">${t(w)}</button>`).join("")}</div>
-      <span class="q" style="color:var(--muted)">${t("담당")}</span><div class="chipwrap">${WORKERS.map(w => `<button type="button" class="chip wrap ${D.who === w ? "on" : ""}" data-a="decWho" data-v="${esc(w)}">${esc(w)}</button>`).join("")}</div>
+      <span class="q" style="color:var(--muted)">${t("담당")}</span><div class="chipwrap">${WORKERS.map(w => `<button type="button" class="chip wrap ${D.who === w ? "on" : ""}" data-a="decWho" data-v="${esc(w)}">${esc(pName(w))}</button>`).join("")}</div>
       <input type="text" id="decMemo" placeholder="${t("메모 (선택)")}" value="${esc(D.memo)}" aria-label="${t("메모 (선택)")}">
       <div class="acts"><button class="act pri" type="button" data-a="decSave" ${D.acts.length ? "" : "disabled style='opacity:.45'"}>${t("할 일에 추가")}</button><button class="act" type="button" data-a="decCancel">${t("취소")}</button></div></div>`;
   }
@@ -15479,10 +15532,10 @@ function decisionHtml(r) {
   const tk = (state.tasks || []).find(x => x.id === d.decision);
   if (!tk) return "";
   const done = tdLog(tdKey("task", tk.id));
-  return `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${done ? `<span class="dstate ds-done">${t("조치 완료")} ✓</span>` : `<span class="dstate ds-task">${t("조치 예정")} · ${tk.due === TODAY ? t("오늘") : kDate(tk.due)} · ${esc(tk.who)}</span>`}<span class="sow-meta">${tk.acts.map(t).join(", ")}</span></div>`;
+  return `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${done ? `<span class="dstate ds-done">${t("조치 완료")} ✓</span>` : `<span class="dstate ds-task">${t("조치 예정")} · ${tk.due === TODAY ? t("오늘") : kDate(tk.due)} · ${esc(pName(tk.who))}</span>`}<span class="sow-meta">${tk.acts.map(t).join(", ")}</span></div>`;
 }
 function recRow(r) {
-  return `<div class="srow"><div class="top">${icon(r.type, 1)}<div class="txt">${esc(summary(r))}${r.data && r.data.photo ? `<button type="button" class="pthumb" data-a="photoView" data-v="${r.id}"><img src="${r.data.photo}" alt=""></button>` : ""}<div class="who2">${kDate(r.workDate)} · ${esc(r.user)}${r.edited ? " · " + t("수정됨") : ""}</div></div>
+  return `<div class="srow"><div class="top">${icon(r.type, 1)}<div class="txt">${esc(summary(r))}${r.data && r.data.photo ? `<button type="button" class="pthumb" data-a="photoView" data-v="${r.id}"><img src="${r.data.photo}" alt=""></button>` : ""}<div class="who2">${kDate(r.workDate)} · ${esc(pName(r.user))}${r.edited ? " · " + t("수정됨") : ""}</div></div>
   <div class="rbtns">${ui.delId === r.id ? `<button class="sbtn bad" type="button" data-a="delOk" data-v="${r.id}">${t("삭제 확정")}</button><button class="sbtn" type="button" data-a="delNo">${t("취소")}</button>` : `${EDITABLE(r.type) && !r.data.pens && can("edit", r) ? `<button class="sbtn" type="button" data-a="editRec" data-v="${r.id}">${t("수정")}</button>` : ""}${can("delete") ? `<button class="sbtn" type="button" data-a="del" data-v="${r.id}">${t("삭제")}</button>` : ""}`}</div></div></div>`;
 }
 
@@ -15621,12 +15674,12 @@ function vLogin() {
       .filter(a => a.active)
       .map(
         a =>
-          `<button type="button" class="accbtn" data-a="loginPick" data-v="${a.id}"><b>${esc(a.name)}</b><small>${t(ROLE[a.role])} · ${(LANGS.find(l => l[0] === a.lang) || ["", "한국어"])[1]}</small></button>`
+          `<button type="button" class="accbtn" data-a="loginPick" data-v="${a.id}"><b>${esc(pTitle(a))}</b><small>${(LANGS.find(l => l[0] === a.lang) || ["", "한국어"])[1]}</small></button>`
       )
       .join("")}</div>`;
     h += `<div class="note" style="text-align:center">PIN은 대표님께 받으세요.</div>`;
   } else {
-    h += `<h2 style="text-align:center;margin:8px 0 0">${esc(sel.name)}</h2><div class="small" style="text-align:center">${t("PIN 번호")}</div>
+    h += `<h2 style="text-align:center;margin:8px 0 0">${esc(pTitle(sel))}</h2><div class="small" style="text-align:center">${t("PIN 번호")}</div>
       <div class="pindots">${[0, 1, 2, 3, 4, 5]
         .slice(0, Math.max(4, sel.pin.length))
         .map(i => `<i class="${i < pin.length ? "on" : ""}"></i>`)
@@ -15661,7 +15714,7 @@ function vSettings() {
   if (P === "statset") return back + vStatSet();
   if (P === "sync") return back + vSyncSet();
   let h = `<div class="pagehd"><h2>${t("설정")}</h2></div>`;
-  h += `<div class="panel"><div class="sow-top"><b style="font-size:16px">${esc(m.name)}</b><span class="stage c-preg">${t(ROLE[m.role])}</span></div>
+  h += `<div class="panel"><div class="sow-top"><b style="font-size:16px">${esc(pTitle(m))}</b></div>
     ${pcSet() + bfSet()}
     <div class="f"><span class="lb">${t("언어")}</span><div class="chipwrap">${LANGS.map(([c, n]) => `<button type="button" class="chip wrap ${m.lang === c ? "on" : ""}" data-a="myLang" data-v="${c}">${n}</button>`).join("")}</div></div>
     ${ui.myPin ? `<div class="row2"><input type="password" id="myPin" inputmode="numeric" placeholder="${t("새 PIN (4~6자리)")}" aria-label="${t("새 PIN (4~6자리)")}"><button class="act pri" type="button" data-a="myPinSave">${t("저장")}</button></div>` : `<div class="acts"><button class="act" type="button" data-a="myName">${t("이름 바꾸기")}</button><button class="act" type="button" data-a="myPin">${t("PIN 변경")}</button><button class="act bad" type="button" data-a="logout">${t("로그아웃")}</button></div>`}</div>`;
@@ -15694,8 +15747,8 @@ function vSettings() {
 function vAccounts() {
   const N = ui.newAcc;
   let h = `<h2>계정 관리</h2><div class="note">작업자는 기록 입력과 자기 기록 수정, 할 일 체크만 할 수 있습니다. 팀장은 삭제, 담당 지정, 도태까지 할 수 있습니다. 설정은 대표만 바꿉니다. 퇴사자는 정지하면 로그인만 막히고 기록은 남습니다.</div>`;
-  h += state.accounts
-    .map(
+  const row = L =>
+    L.map(
       a => `<div class="setrow" style="flex-wrap:wrap;${a.active ? "" : "opacity:.55"}"><span><b>${esc(a.name)}</b> <span class="sow-meta">${ROLE[a.role]} · ${(LANGS.find(l => l[0] === a.lang) || ["", ""])[1]} · PIN ${"•".repeat(a.pin.length)}</span></span>
     <span class="acts"><button class="sbtn" type="button" data-a="accRole" data-v="${a.id}">권한 바꾸기</button><button class="sbtn" type="button" data-a="accLang" data-v="${a.id}">언어</button><button class="sbtn" type="button" data-a="accPin" data-v="${a.id}">PIN 바꾸기</button>${a.id === ME ? "" : `<button class="sbtn" type="button" data-a="accName" data-v="${a.id}">이름</button><button class="sbtn ${a.active ? "bad" : ""}" type="button" data-a="accActive" data-v="${a.id}">${a.active ? "정지" : "다시 사용"}</button>${a.id !== ME ? `<button class="sbtn" type="button" data-a="accDel" data-v="${a.id}" style="color:var(--red)">삭제</button>` : ""}`}</span>${
       a.role !== "worker" || !a.active
@@ -15710,8 +15763,12 @@ function vAccounts() {
             )
             .join("")}</div>`
     }</div>`
-    )
-    .join("");
+    ).join("");
+  const off = state.accounts.filter(a => !a.active);
+  h += row(state.accounts.filter(a => a.active));
+  // 정지(퇴사)한 계정은 접어 둠 (대표 2027-01-01 ‘봉인, 보이지 않는 거지’)
+  if (off.length)
+    h += `<button class="act" type="button" data-a="accOff" style="justify-self:start">${t("정지한 계정")} ${off.length} ${ui.accOff ? "▴" : "▾"}</button>${ui.accOff ? row(off) : ""}`;
   h += N
     ? `<div class="panel"><h3 style="margin:0">직원 추가</h3><div class="f"><label for="naName">이름</label><input type="text" id="naName" value="${esc(N.name || "")}" placeholder="예: Tran Van B"></div>
     <div class="f"><span class="lb">권한</span><div class="chipwrap">${Object.entries(ROLE)
@@ -16364,7 +16421,7 @@ function vMorning() {
         <div class="f"><label for="amMemo">${t("메모 (선택)")}</label><input type="text" id="amMemo" value="${esc(O.memo)}" placeholder="${t("예: 3번 급수기 막힘 → 교체")}"></div>
         <div class="acts"><button class="act pri" type="button" data-a="amSave">${t("저장")}</button><button class="act" type="button" data-a="amCancel">${t("취소")}</button></div>`;
     } else if (x)
-      h += `<div class="sow-meta">${x.time} · ${x.temp !== "" ? x.temp + "℃ · " : ""}${esc(x.user)}${x.memo ? " · " + esc(x.memo) : ""}</div><div class="sow-meta" style="font-weight:700;color:${iss.length ? "var(--red)" : "var(--accent)"}">${iss.length ? iss.join(" · ") : t("이상 없음")}</div><div class="acts"><button class="act" type="button" data-a="amOpen" data-v="${esc(r.barn)}">${t("고치기")}</button></div>`;
+      h += `<div class="sow-meta">${x.time} · ${x.temp !== "" ? x.temp + "℃ · " : ""}${esc(pName(x.user))}${x.memo ? " · " + esc(x.memo) : ""}</div><div class="sow-meta" style="font-weight:700;color:${iss.length ? "var(--red)" : "var(--accent)"}">${iss.length ? iss.join(" · ") : t("이상 없음")}</div><div class="acts"><button class="act" type="button" data-a="amOpen" data-v="${esc(r.barn)}">${t("고치기")}</button></div>`;
     else
       h += `<div class="acts"><button class="act pri" type="button" data-a="amOpen" data-v="${esc(r.barn)}">${t("점검 기록")}</button></div>`;
     h += `</div>`;
@@ -17497,7 +17554,7 @@ function hoTodos() {
       return !lg || localDateOf(lg.at) === TODAY;
     }).map(h => ({
       ho: h,
-      label: `${esc(h.user)} · ${kDate(h.at.slice(0, 10))}${h.due < REF ? " · " + t("밀림") : ""}`,
+      label: `${esc(pName(h.user))} · ${kDate(h.at.slice(0, 10))}${h.due < REF ? " · " + t("밀림") : ""}`,
       sev: h.due < REF ? "bad" : "warn"
     }));
   return [{ k: "handover", t: "인계 메모", items, act: null }];
@@ -17866,7 +17923,7 @@ function vRookieHome() {
     myRecs = state.records
       .filter(r => r.workDate === TODAY && r.user === state.user)
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  let h = `<div class="banner info"><b>🔰</b><span>${t("신입 직원용 화면")}</span>${m.role === "worker" ? "" : `<button type="button" class="act" data-a="rookieOff">${t("끄기")}</button>`}<button type="button" class="act" data-a="logout">${t("로그아웃")}</button></div>`;
+  let h = `<div class="rk-hi"><span>🔰</span><b>${m.role === "worker" ? esc(pTitle(m)) : t("신입 직원용 화면")}</b><button type="button" class="rk-off" data-a="rookieOff">${t("끄기")}</button></div>`;
   h += dayCard() + questGauge(buildTodos()) + amHomeCard();
   h += `<div class="sec-t">${t("나에게 맡긴 일")}</div>`;
   h += mine.length ? mine.map(todoBtn).join("") : `<div class="empty">${t("오늘 나에게 맡긴 일이 없습니다.")}</div>`;
@@ -17920,20 +17977,94 @@ Object.assign(A, {
     render();
   },
   rookieOn: () => {
-    if ((me() || {}).role === "worker") return;
-    if (!confirm(t("신입 직원용 화면을 켤까요? 이 휴대폰은 끄기 전까지 계속 이 화면으로 열립니다."))) return;
-    rookieSet(true);
+    if (!confirm(t("신입 직원용 화면을 켤까요? 끄려면 대표님 비밀번호가 필요합니다."))) return;
+    const m = me();
+    if (m.role === "worker") {
+      (state.rk = state.rk || {})[m.id] = 1;
+      save();
+    } else rookieSet(true);
     go("home");
   },
+  // 끄기 = 대표 비밀번호(대표 2027-01-01). 3번 틀리면 이 휴대폰은 10분 쉼(서버 5번 잠금으로 대표 계정이 막히지 않게)
   rookieOff: () => {
-    const m = me();
-    if (!m || (m.role !== "admin" && m.role !== "leader"))
-      return toast(t("신입 직원용 화면은 대표·팀장만 끌 수 있어요. 로그아웃한 뒤 대표·팀장 계정으로 들어와 끄세요"));
-    if (!confirm(t("신입 직원용 화면을 끌까요?"))) return;
-    rookieSet(false);
-    go("home");
+    ui.offPin = "";
+    ui.offMsg = "";
+    offDraw();
+  },
+  offKey: v => {
+    const a = offBoss(),
+      need = a.pinLen || (a.pin || "").length || 4;
+    if (ui.offBusy) return;
+    if (offWait()) {
+      ui.offMsg = `${offWait()}${t("분 뒤 다시")}`;
+      return offDraw();
+    }
+    ui.offMsg = "";
+    ui.offPin = v === "del" ? ui.offPin.slice(0, -1) : ui.offPin + v;
+    offDraw();
+    if (ui.offPin.length >= need) offCheck(a, ui.offPin);
   }
 });
+const offBoss = () => state.accounts.find(a => a.role === "admin" && a.active !== false) || {},
+  OFF_KEY = ENV === "prod" ? "farm-off-try" : "farm-test-off-try";
+function offTry(v) {
+  try {
+    if (v) localStorage.setItem(OFF_KEY, JSON.stringify(v));
+    return JSON.parse(localStorage.getItem(OFF_KEY)) || { n: 0, until: 0 };
+  } catch (e) {
+    return { n: 0, until: 0 };
+  }
+}
+const offWait = () => Math.max(0, Math.ceil((offTry().until - Date.now()) / 60000));
+function offDraw() {
+  const n = (ui.offPin || "").length,
+    a = offBoss(),
+    key = (v, l) => `<button type="button" data-a="offKey" data-v="${v}">${l}</button>`;
+  $("#sheetRoot").innerHTML =
+    `<div class="scrim" data-a="scrim"><div class="sheet" role="dialog" aria-modal="true" aria-label="${t("신입 화면 끄기")}"><div class="sh-hd"><h2>${t("신입 화면 끄기")}</h2><button class="x" type="button" data-a="close" aria-label="${t("닫기")}">${t("닫기")}</button></div><div class="sh-bd" style="text-align:center">
+    <div style="font-weight:700;margin:4px 0 10px">${t("대표님 비밀번호를 넣어 주세요")}</div><div class="pindots">${Array.from({ length: a.pinLen || (a.pin || "").length || 4 }, (_, i) => `<i class="${i < n ? "on" : ""}"></i>`).join("")}</div>
+    <div style="min-height:26px;color:var(--red);font-weight:700">${ui.offMsg || ""}</div>
+    <div class="pinpad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(k => key(k, k)).join("")}<span></span>${key(0, 0)}${key("del", "⌫")}</div></div></div></div>`;
+}
+async function offCheck(a, pin) {
+  let r;
+  ui.offBusy = true;
+  try {
+    if (!SY.url) r = { ok: pin === a.pin, err: "pin" };
+    else {
+      const ph = pinHash(a.id, pin);
+      r = SY.ph[a.id] === ph ? { ok: true } : await syCall({ a: "login", acc: a.id, ph, farm: syFarm() });
+    }
+  } catch (e) {
+    r = { err: "net" };
+  }
+  ui.offBusy = false;
+  ui.offPin = "";
+  if (r.ok) {
+    offTry({ n: 0, until: 0 });
+    const m = me();
+    if (m.role === "worker") {
+      (state.rk = state.rk || {})[m.id] = 0;
+      save();
+    } else rookieSet(false);
+    closeSheet();
+    go("home");
+    return toast(t("신입 화면을 껐습니다"));
+  }
+  if (r.err === "pin") {
+    const n = offTry().n + 1;
+    offTry(n >= 3 ? { n: 0, until: Date.now() + 600000 } : { n, until: 0 });
+  }
+  ui.offMsg =
+    r.err === "net"
+      ? t("인터넷이 필요합니다")
+      : offWait()
+        ? `${t("3번 틀렸습니다")} · ${offWait()}${t("분 뒤 다시")}`
+        : r.err === "locked"
+          ? `${r.min}${t("분 뒤 다시")}`
+          : t("비밀번호가 맞지 않습니다");
+  offDraw();
+}
 /* ================= 요일표 (대표 요청 2026-12-31) =================
    ‘오늘은 목요일, 이유하는 날입니다’ — 비슷한 일을 요일로 묶어 훈련. 요일은 FARM.week(05) ← state.wk(대표가 요일표 화면에서 바꿈)
    날짜 계산은 여기 한 곳: weanOn·mateOn·litOn·bvaxOn·moveinOn·moveSteps (할 일·달력·현황판이 같이 씀)
@@ -18188,7 +18319,7 @@ function dayCard() {
   h += J.map(({ j, s, on }, i) => {
     const op = ui.wkHow === j.k,
       st = s.done
-        ? `<span class="wk-ok">✓ ${t("했어요")}${s.lg ? ` · ${esc(s.lg.user)}` : ""}</span>`
+        ? `<span class="wk-ok">✓ ${t("했어요")}${s.lg ? ` · ${esc(pName(s.lg.user))}` : ""}</span>`
         : s.left
           ? `<span>${t("남은 일")} ${s.left}${on || !wkD(j.k).length ? "" : ` · ${t("밀린 일")}`}</span>`
           : s.manual
@@ -18625,6 +18756,10 @@ Object.assign(A, {
   goSettings: () => {
     ui.setPage = "main";
     go("settings");
+  },
+  accOff: () => {
+    ui.accOff = !ui.accOff;
+    render();
   },
   accRole: v => {
     const a = state.accounts.find(x => x.id === v);

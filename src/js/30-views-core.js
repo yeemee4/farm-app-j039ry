@@ -417,10 +417,7 @@ function vMore() {
     ["tl", "타임라인", "모든 기록을 시간순으로", ""],
     ["settings", "설정", "언어, 가이드, 계정·목록·기준(대표)", ""]
   ];
-  const rookie =
-    (me() || {}).role === "worker"
-      ? ""
-      : `<button class="mitem" type="button" data-a="rookieOn"><span class="ic" style="background:var(--accent-soft);color:var(--accent)">🔰</span><span><b>${t("신입 직원용 화면")}</b><small>${t("꼭 필요한 기능만 보이는 쉬운 화면")}</small></span><span>›</span></button>`;
+  const rookie = `<button class="mitem" type="button" data-a="rookieOn"><span class="ic" style="background:var(--accent-soft);color:var(--accent)">🔰</span><span><b>${t("신입 직원용 화면")}</b><small>${t("꼭 필요한 기능만 보이는 쉬운 화면")}</small></span><span>›</span></button>`;
   const breed = `<button class="mitem" type="button" data-a="tab" data-v="breed"><span class="ic" style="background:var(--accent-soft);color:var(--accent)"></span><span><b>${t("번식")}</b><small>${t("교배 → 임신 → 분만 → 이유 사이클 한 화면")}</small></span><span>›</span></button>`;
   return `<div class="pagehd"><h2>${t("더보기")}</h2></div><div class="more">${items.map(([k, ti, d, s]) => `${k === "stats" ? breed : ""}<button class="mitem" type="button" data-a="tab" data-v="${k}"><span class="ic" style="background:var(--accent-soft);color:var(--accent)"><svg viewBox="0 0 24 24" style="width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round">${ICONS[k]}</svg></span><span><b>${esc(navLabel(k))}</b><small>${t(d)}</small></span>${s ? `<span class="soon">${s}</span>` : "<span>›</span>"}</button>`).join("")}${rookie}</div>`;
 }
@@ -443,7 +440,7 @@ function vTimeline() {
       last = day;
     }
     const late = r.workDate < day;
-    h += `<div class="ev">${icon(r.type)}<div style="min-width:0"><div class="meta"><span>${esc(t(r.user))} · ${kTime(r.createdAt)}</span>${late ? `<span class="tag late">${t("지연 입력 · 작업일")} ${kDate(r.workDate)}</span>` : ""}${r.edited ? `<span class="tag zero">${t("수정됨")}</span>` : ""}${r.data && r.data.sow ? `<button type="button" class="mini-link" data-a="sowd" data-v="${r.data.sow}">${r.data.sow}${LANG === "ko" ? "번" : ""} ${t("보기")}</button>` : ""}</div><div class="txt">${esc(summary(r))}${r.data && r.data.photo ? `<button type="button" class="pthumb" data-a="photoView" data-v="${r.id}" aria-label="${t("사진")}"><img src="${r.data.photo}" alt=""></button>` : ""}</div></div>
+    h += `<div class="ev">${icon(r.type)}<div style="min-width:0"><div class="meta"><span>${esc(pName(r.user))} · ${kTime(r.createdAt)}</span>${late ? `<span class="tag late">${t("지연 입력 · 작업일")} ${kDate(r.workDate)}</span>` : ""}${r.edited ? `<span class="tag zero">${t("수정됨")}</span>` : ""}${r.data && r.data.sow ? `<button type="button" class="mini-link" data-a="sowd" data-v="${r.data.sow}">${r.data.sow}${LANG === "ko" ? "번" : ""} ${t("보기")}</button>` : ""}</div><div class="txt">${esc(summary(r))}${r.data && r.data.photo ? `<button type="button" class="pthumb" data-a="photoView" data-v="${r.id}" aria-label="${t("사진")}"><img src="${r.data.photo}" alt=""></button>` : ""}</div></div>
       <div class="del">${ROOKIE ? "" : ui.delId === r.id ? `<button class="act bad" type="button" data-a="delOk" data-v="${r.id}">${t("삭제 확정")}</button><button class="act" type="button" data-a="delNo">${t("취소")}</button>` : can("delete") ? `<button class="act" type="button" data-a="del" data-v="${r.id}" style="font-size:12px;padding:4px 10px">${t("삭제")}</button>` : ""}</div></div>`;
   });
   if (!list.length) h += `<div class="empty">${t("기록이 없습니다.")}</div>`;

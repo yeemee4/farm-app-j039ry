@@ -51,7 +51,7 @@ function vRookieHome() {
     myRecs = state.records
       .filter(r => r.workDate === TODAY && r.user === state.user)
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  let h = `<div class="banner info"><b>🔰</b><span>${t("신입 직원용 화면")}</span>${m.role === "worker" ? "" : `<button type="button" class="act" data-a="rookieOff">${t("끄기")}</button>`}<button type="button" class="act" data-a="logout">${t("로그아웃")}</button></div>`;
+  let h = `<div class="rk-hi"><span>🔰</span><b>${m.role === "worker" ? esc(pTitle(m)) : t("신입 직원용 화면")}</b><button type="button" class="rk-off" data-a="rookieOff">${t("끄기")}</button></div>`;
   h += dayCard() + questGauge(buildTodos()) + amHomeCard();
   h += `<div class="sec-t">${t("나에게 맡긴 일")}</div>`;
   h += mine.length ? mine.map(todoBtn).join("") : `<div class="empty">${t("오늘 나에게 맡긴 일이 없습니다.")}</div>`;
@@ -105,17 +105,91 @@ Object.assign(A, {
     render();
   },
   rookieOn: () => {
-    if ((me() || {}).role === "worker") return;
-    if (!confirm(t("신입 직원용 화면을 켤까요? 이 휴대폰은 끄기 전까지 계속 이 화면으로 열립니다."))) return;
-    rookieSet(true);
+    if (!confirm(t("신입 직원용 화면을 켤까요? 끄려면 대표님 비밀번호가 필요합니다."))) return;
+    const m = me();
+    if (m.role === "worker") {
+      (state.rk = state.rk || {})[m.id] = 1;
+      save();
+    } else rookieSet(true);
     go("home");
   },
+  // 끄기 = 대표 비밀번호(대표 2027-01-01). 3번 틀리면 이 휴대폰은 10분 쉼(서버 5번 잠금으로 대표 계정이 막히지 않게)
   rookieOff: () => {
-    const m = me();
-    if (!m || (m.role !== "admin" && m.role !== "leader"))
-      return toast(t("신입 직원용 화면은 대표·팀장만 끌 수 있어요. 로그아웃한 뒤 대표·팀장 계정으로 들어와 끄세요"));
-    if (!confirm(t("신입 직원용 화면을 끌까요?"))) return;
-    rookieSet(false);
-    go("home");
+    ui.offPin = "";
+    ui.offMsg = "";
+    offDraw();
+  },
+  offKey: v => {
+    const a = offBoss(),
+      need = a.pinLen || (a.pin || "").length || 4;
+    if (ui.offBusy) return;
+    if (offWait()) {
+      ui.offMsg = `${offWait()}${t("분 뒤 다시")}`;
+      return offDraw();
+    }
+    ui.offMsg = "";
+    ui.offPin = v === "del" ? ui.offPin.slice(0, -1) : ui.offPin + v;
+    offDraw();
+    if (ui.offPin.length >= need) offCheck(a, ui.offPin);
   }
 });
+const offBoss = () => state.accounts.find(a => a.role === "admin" && a.active !== false) || {},
+  OFF_KEY = ENV === "prod" ? "farm-off-try" : "farm-test-off-try";
+function offTry(v) {
+  try {
+    if (v) localStorage.setItem(OFF_KEY, JSON.stringify(v));
+    return JSON.parse(localStorage.getItem(OFF_KEY)) || { n: 0, until: 0 };
+  } catch (e) {
+    return { n: 0, until: 0 };
+  }
+}
+const offWait = () => Math.max(0, Math.ceil((offTry().until - Date.now()) / 60000));
+function offDraw() {
+  const n = (ui.offPin || "").length,
+    a = offBoss(),
+    key = (v, l) => `<button type="button" data-a="offKey" data-v="${v}">${l}</button>`;
+  $("#sheetRoot").innerHTML =
+    `<div class="scrim" data-a="scrim"><div class="sheet" role="dialog" aria-modal="true" aria-label="${t("신입 화면 끄기")}"><div class="sh-hd"><h2>${t("신입 화면 끄기")}</h2><button class="x" type="button" data-a="close" aria-label="${t("닫기")}">${t("닫기")}</button></div><div class="sh-bd" style="text-align:center">
+    <div style="font-weight:700;margin:4px 0 10px">${t("대표님 비밀번호를 넣어 주세요")}</div><div class="pindots">${Array.from({ length: a.pinLen || (a.pin || "").length || 4 }, (_, i) => `<i class="${i < n ? "on" : ""}"></i>`).join("")}</div>
+    <div style="min-height:26px;color:var(--red);font-weight:700">${ui.offMsg || ""}</div>
+    <div class="pinpad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(k => key(k, k)).join("")}<span></span>${key(0, 0)}${key("del", "⌫")}</div></div></div></div>`;
+}
+async function offCheck(a, pin) {
+  let r;
+  ui.offBusy = true;
+  try {
+    if (!SY.url) r = { ok: pin === a.pin, err: "pin" };
+    else {
+      const ph = pinHash(a.id, pin);
+      r = SY.ph[a.id] === ph ? { ok: true } : await syCall({ a: "login", acc: a.id, ph, farm: syFarm() });
+    }
+  } catch (e) {
+    r = { err: "net" };
+  }
+  ui.offBusy = false;
+  ui.offPin = "";
+  if (r.ok) {
+    offTry({ n: 0, until: 0 });
+    const m = me();
+    if (m.role === "worker") {
+      (state.rk = state.rk || {})[m.id] = 0;
+      save();
+    } else rookieSet(false);
+    closeSheet();
+    go("home");
+    return toast(t("신입 화면을 껐습니다"));
+  }
+  if (r.err === "pin") {
+    const n = offTry().n + 1;
+    offTry(n >= 3 ? { n: 0, until: Date.now() + 600000 } : { n, until: 0 });
+  }
+  ui.offMsg =
+    r.err === "net"
+      ? t("인터넷이 필요합니다")
+      : offWait()
+        ? `${t("3번 틀렸습니다")} · ${offWait()}${t("분 뒤 다시")}`
+        : r.err === "locked"
+          ? `${r.min}${t("분 뒤 다시")}`
+          : t("비밀번호가 맞지 않습니다");
+  offDraw();
+}

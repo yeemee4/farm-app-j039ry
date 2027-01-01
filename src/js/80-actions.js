@@ -137,6 +137,10 @@ Object.assign(A, {
     ui.setPage = "main";
     go("settings");
   },
+  accOff: () => {
+    ui.accOff = !ui.accOff;
+    render();
+  },
   accRole: v => {
     const a = state.accounts.find(x => x.id === v);
     if (a.id === ME) {

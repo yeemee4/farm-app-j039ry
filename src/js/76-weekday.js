@@ -252,7 +252,7 @@ function dayCard() {
   h += J.map(({ j, s, on }, i) => {
     const op = ui.wkHow === j.k,
       st = s.done
-        ? `<span class="wk-ok">✓ ${t("했어요")}${s.lg ? ` · ${esc(s.lg.user)}` : ""}</span>`
+        ? `<span class="wk-ok">✓ ${t("했어요")}${s.lg ? ` · ${esc(pName(s.lg.user))}` : ""}</span>`
         : s.left
           ? `<span>${t("남은 일")} ${s.left}${on || !wkD(j.k).length ? "" : ` · ${t("밀린 일")}`}</span>`
           : s.manual

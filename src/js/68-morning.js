@@ -58,7 +58,7 @@ function vMorning() {
         <div class="f"><label for="amMemo">${t("메모 (선택)")}</label><input type="text" id="amMemo" value="${esc(O.memo)}" placeholder="${t("예: 3번 급수기 막힘 → 교체")}"></div>
         <div class="acts"><button class="act pri" type="button" data-a="amSave">${t("저장")}</button><button class="act" type="button" data-a="amCancel">${t("취소")}</button></div>`;
     } else if (x)
-      h += `<div class="sow-meta">${x.time} · ${x.temp !== "" ? x.temp + "℃ · " : ""}${esc(x.user)}${x.memo ? " · " + esc(x.memo) : ""}</div><div class="sow-meta" style="font-weight:700;color:${iss.length ? "var(--red)" : "var(--accent)"}">${iss.length ? iss.join(" · ") : t("이상 없음")}</div><div class="acts"><button class="act" type="button" data-a="amOpen" data-v="${esc(r.barn)}">${t("고치기")}</button></div>`;
+      h += `<div class="sow-meta">${x.time} · ${x.temp !== "" ? x.temp + "℃ · " : ""}${esc(pName(x.user))}${x.memo ? " · " + esc(x.memo) : ""}</div><div class="sow-meta" style="font-weight:700;color:${iss.length ? "var(--red)" : "var(--accent)"}">${iss.length ? iss.join(" · ") : t("이상 없음")}</div><div class="acts"><button class="act" type="button" data-a="amOpen" data-v="${esc(r.barn)}">${t("고치기")}</button></div>`;
     else
       h += `<div class="acts"><button class="act pri" type="button" data-a="amOpen" data-v="${esc(r.barn)}">${t("점검 기록")}</button></div>`;
     h += `</div>`;

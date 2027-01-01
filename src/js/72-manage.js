@@ -18,7 +18,7 @@ function hoTodos() {
       return !lg || localDateOf(lg.at) === TODAY;
     }).map(h => ({
       ho: h,
-      label: `${esc(h.user)} · ${kDate(h.at.slice(0, 10))}${h.due < REF ? " · " + t("밀림") : ""}`,
+      label: `${esc(pName(h.user))} · ${kDate(h.at.slice(0, 10))}${h.due < REF ? " · " + t("밀림") : ""}`,
       sev: h.due < REF ? "bad" : "warn"
     }));
   return [{ k: "handover", t: "인계 메모", items, act: null }];

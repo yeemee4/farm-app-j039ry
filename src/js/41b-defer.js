@@ -38,7 +38,7 @@ function dfBox() {
   if (!L.length || ROOKIE) return "";
   return `<div class="sec-t">${t("미룬 일")} <span>${L.length}</span></div><div class="panel">${L.map(
     ([key, d]) =>
-      `<div class="setrow"><span><b>${kDate(d.to)}</b> · ${esc(d.n)}<br><small class="sow-meta">${dfTitle(d.k)} · ${esc(d.by)}</small></span>${can("assign") ? `<button type="button" class="act" data-a="dfBack" data-v="${esc(key)}">${t("오늘로 되돌리기")}</button>` : ""}</div>`
+      `<div class="setrow"><span><b>${kDate(d.to)}</b> · ${esc(d.n)}<br><small class="sow-meta">${dfTitle(d.k)} · ${esc(pName(d.by))}</small></span>${can("assign") ? `<button type="button" class="act" data-a="dfBack" data-v="${esc(key)}">${t("오늘로 되돌리기")}</button>` : ""}</div>`
   ).join("")}</div>`;
 }
 Object.assign(A, {

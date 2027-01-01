@@ -285,7 +285,7 @@ function buildTodos0() {
     .sort((a, b) => a.due.localeCompare(b.due))
     .map(tk => ({
       t: tk,
-      label: `${tk.due < REF ? `${diff(tk.due, REF)}${t("일 지남")}` : tk.due === REF ? t("오늘") : kDate(tk.due)} · ${t("담당")} ${tk.who}`,
+      label: `${tk.due < REF ? `${diff(tk.due, REF)}${t("일 지남")}` : tk.due === REF ? t("오늘") : kDate(tk.due)} · ${t("담당")} ${pName(tk.who)}`,
       sev: tk.due < REF ? "bad" : tk.due === REF ? "warn" : "ok"
     }));
   const sevOf = a => (a.some(x => x.sev === "bad") ? "bad" : a.some(x => x.sev === "warn") ? "warn" : "ok");
