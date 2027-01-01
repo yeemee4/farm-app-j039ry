@@ -922,6 +922,21 @@ body.sa-padon{padding-bottom:250px}
 .bl-room{padding-right:108px;min-height:58px}.bl-info{padding-right:108px;flex-wrap:wrap}
 .bm-st.bcs-need rect{stroke:#E07B24;stroke-width:3}.bm-st.bcs-done rect{stroke:#12A150;stroke-width:3}.bm-st.pk-off{opacity:.42}.bm-st.pk-done{opacity:.6}.bm-st.pk-tg rect{stroke:#2A78D6;stroke-width:3}.bm-st.pk-sel rect{fill:#0B7A3B;stroke:#0B7A3B;stroke-width:3}.bm-st.pk-sel text{fill:#fff}
 .bl-how.bl-room{min-height:116px}
+/* 홈 입력 버튼 4열(대표 2027-01-01): 글자는 그림 아래 불투명한 띠에 진하게, 신입 화면은 3열 그대로 */
+.qgrid.q4{grid-template-columns:repeat(4,minmax(0,1fr));gap:9px 7px}
+.qgrid.q4 .qbtn.pic{min-height:0;align-content:stretch;grid-template-rows:auto 1fr;background:var(--surface)}
+.qgrid.q4 .qbtn.pic .ic.tile{border-radius:10.5px 10.5px 0 0;aspect-ratio:1/.86}
+.qgrid.q4 .qbtn.pic .ic.tile img{height:auto;aspect-ratio:1/1;object-fit:cover}
+.qgrid.q4 .qbtn.pic .qlb{position:static;width:100%;box-sizing:border-box;display:grid;place-items:center;padding:5px 1px 6px;background:var(--surface);color:var(--ink);font-size:15px;line-height:1.2;letter-spacing:-.4px;text-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;border-radius:0 0 10.5px 10.5px;overflow-wrap:anywhere}
+.qgrid.q4 .qbtn.pic .cnt{min-width:26px;height:26px;padding:0 6px;border-radius:13px;font-size:18px;top:-7px;right:-5px}
+/* 홈 ‘오늘 요일’ 한 줄, 누르면 펼침 */
+.wkcard.mini{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:0 12px;margin:10px 0}
+.wk-line{display:flex;align-items:center;gap:9px;width:100%;min-height:44px;padding:0;background:none;border:0;color:var(--ink);font:inherit;font-size:14.5px;font-weight:700;text-align:left}
+.wk-line i{flex:none;width:26px;height:26px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-style:normal;font-size:13px}
+.wk-line span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wk-line b{flex:none;font-size:12.5px;color:var(--red)}.wk-line b.ok{color:var(--accent);font-size:15px}.wk-line em{flex:none;font-style:normal;color:var(--muted)}
+.wkcard.mini .wk-row{padding:6px 0}.wkcard.mini .wk-row .act{min-height:38px;padding:0 12px;font-size:13.5px}
+.wkcard.mini .wk-n{width:20px;height:20px;font-size:12px}.wkcard.mini .wk-t b{font-size:14px}.wkcard.mini .wk-t small{font-size:12px}.wkcard.mini .wk-off{margin:2px 0;font-size:12.5px;font-weight:600}
+.wk-more{width:100%;min-height:40px;background:none;border:0;border-top:1px solid var(--line);color:var(--accent);font:inherit;font-size:13px;font-weight:700}
 /* ===== v0.5 현황판 대시보드 ===== */
 .dash{--bg:#0E1411;--sf:#17201B;--ln:#2A3630;--fg:#EEF3EF;--mu:#9DB0A5;--tr:#22302a;background:var(--bg);color:var(--fg);border-radius:16px;padding:14px;display:grid;gap:12px;grid-template-columns:1fr;grid-template-areas:"top" "main" "side" "strip"}
 .dash.has-side{grid-template-columns:minmax(0,1fr) minmax(300px,24%);grid-template-areas:"top top" "main side" "strip side"}
@@ -1221,9 +1236,9 @@ html[data-skin="soft"] .act.pri,html[data-skin="soft"] .save{background:#E07A8F;
 .qbtn.qx .cnt{top:-8px;right:-8px;min-width:28px;height:28px;padding:0 7px;border-radius:14px;display:grid;place-items:center;background:var(--red);color:#fff;font:800 20px/1 var(--mono);box-shadow:0 2px 5px rgba(0,0,0,.25);border:2px solid var(--surface);z-index:2}
 .qbtn.qx .cnt:empty{display:none}.qbtn.qx.zero .cnt{background:var(--blue)}.qbtn.qx.miss .cnt{color:#fff}
 /* ===== PC 화면: 더 넓게 (min-width 규칙 → build.py가 PC 설정으로도 켬) ===== */
-.hd .pcbtn{margin-left:auto;font-size:18px;width:38px;height:34px;border:1px solid var(--line);border-radius:999px;display:grid;place-items:center;background:var(--surface)}
+.hd .pcbtn{margin-left:auto;height:34px;padding:0 11px 0 9px;border:1px solid var(--line);border-radius:999px;display:flex;align-items:center;gap:5px;background:var(--surface);color:var(--ink);font-size:13px;font-weight:700;white-space:nowrap}.pcbtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 @media (min-width:1024px){:where(html:not([data-pc="off"])) .sowtiles{grid-template-columns:repeat(6,minmax(0,1fr))}
-:where(html:not([data-pc="off"])) .qgrid{grid-template-columns:repeat(6,minmax(0,1fr))}
+:where(html:not([data-pc="off"])) .qgrid,:where(html:not([data-pc="off"])) .qgrid.q4{grid-template-columns:repeat(6,minmax(0,1fr))}
 :where(html:not([data-pc="off"])) .homegrid{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
 :where(html:not([data-pc="off"])) main{max-width:1440px}
 :where(html:not([data-pc="off"])) .scrim{align-items:center;padding:32px}
@@ -1231,7 +1246,7 @@ html[data-skin="soft"] .act.pri,html[data-skin="soft"] .save{background:#E07A8F;
 :where(html:not([data-pc="off"])) .sheet.wide{max-width:900px}
 :where(html:not([data-pc="off"])) .qbtn:hover,:where(html:not([data-pc="off"])) .stile:hover,:where(html:not([data-pc="off"])) .todo:hover,:where(html:not([data-pc="off"])) .chip:hover{filter:brightness(.97)}}
 :where(html[data-pc="on"]) .sowtiles{grid-template-columns:repeat(6,minmax(0,1fr))}
-:where(html[data-pc="on"]) .qgrid{grid-template-columns:repeat(6,minmax(0,1fr))}
+:where(html[data-pc="on"]) .qgrid,:where(html[data-pc="on"]) .qgrid.q4{grid-template-columns:repeat(6,minmax(0,1fr))}
 :where(html[data-pc="on"]) .homegrid{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
 :where(html[data-pc="on"]) main{max-width:1440px}
 :where(html[data-pc="on"]) .scrim{align-items:center;padding:32px}
@@ -1252,7 +1267,7 @@ html[data-skin="soft"] .act.pri,html[data-skin="soft"] .save{background:#E07A8F;
 <div class="app">
   <header class="hd">
     <div><h1>비담농장 <small class="ver" id="hdVer"></small></h1><div class="date" id="hdDate"></div></div>
-    <button class="pcbtn" id="pcBtn" type="button" data-a="pcTog">🖥</button>
+    <button class="pcbtn" id="pcBtn" type="button" data-a="pcTog"></button>
     <button class="who" id="whoBtn" type="button" data-a="goSettings"><i></i><span id="whoName"></span></button>
   </header>
   <main id="view"></main>
@@ -1268,7 +1283,7 @@ const ICON_IMG={"BCS": "data:image/webp;base64,UklGRmQIAABXRUJQVlA4IFgIAAAQKgCdA
 const BUILD_TAGS=true;
 const MODE="setup";
 const ENV="prod";
-const BUILD_AT="01-01 20:24";
+const BUILD_AT="01-01 20:31";
 /* ================= 농장 설정 (비담농장) =================
    농장마다 다른 값은 모두 여기. 피드백으로 바뀌는 값은 이 파일만 고친다. */
 const APP_VER = "v1.0";
@@ -1305,7 +1320,7 @@ const FARM = {
     farrow: [4],
     vaxB: [5],
     wash: [5],
-    clean: [6]
+    clean: [] // 원래 매주 수요일(3)이지만 아직 소독할 환경이 안 됨(대표 2027-01-01) → 요일표에서 수요일을 켜면 다시 나옴
   },
   // 격주 백신(대표 2026-12-31): 백신 주·쉬는 주가 번갈아. week = 백신 주 하나의 월요일(분만 예정 4/12·4/26·5/10 주와 같은 짝)
   // log = 이 날(월요일)부터 태어난 새끼는 두 주치를 한 돈군(약 100두)으로 묶음 · 그 전 돈군은 이름 그대로, 백신 날만 같이
@@ -1923,8 +1938,11 @@ const QUICK = [
   "재고",
   "특이사항",
   "도입",
-  "BCS"
-]; // 급여·출입·소독·분뇨 입력은 코드만 남기고 화면에서 뺌(대표 2027-01-01 ‘우리가 만든 게 아닌데’)
+  "BCS",
+  "출입",
+  "소독",
+  "분뇨"
+]; // 급여 입력은 코드만 남기고 화면에서 뺌 · 출입·소독·분뇨는 뺐다가 맨 아래로 다시 넣음(대표 2027-01-01)
 const DAILY = ["폐사", "교배", "분만", "이유", "이동", "사료"];
 
 /* ================= 날짜 ================= */
@@ -4560,7 +4578,7 @@ function applySkin() {
   const b = $("#pcBtn");
   if (b) {
     const pc = isPC();
-    b.textContent = pc ? "📱" : "🖥";
+    b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${pc ? '<rect x="7" y="2.5" width="10" height="19" rx="2.2"/><path d="M10.5 18.5h3"/>' : '<rect x="2.5" y="4" width="19" height="12.5" rx="1.8"/><path d="M12 16.5v3.5M8 20h8"/>'}</svg><span>${t(pc ? "휴대폰" : "PC")}</span>`; // 누르면 바뀔 화면
     b.title = t(pc ? "휴대폰 화면으로" : "PC 화면으로");
     b.setAttribute("aria-label", b.title);
   }
@@ -13757,7 +13775,8 @@ Object.assign(TR, {
     "งานตามวัน · รอบวัคซีน"
   ],
   "크게 보기": ["Xem lớn", "ठूलो हेर्ने", "មើលធំ", "ดูใหญ่"],
-  "온전한 배치도 보기": ["Xem sơ đồ đầy đủ", "पूरा नक्सा हेर्ने", "មើលប្លង់ពេញ", "ดูผังทั้งหมด"]
+  "온전한 배치도 보기": ["Xem sơ đồ đầy đủ", "पूरा नक्सा हेर्ने", "មើលប្លង់ពេញ", "ดูผังทั้งหมด"],
+  즐겨찾기: ["Mục hay dùng", "मनपर्ने", "ចូលចិត្ត", "รายการโปรด"]
 });
 /* ================= v0.3 · 목록·계정·권한 ================= */
 const SEMENS = ["듀록 정액", "요크셔 정액", "랜드레이스 정액", "자연교배"],
@@ -14095,7 +14114,7 @@ function drawView() {
 }
 const missCount = day =>
   day < (state.startDate || "") ? 0 : DAILY.filter(t2 => dayStatus(day, t2).s === "miss").length;
-// 홈 ‘오늘 입력’ 버튼 하나 (신입 직원용 화면도 같이 씀)
+// 홈 ‘즐겨찾기’ 입력 버튼 하나 (신입 직원용 화면도 같이 씀)
 function quickBtn(q) {
   let cls = "",
     cnt = "";
@@ -14144,7 +14163,9 @@ function vHome() {
       .join("") +
     `</div>`;
   h += amHomeCard();
-  h += `<div class="sec-t">${t("오늘 입력")}</div><div class="qgrid">${QUICK.filter(q => !(state.labels.hide || {})[q])
+  h += `<div class="sec-t">${t("즐겨찾기")}</div><div class="qgrid q4">${QUICK.filter(
+    q => !(state.labels.hide || {})[q]
+  )
     .map(quickBtn)
     .join("")}</div>`;
   h += `<div class="note">${t("빨간 테두리: 오늘 아직 입력하지 않은 매일 기록 · 파란 0: ‘오늘 없음’으로 확인함")}</div>`;
@@ -17396,7 +17417,7 @@ Object.assign(A, {
     render();
   }
 });
-/* ===== PC 화면 (설정 › 화면 배치 · 상단 📱/🖥 버튼, 이 기기에만 저장) =====
+/* ===== PC 화면 (설정 › 화면 배치 · 상단 [PC]/[휴대폰] 버튼 = 누르면 바뀔 화면, 이 기기에만 저장) =====
    넓은 화면 규칙은 build.py 의 pc_css 가 html[data-pc] 로 켜고 끔 */
 const PC_MODES = [
   ["auto", "자동"],
@@ -17878,9 +17899,16 @@ function dayCard() {
       .filter(x => x.on || x.s.left)
       .sort((a, b) => b.on - a.on),
     main = J.filter(x => x.on);
-  let h = `<div class="sec-t">${t("오늘은")} ${t(WK_NAMES[wd - 1] + "요일")} <button type="button" data-a="tab" data-v="week">${t("한 주 보기")} ›</button></div><div class="panel wkcard"><div class="wk-say">${
-    main.length ? main.map(x => t(x.j.say)).join(" · ") : t("기본 관리만 하는 날")
-  }</div>`;
+  const say = main.length ? main.map(x => t(x.j.say)).join(" · ") : t("기본 관리만 하는 날"),
+    left = J.filter(x => !x.s.done && (x.s.left || (x.on && x.s.manual))).length;
+  let h;
+  if (ROOKIE)
+    h = `<div class="sec-t">${t("오늘은")} ${t(WK_NAMES[wd - 1] + "요일")} <button type="button" data-a="tab" data-v="week">${t("한 주 보기")} ›</button></div><div class="panel wkcard"><div class="wk-say">${say}</div>`;
+  else {
+    // 일반 홈: 한 줄만 보이고 누르면 펼침(대표 2027-01-01 ‘그날 할 일을 딱 이렇게 하는 게 좀 그렇다’)
+    h = `<div class="wkcard mini" data-tagme="1"><button type="button" class="wk-line" data-a="wkOpen" aria-expanded="${!!ui.wkOpen}"><i>${t(WK_NAMES[wd - 1])}</i><span>${say}</span>${left ? `<b>${t("남은 일")} ${left}</b>` : J.some(x => x.s.done) ? `<b class="ok">✓</b>` : ""}<em>${ui.wkOpen ? "▴" : "▾"}</em></button>`;
+    if (!ui.wkOpen) return h + "</div>";
+  }
   h += J.map(({ j, s, on }, i) => {
     const op = ui.wkHow === j.k,
       st = s.done
@@ -17898,7 +17926,13 @@ function dayCard() {
     return `<div class="wk-row ${s.done ? "done" : ""}"><b class="wk-n">${i + 1}</b><div class="wk-t"><b>${t(j.n)}${wkWho(j) ? ` <i class="wk-b">${wkWho(j)}</i>` : ""}</b><small>${st}</small>${s.who.length ? `<small class="wk-who">${esc(s.who.slice(0, 5).join(", "))}${s.who.length > 5 ? " …" : ""}</small>` : ""}</div><button class="act" type="button" data-a="wkHow" data-v="${j.k}" aria-expanded="${op}">${t("방법")}</button>${go}</div>${op ? `<div class="wk-how">${t(j.how)}</div>` : ""}`;
   }).join("");
   if (wkOff(wd)) h += `<div class="wk-off">🌙 ${wkOff(wd)}</div>`;
-  return h + `<div class="note">${t("매일: 아침 점검 · 사료 확인 · 폐사 확인")}</div></div>`;
+  return (
+    h +
+    (ROOKIE
+      ? `<div class="note">${t("매일: 아침 점검 · 사료 확인 · 폐사 확인")}</div>`
+      : `<button type="button" class="wk-more" data-a="tab" data-v="week">${t("한 주 보기")} ›</button>`) +
+    "</div>"
+  );
 }
 function vWeek() {
   const wd = wkNo(TODAY);
@@ -17924,7 +17958,7 @@ function vWeek() {
         .join(
           ""
         )}</div><div class="note">${t("두 주에 태어난 새끼를 한 돈군(약 100두)으로 묶어 같은 날 놓습니다. 모돈 백신은 분만에 너무 가까워지면 일주일 당깁니다.")}</div></div><div class="sec-t">${t("요일 바꾸기")}</div><div class="panel">` +
-      WK_JOBS.filter(j => wkD(j.k).length)
+      WK_JOBS.filter(j => FARM.week[j.k])
         .map(
           j =>
             `<div class="f"><span class="lb">${t(j.n)}</span><div class="chipwrap">${WK_NAMES.map((n, i) => `<button type="button" class="chip wrap ${wkD(j.k).includes(i + 1) ? "on" : ""}" data-a="wkSet" data-v="${j.k}" data-k="${i + 1}">${t(n)}</button>`).join("")}</div></div>`
@@ -18046,6 +18080,10 @@ document.addEventListener("change", e => {
   toast(t("저장했습니다"));
 });
 Object.assign(A, {
+  wkOpen: () => {
+    ui.wkOpen = !ui.wkOpen;
+    render();
+  },
   wkHow: v => {
     ui.wkHow = ui.wkHow === v ? "" : v;
     render();
