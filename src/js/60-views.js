@@ -73,6 +73,7 @@ function drawView() {
     morning: vMorning,
     count: vCount,
     vaxs: vVaxStock,
+    penvax: vPenVax,
     cal: vCal,
     week: vWeek,
     feedset: vFeedSet,

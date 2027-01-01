@@ -132,7 +132,7 @@ function bVax(b, p) {
   const due = bvaxOn(b.k, p),
     need = bHeads(b, Math.floor(p.day / 7)),
     recs = recsOf("돈군백신").filter(r => r.data.batch === b.k && r.data.vax === p.name),
-    done = recs.reduce((s, r) => s + r.data.n, 0);
+    done = recs.reduce((s, r) => s + (r.data.n || 0), 0);
   const over = REF > addDays(due, 6);
   const st =
     done >= need * 0.98
@@ -204,7 +204,7 @@ function stockIdx() {
 function delta(r) {
   if (r.type === "_침") return -r.data.n;
   if (r.type === "재고") return r.data.mode === "입고" ? r.data.qty : r.data.mode === "사용" ? -r.data.qty : 0;
-  if (r.type === "돈군백신") return -r.data.n;
+  if (r.type === "돈군백신") return -(r.data.n || 0);
   if (r.type === "약품") return -(r.data.qty || 1);
   return -1;
 }

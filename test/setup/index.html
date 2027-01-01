@@ -860,6 +860,7 @@ body.env-demo .app{padding-top:20px}
 .sa-save{margin-top:12px}
 /* 돈군 돈사 방 (42c) */
 .pen rect{fill:#EEF3FB;stroke:#3A6EA5;stroke-width:2}.pen.on rect{fill:#DCEBDD;stroke:var(--accent)}.pen{cursor:pointer}.pen:hover rect{stroke-width:3}
+.pen.vx rect{fill:#DCEBDD;stroke:var(--accent)}.pen.sel rect{fill:#CFE0FF;stroke:#1F5FD0;stroke-width:4}.pv-b{display:flex;gap:6px;flex:none}.pv-vx{flex-wrap:wrap}
 .pen-no{font-size:16px;font-weight:800;fill:#24466e;text-anchor:middle}.pen-in{font-size:12px;font-weight:700;fill:var(--accent);text-anchor:middle}
 /* 모돈 칸 글자(42b): 큰 칸 번호 + 모돈 번호 */
 .bm-id2{font-weight:800;fill:#24466e;text-anchor:middle}.bm-no2{font-weight:800;fill:var(--ink);text-anchor:middle}
@@ -1251,7 +1252,7 @@ const ICON_POLY={"BCS": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0
 const BUILD_TAGS=true;
 const MODE="setup";
 const ENV="test";
-const BUILD_AT="01-01 12:49";
+const BUILD_AT="01-01 16:30";
 /* ================= 농장 설정 (비담농장) =================
    농장마다 다른 값은 모두 여기. 피드백으로 바뀌는 값은 이 파일만 고친다. */
 const APP_VER = "v1.0";
@@ -1881,7 +1882,7 @@ const LABEL = {
   백신: "모돈 백신",
   약품: "돈군 약품",
   도입: "후보돈 도입",
-  돈군백신: "돈군 백신",
+  돈군백신: "방별 백신",
   재고: "재고 입출고",
   출입: "출입 기록",
   소독: "소독 실시",
@@ -3297,6 +3298,7 @@ function defaults(type) {
 }
 function openInput(type, opt = {}) {
   if (ROOKIE && !ROOKIE_Q.includes(type)) return toast(rookieNo());
+  if (type === "돈군백신" && !opt.edit) return A.pvOpen("", opt); // 방별 백신 화면(48c)
   ui.prev = tab === "input" ? ui.prev : tab;
   closeSheet();
   ui.in = {
@@ -4098,7 +4100,7 @@ function bVax(b, p) {
   const due = bvaxOn(b.k, p),
     need = bHeads(b, Math.floor(p.day / 7)),
     recs = recsOf("돈군백신").filter(r => r.data.batch === b.k && r.data.vax === p.name),
-    done = recs.reduce((s, r) => s + r.data.n, 0);
+    done = recs.reduce((s, r) => s + (r.data.n || 0), 0);
   const over = REF > addDays(due, 6);
   const st =
     done >= need * 0.98
@@ -4170,7 +4172,7 @@ function stockIdx() {
 function delta(r) {
   if (r.type === "_침") return -r.data.n;
   if (r.type === "재고") return r.data.mode === "입고" ? r.data.qty : r.data.mode === "사용" ? -r.data.qty : 0;
-  if (r.type === "돈군백신") return -r.data.n;
+  if (r.type === "돈군백신") return -(r.data.n || 0);
   if (r.type === "약품") return -(r.data.qty || 1);
   return -1;
 }
@@ -5598,7 +5600,8 @@ function pensOf(b) {
   return P;
 }
 const penBatch = (b, id) => (state.penOf || {})[b + "|" + id] || "";
-function vPenSvg(b, z, act) {
+function vPenSvg(b, z, act, mark) {
+  // mark(방) = {cls, txt}: 방 색·아래 글씨를 바꿔 그림(방별 백신 48c)
   const L = FARM.pens[b],
     M = v => v * z;
   const mg = Math.max(1, 44 / z); // 둘레 여백(m): 입구 글자가 잘리지 않게
@@ -5612,7 +5615,9 @@ function vPenSvg(b, z, act) {
       x = k && liveBatches().find(y => y.k === k),
       cx = M(p.x + p.w / 2),
       cy = M(p.y + p.h / 2);
-    g += `<g class="pen ${x ? "on" : ""}" data-a="${act || "penTap"}" data-v="${esc(b)}|${p.id}" role="button" tabindex="0"><rect x="${M(p.x) + 2}" y="${M(p.y) + 2}" width="${M(p.w) - 4}" height="${M(p.h) - 4}" rx="6"/><text x="${cx}" y="${cy - (x ? 6 : -6)}" class="pen-no" style="font-size:${Math.round(Math.min(M(p.w), M(p.h)) * 0.32)}px">${p.id}${t("방")}</text>${x ? `<text x="${cx}" y="${cy + 16}" class="pen-in">${esc(bName(x.k).replace(" 돈군", ""))} · ${bHeads(x, bAge(x))}${t("두")}</text>` : ""}</g>`;
+    const mk = mark ? mark(p) : null,
+      low = mk ? mk.txt : x ? `${bName(x.k).replace(" 돈군", "")} · ${bHeads(x, bAge(x))}${t("두")}` : "";
+    g += `<g class="pen ${mk ? mk.cls : x ? "on" : ""}" data-a="${act || "penTap"}" data-v="${esc(b)}|${p.id}" role="button" tabindex="0"><rect x="${M(p.x) + 2}" y="${M(p.y) + 2}" width="${M(p.w) - 4}" height="${M(p.h) - 4}" rx="6"/><text x="${cx}" y="${cy - (low ? 6 : -6)}" class="pen-no" style="font-size:${Math.round(Math.min(M(p.w), M(p.h)) * 0.32)}px">${p.id}${t("방")}</text>${low ? `<text x="${cx}" y="${cy + 16}" class="pen-in">${esc(low)}</text>` : ""}</g>`;
   });
   return g + bmDoors(L, M, z, 0) + `</svg>`;
 }
@@ -9459,7 +9464,7 @@ Object.assign(A, {
   editRec: v => {
     const r = state.records.find(x => x.id === v);
     if (!r) return;
-    openInput(r.type, { date: r.workDate });
+    openInput(r.type, { date: r.workDate, edit: 1 });
     A.edit(v);
   },
   peOpen: () => {
@@ -9903,6 +9908,206 @@ Object.assign(A, {
     ui.vx = null;
     render();
     toast(`${name} ${t("추가했습니다")}`);
+  }
+});
+/* ================= 방별 백신 (대표 요청 2027-01-01) =================
+   돈군(분만 주)을 몰라도 방만 눌러 기록: 돈사 → 백신(여러 개) → 방(여러 개) → 저장. 입력 ‘돈군백신’을 여는 모든 버튼이 이 화면으로 옴(openInput 30)
+   기록 = 종류 ‘돈군백신’ {barn, pens:[방], vax, prod} · 그 방의 돈군을 알면 {batch, n} 도 넣어 돈군 백신 일정(bVax)에 더함
+   방의 백신 이력 penHist = 마지막으로 비운 뒤(state.penFrom["돈사|방"] = {at, past}) 기록 + 옮겨 올 때 가져온 이력(past) */
+const penLive = (b, id) => {
+  const k = penBatch(b, id);
+  return k ? liveBatches().find(x => x.k === k) : null;
+};
+function penHist(b, id) {
+  const c = (state.penFrom || {})[b + "|" + id],
+    x = penLive(b, id),
+    seen = new Set();
+  return [
+    ...((c && c.past) || []),
+    ...recsOf("돈군백신")
+      .filter(r =>
+        r.data.pens
+          ? r.data.barn === b && r.data.pens.includes(id) && (!c || r.createdAt > c.at)
+          : x && r.data.batch === x.k
+      )
+      .map(r => ({ vax: r.data.vax, day: r.workDate }))
+  ]
+    .filter(h => !seen.has(h.vax + h.day) && seen.add(h.vax + h.day))
+    .sort((a, z) => (a.day < z.day ? -1 : 1));
+}
+// 이 돈군에 몇 두로 셀지: 방 두수를 다 알면 그 합, 모르면 돈군 두수를 방 수로 나눔
+function pvHeads(x, p, keys) {
+  const N = state.penN || {};
+  if (keys.every(k => N[k])) return keys.reduce((s, k) => s + N[k], 0);
+  const all = new Set(Object.keys(state.penOf || {}).filter(k => state.penOf[k] === x.k));
+  keys.forEach(k => all.add(k));
+  return Math.round((bVax(x, p).need * keys.length) / all.size);
+}
+function vPenVax() {
+  const W = ui.pv || (ui.pv = { b: "자돈사", vax: [], sel: [], date: TODAY }),
+    P = pensOf(W.b),
+    H = {};
+  P.forEach(p => (H[p.id] = penHist(W.b, p.id)));
+  const done = id => W.vax.length && W.vax.every(v => H[id].some(h => h.vax === v)),
+    mv = W.mv && W.mv.split("|");
+  let h = `<div class="pagehd"><button class="back" type="button" data-a="tab" data-v="${W.back || "batch"}">‹ ${t("이전")}</button><h2>${t("방별 백신")}</h2></div>`;
+  if (mv)
+    h += `<div class="banner warn-b"><b>${esc(t(mv[0]))} ${mv[1]}${t("방")}</b><span>${t("옮겨 갈 방을 누르세요")} · <button type="button" class="sbtn" data-a="pvMove" data-v="">${t("취소")}</button></span></div>`;
+  else if (W.batch)
+    h += `<div class="banner info"><span><b>${esc(bName(W.batch))}</b> · ${t("이 돈군이 있는 방을 누르세요")}</span></div>`;
+  h += `<div class="chips">${PEN_BARNS()
+    .map(
+      b =>
+        `<button type="button" class="chip ${b === W.b ? "on" : ""}" data-a="pvBarn" data-v="${esc(b)}">${esc(t(b))}</button>`
+    )
+    .join("")}</div>`;
+  if (!mv)
+    h += `<div class="sec-t">${t("어떤 백신인가요?")}</div><div class="chips pv-vx">${state.cfg.prog
+      .map(
+        p =>
+          `<button type="button" class="chip ${W.vax.includes(p.name) ? "on" : ""}" data-a="pvVax" data-v="${esc(p.name)}">${esc(t(p.name))}</button>`
+      )
+      .join(
+        ""
+      )}</div><div class="sec-t">${t("맞은 방을 모두 누르세요")} <button type="button" data-a="pvAll">${t(W.sel.length === P.length ? "모두 지우기" : "모든 방")}</button></div>`;
+  h += `<div class="bm-wrap">${vPenSvg(W.b, penZ(W.b), "pvTap", p => ({
+    cls: (W.sel.includes(p.id) ? "sel" : "") + (done(p.id) ? " vx" : ""),
+    txt: W.sel.includes(p.id) ? "✓" : done(p.id) ? `✓ ${t("맞음")}` : ""
+  }))}</div>`;
+  if (!mv)
+    h += `<div class="row2" style="margin-top:10px"><label class="sow-meta" for="pvDate">${t("놓은 날")}</label><input type="date" id="pvDate" value="${W.date}" max="${TODAY}"></div>
+    <button class="save" type="button" data-a="pvSave" ${W.vax.length && W.sel.length ? "" : "disabled"}>${!W.vax.length ? t("백신을 고르세요") : !W.sel.length ? t("방을 누르세요") : `${t("방")} ${W.sel.length}${t("개")} · ${t("저장")}`}</button>`;
+  h += `<div class="sec-t">${esc(t(W.b))} · ${t("방마다 맞은 백신")}</div><div class="panel">${P.map(p => {
+    const x = penLive(W.b, p.id),
+      k = `${esc(W.b)}|${p.id}`;
+    return `<div class="setrow"><span><b>${p.id}${t("방")}</b>${x ? ` <small class="sow-meta">${esc(bName(x.k))}</small>` : ""}<br>${H[p.id].length ? H[p.id].map(v => `<span class="sd done">${esc(t(v.vax))} ${kDate(v.day)}</span>`).join(" ") : `<small class="sow-meta">${t("맞은 기록 없음")}</small>`}</span>${H[p.id].length || x ? `<span class="pv-b"><button type="button" class="sbtn" data-a="pvMove" data-v="${k}">${t("옮기기")}</button><button type="button" class="sbtn" data-a="pvClear" data-v="${k}">${t("비우기")}</button></span>` : ""}</div>`;
+  }).join(
+    ""
+  )}</div><div class="note">${t("돼지가 다른 방으로 가면 [옮기기](맞은 백신도 따라감), 방이 비면 [비우기]를 누르세요.")}</div>`;
+  return h;
+}
+function penEmpty(k, past) {
+  (state.penFrom = state.penFrom || {})[k] = { at: new Date().toISOString(), past: past || [] };
+  if (state.penOf) delete state.penOf[k];
+  if (state.penN) delete state.penN[k];
+}
+Object.assign(A, {
+  pvOpen: (v, o = {}) => {
+    const x = o.batch && liveBatches().find(y => y.k === o.batch),
+      plan = x && stagePlan(bAge(x)),
+      b = PEN_BARNS().includes(plan) ? plan : "자돈사";
+    ui.pv = {
+      b,
+      vax: o.vax ? [o.vax] : [],
+      sel: x
+        ? pensOf(b)
+            .map(p => p.id)
+            .filter(id => penBatch(b, id) === x.k)
+        : [],
+      batch: x ? x.k : null,
+      date: o.date || TODAY,
+      back: ["penvax", "input"].includes(tab) ? "batch" : tab
+    };
+    closeSheet();
+    go("penvax");
+  },
+  pvBarn: v => {
+    Object.assign(ui.pv, { b: v, sel: [] });
+    keepScroll(render);
+  },
+  pvVax: v => {
+    const W = ui.pv;
+    W.vax = W.vax.includes(v) ? W.vax.filter(x => x !== v) : [...W.vax, v];
+    keepScroll(render);
+  },
+  pvAll: () => {
+    const W = ui.pv,
+      P = pensOf(W.b).map(p => p.id);
+    W.sel = W.sel.length === P.length ? [] : P;
+    keepScroll(render);
+  },
+  pvTap: v => {
+    const W = ui.pv,
+      id = v.split("|")[1];
+    if (!W.mv) {
+      W.sel = W.sel.includes(id) ? W.sel.filter(x => x !== id) : [...W.sel, id];
+      return keepScroll(render);
+    }
+    if (v === W.mv) return toast(t("같은 방입니다"));
+    const [fb, fid] = W.mv.split("|");
+    if (
+      (penLive(W.b, id) || penHist(W.b, id).length) &&
+      !confirm(`${t(W.b)} ${id}${t("방")}: ${t("전에 있던 돼지 기록이 있습니다. 그 돼지는 나갔나요?")}`)
+    )
+      return;
+    const past = penHist(fb, fid),
+      k = penBatch(fb, fid),
+      n = (state.penN || {})[W.mv];
+    penEmpty(v, past);
+    if (k) (state.penOf = state.penOf || {})[v] = k;
+    if (n) (state.penN = state.penN || {})[v] = n;
+    penEmpty(W.mv);
+    W.mv = null;
+    save();
+    keepScroll(render);
+    toast(`${t(fb)} ${fid}${t("방")} → ${t(W.b)} ${id}${t("방")} ${t("저장했습니다")}`);
+  },
+  pvMove: v => {
+    ui.pv.mv = v || null;
+    ui.pv.sel = [];
+    render();
+    window.scrollTo(0, 0);
+  },
+  pvClear: v => {
+    const [b, id] = v.split("|");
+    if (!confirm(`${t(b)} ${id}${t("방")}: ${t("돼지가 모두 나갔나요? 이 방의 백신 표시를 비웁니다.")}`)) return;
+    penEmpty(v);
+    save();
+    keepScroll(render);
+  },
+  pvSave: () => {
+    const W = ui.pv,
+      date = ($("#pvDate") || {}).value || W.date,
+      pens = [...W.sel].sort((a, z) => a - z);
+    if (!W.vax.length || !pens.length) return;
+    if (date > TODAY) return toast(t("앞날은 넣을 수 없습니다"));
+    if (
+      pens.some(id => penHist(W.b, id).some(h => W.vax.includes(h.vax))) &&
+      !confirm(t("이미 맞은 방이 있습니다. 한 번 더 기록할까요?"))
+    )
+      return;
+    // 할 일의 돈군에서 들어왔으면: 돈군을 모르던 방 = 이 돈군
+    if (W.batch)
+      pens.forEach(id => {
+        if (!penLive(W.b, id)) (state.penOf = state.penOf || {})[W.b + "|" + id] = W.batch;
+      });
+    const G = {};
+    pens.forEach(id => {
+      const x = penLive(W.b, id);
+      (G[x ? x.k : ""] = G[x ? x.k : ""] || []).push(id);
+    });
+    const ids = [];
+    W.vax.forEach(name => {
+      const p = state.cfg.prog.find(x => x.name === name);
+      Object.keys(G).forEach(k => {
+        const x = k && liveBatches().find(y => y.k === k),
+          d = { barn: W.b, pens: G[k], vax: name, prod: p.prod };
+        if (x)
+          Object.assign(d, {
+            batch: k,
+            n: pvHeads(
+              x,
+              p,
+              G[k].map(id => W.b + "|" + id)
+            )
+          });
+        ids.push(addRecord("돈군백신", date, d).id);
+      });
+    });
+    W.sel = [];
+    W.batch = null;
+    keepScroll(render);
+    undoToast(`${t(W.b)} ${pens.join("·")}${t("방")} ${W.vax.map(t).join(", ")} ${t("저장했습니다")}`, ids);
   }
 });
 /* ================= v0.5 · 현황판 대시보드 (16:9 · 칸 켜기/끄기는 대표 설정) ================= */
@@ -13078,7 +13283,58 @@ Object.assign(TR, {
   "안 먹음": ["Bỏ ăn", "खाँदैन", "មិនស៊ី", "ไม่กินอาหาร"],
   "다리 아픔": ["Đau chân", "खुट्टा दुखेको", "ឈឺជើង", "เจ็บขา"],
   "물 안 나옴": ["Không có nước", "पानी आउँदैन", "ទឹកមិនចេញ", "น้ำไม่ไหล"],
-  "기계 고장": ["Hỏng máy", "मेसिन बिग्रियो", "ម៉ាស៊ីនខូច", "เครื่องเสีย"]
+  "기계 고장": ["Hỏng máy", "मेसिन बिग्रियो", "ម៉ាស៊ីនខូច", "เครื่องเสีย"],
+  // 방별 백신 (2027-01-01 · 초안)
+  "방별 백신": ["Vắc-xin theo ô", "कोठा अनुसार खोप", "វ៉ាក់សាំងតាមបន្ទប់", "วัคซีนตามห้อง"],
+  "어떤 백신인가요?": ["Vắc-xin nào?", "कुन खोप?", "វ៉ាក់សាំងអ្វី?", "วัคซีนอะไร?"],
+  "맞은 방을 모두 누르세요": [
+    "Bấm tất cả ô đã tiêm",
+    "खोप लगाएका सबै कोठा थिच्नुहोस्",
+    "ចុចបន្ទប់ទាំងអស់ដែលបានចាក់",
+    "กดทุกห้องที่ฉีดแล้ว"
+  ],
+  "모든 방": ["Tất cả ô", "सबै कोठा", "បន្ទប់ទាំងអស់", "ทุกห้อง"],
+  "모두 지우기": ["Bỏ chọn hết", "सबै हटाउनुहोस्", "ដោះទាំងអស់", "ล้างทั้งหมด"],
+  맞음: ["Đã tiêm", "लगाइयो", "បានចាក់", "ฉีดแล้ว"],
+  "놓은 날": ["Ngày tiêm", "खोप लगाएको दिन", "ថ្ងៃចាក់", "วันที่ฉีด"],
+  "백신을 고르세요": ["Chọn vắc-xin", "खोप छान्नुहोस्", "ជ្រើសវ៉ាក់សាំង", "เลือกวัคซีน"],
+  "방을 누르세요": ["Bấm vào ô", "कोठा थिच्नुहोस्", "ចុចបន្ទប់", "กดห้อง"],
+  "방마다 맞은 백신": ["Vắc-xin đã tiêm từng ô", "हरेक कोठाको खोप", "វ៉ាក់សាំងតាមបន្ទប់នីមួយៗ", "วัคซีนของแต่ละห้อง"],
+  "맞은 기록 없음": ["Chưa có ghi chép", "रेकर्ड छैन", "គ្មានកំណត់ត្រា", "ไม่มีบันทึก"],
+  비우기: ["Làm trống", "खाली गर्नुहोस्", "សម្អាតចេញ", "ล้างห้อง"],
+  "옮겨 갈 방을 누르세요": ["Bấm ô chuyển đến", "सार्ने कोठा थिच्नुहोस्", "ចុចបន្ទប់ដែលត្រូវផ្លាស់ទៅ", "กดห้องที่จะย้ายไป"],
+  "이 돈군이 있는 방을 누르세요": ["Bấm ô có đàn này", "यो समूह भएको कोठा थिच्नुहोस्", "ចុចបន្ទប់ដែលមានក្រុមនេះ", "กดห้องที่มีกลุ่มนี้"],
+  "돼지가 다른 방으로 가면 [옮기기](맞은 백신도 따라감), 방이 비면 [비우기]를 누르세요.": [
+    "Heo sang ô khác: bấm [Chuyển] (vắc-xin đi theo). Ô trống: bấm [Làm trống].",
+    "सुँगुर अर्को कोठामा गए [सार्ने], कोठा खाली भए [खाली गर्नुहोस्] थिच्नुहोस्।",
+    "ជ្រូកទៅបន្ទប់ផ្សេង ចុច [ផ្លាស់ទី] បន្ទប់ទំនេរ ចុច [សម្អាតចេញ]",
+    "หมูย้ายห้อง กด [ย้าย] ห้องว่าง กด [ล้างห้อง]"
+  ],
+  "전에 있던 돼지 기록이 있습니다. 그 돼지는 나갔나요?": [
+    "Ô này có ghi chép heo cũ. Heo đó đã đi chưa?",
+    "पहिलेको सुँगुरको रेकर्ड छ। ती सुँगुर गइसके?",
+    "មានកំណត់ត្រាជ្រូកមុន។ ជ្រូកនោះចេញហើយឬ?",
+    "มีบันทึกหมูเดิม หมูนั้นออกไปแล้วหรือยัง?"
+  ],
+  "돼지가 모두 나갔나요? 이 방의 백신 표시를 비웁니다.": [
+    "Heo đã đi hết chưa? Sẽ xóa dấu vắc-xin của ô này.",
+    "सबै सुँगुर गइसके? यो कोठाको खोप चिन्ह हटाइन्छ।",
+    "ជ្រូកចេញអស់ហើយឬ? សញ្ញាវ៉ាក់សាំងនឹងត្រូវសម្អាត។",
+    "หมูออกหมดแล้วหรือยัง? จะล้างเครื่องหมายวัคซีนของห้องนี้"
+  ],
+  "이미 맞은 방이 있습니다. 한 번 더 기록할까요?": [
+    "Có ô đã tiêm rồi. Ghi thêm lần nữa?",
+    "केही कोठामा खोप लागिसक्यो। फेरि लेख्ने?",
+    "មានបន្ទប់បានចាក់ហើយ។ កត់ត្រាម្តងទៀត?",
+    "มีห้องที่ฉีดแล้ว บันทึกอีกครั้งไหม?"
+  ],
+  "같은 방입니다": ["Cùng một ô", "उही कोठा हो", "បន្ទប់ដដែល", "ห้องเดียวกัน"],
+  "앞날은 넣을 수 없습니다": [
+    "Không thể nhập ngày tương lai",
+    "भविष्यको दिन राख्न मिल्दैन",
+    "មិនអាចបញ្ចូលថ្ងៃអនាគត",
+    "ใส่วันล่วงหน้าไม่ได้"
+  ]
 });
 /* ================= v0.3 · 목록·계정·권한 ================= */
 const SEMENS = ["듀록 정액", "요크셔 정액", "랜드레이스 정액", "자연교배"],
@@ -13270,6 +13526,7 @@ function summary(r) {
     case "BCS":
       return `${d.sow} BCS ${d.score} (${t(d.when)})${d.memo ? ` · ${d.memo}` : ""}`;
     case "돈군백신":
+      if (d.pens) return `${t(d.barn)} ${d.pens.join("·")}${t("방")} ${d.vax}${d.batch ? ` · ${bName(d.batch)}` : ""}`;
       return `${bName(d.batch)} ${d.vax} ${d.n}${t("두")}${d.lot ? ` · ${d.lot}` : ""}`;
     case "재고": {
       const it = itemById(d.item) || { name: "?", unit: "" };
@@ -13393,6 +13650,7 @@ function drawView() {
     morning: vMorning,
     count: vCount,
     vaxs: vVaxStock,
+    penvax: vPenVax,
     cal: vCal,
     week: vWeek,
     feedset: vFeedSet,
@@ -14493,7 +14751,7 @@ function decisionHtml(r) {
 }
 function recRow(r) {
   return `<div class="srow"><div class="top">${icon(r.type, 1)}<div class="txt">${esc(summary(r))}${r.data && r.data.photo ? `<button type="button" class="pthumb" data-a="photoView" data-v="${r.id}"><img src="${r.data.photo}" alt=""></button>` : ""}<div class="who2">${kDate(r.workDate)} · ${esc(r.user)}${r.edited ? " · " + t("수정됨") : ""}</div></div>
-  <div class="rbtns">${ui.delId === r.id ? `<button class="sbtn bad" type="button" data-a="delOk" data-v="${r.id}">${t("삭제 확정")}</button><button class="sbtn" type="button" data-a="delNo">${t("취소")}</button>` : `${EDITABLE(r.type) && can("edit", r) ? `<button class="sbtn" type="button" data-a="editRec" data-v="${r.id}">${t("수정")}</button>` : ""}${can("delete") ? `<button class="sbtn" type="button" data-a="del" data-v="${r.id}">${t("삭제")}</button>` : ""}`}</div></div></div>`;
+  <div class="rbtns">${ui.delId === r.id ? `<button class="sbtn bad" type="button" data-a="delOk" data-v="${r.id}">${t("삭제 확정")}</button><button class="sbtn" type="button" data-a="delNo">${t("취소")}</button>` : `${EDITABLE(r.type) && !r.data.pens && can("edit", r) ? `<button class="sbtn" type="button" data-a="editRec" data-v="${r.id}">${t("수정")}</button>` : ""}${can("delete") ? `<button class="sbtn" type="button" data-a="del" data-v="${r.id}">${t("삭제")}</button>` : ""}`}</div></div></div>`;
 }
 
 /* ================= v0.3 · 돈군 · 재고 보조 ================= */
@@ -15146,8 +15404,8 @@ const GUIDE = [
       "돈군 백신을 놓았을 때",
       "돈군마다 어디까지 놓았는지 기록합니다.",
       [
-        "홈 → 돈군 백신 → 돈군과 백신을 고릅니다. 남은 두수가 자동으로 들어갑니다.",
-        "하루에 다 못 놓았으면 놓은 두수만 저장합니다. 다음에 나머지를 더합니다.",
+        "홈 → 방별 백신 → 돈사와 백신을 고르고, 맞은 방을 모두 누릅니다.",
+        "하루에 다 못 놓았으면 놓은 방만 저장합니다. 다음에 나머지 방을 더합니다.",
         "돈군 탭에서 초록(완료), 노랑(일부), 빨강(누락)으로 확인합니다."
       ]
     ],

@@ -143,7 +143,7 @@ function decisionHtml(r) {
 }
 function recRow(r) {
   return `<div class="srow"><div class="top">${icon(r.type, 1)}<div class="txt">${esc(summary(r))}${r.data && r.data.photo ? `<button type="button" class="pthumb" data-a="photoView" data-v="${r.id}"><img src="${r.data.photo}" alt=""></button>` : ""}<div class="who2">${kDate(r.workDate)} · ${esc(r.user)}${r.edited ? " · " + t("수정됨") : ""}</div></div>
-  <div class="rbtns">${ui.delId === r.id ? `<button class="sbtn bad" type="button" data-a="delOk" data-v="${r.id}">${t("삭제 확정")}</button><button class="sbtn" type="button" data-a="delNo">${t("취소")}</button>` : `${EDITABLE(r.type) && can("edit", r) ? `<button class="sbtn" type="button" data-a="editRec" data-v="${r.id}">${t("수정")}</button>` : ""}${can("delete") ? `<button class="sbtn" type="button" data-a="del" data-v="${r.id}">${t("삭제")}</button>` : ""}`}</div></div></div>`;
+  <div class="rbtns">${ui.delId === r.id ? `<button class="sbtn bad" type="button" data-a="delOk" data-v="${r.id}">${t("삭제 확정")}</button><button class="sbtn" type="button" data-a="delNo">${t("취소")}</button>` : `${EDITABLE(r.type) && !r.data.pens && can("edit", r) ? `<button class="sbtn" type="button" data-a="editRec" data-v="${r.id}">${t("수정")}</button>` : ""}${can("delete") ? `<button class="sbtn" type="button" data-a="del" data-v="${r.id}">${t("삭제")}</button>` : ""}`}</div></div></div>`;
 }
 
 /* ================= v0.3 · 돈군 · 재고 보조 ================= */

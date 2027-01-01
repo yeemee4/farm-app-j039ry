@@ -188,6 +188,7 @@ function summary(r) {
     case "BCS":
       return `${d.sow} BCS ${d.score} (${t(d.when)})${d.memo ? ` · ${d.memo}` : ""}`;
     case "돈군백신":
+      if (d.pens) return `${t(d.barn)} ${d.pens.join("·")}${t("방")} ${d.vax}${d.batch ? ` · ${bName(d.batch)}` : ""}`;
       return `${bName(d.batch)} ${d.vax} ${d.n}${t("두")}${d.lot ? ` · ${d.lot}` : ""}`;
     case "재고": {
       const it = itemById(d.item) || { name: "?", unit: "" };

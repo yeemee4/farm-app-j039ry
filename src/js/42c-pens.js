@@ -21,7 +21,8 @@ function pensOf(b) {
   return P;
 }
 const penBatch = (b, id) => (state.penOf || {})[b + "|" + id] || "";
-function vPenSvg(b, z, act) {
+function vPenSvg(b, z, act, mark) {
+  // mark(방) = {cls, txt}: 방 색·아래 글씨를 바꿔 그림(방별 백신 48c)
   const L = FARM.pens[b],
     M = v => v * z;
   const mg = Math.max(1, 44 / z); // 둘레 여백(m): 입구 글자가 잘리지 않게
@@ -35,7 +36,9 @@ function vPenSvg(b, z, act) {
       x = k && liveBatches().find(y => y.k === k),
       cx = M(p.x + p.w / 2),
       cy = M(p.y + p.h / 2);
-    g += `<g class="pen ${x ? "on" : ""}" data-a="${act || "penTap"}" data-v="${esc(b)}|${p.id}" role="button" tabindex="0"><rect x="${M(p.x) + 2}" y="${M(p.y) + 2}" width="${M(p.w) - 4}" height="${M(p.h) - 4}" rx="6"/><text x="${cx}" y="${cy - (x ? 6 : -6)}" class="pen-no" style="font-size:${Math.round(Math.min(M(p.w), M(p.h)) * 0.32)}px">${p.id}${t("방")}</text>${x ? `<text x="${cx}" y="${cy + 16}" class="pen-in">${esc(bName(x.k).replace(" 돈군", ""))} · ${bHeads(x, bAge(x))}${t("두")}</text>` : ""}</g>`;
+    const mk = mark ? mark(p) : null,
+      low = mk ? mk.txt : x ? `${bName(x.k).replace(" 돈군", "")} · ${bHeads(x, bAge(x))}${t("두")}` : "";
+    g += `<g class="pen ${mk ? mk.cls : x ? "on" : ""}" data-a="${act || "penTap"}" data-v="${esc(b)}|${p.id}" role="button" tabindex="0"><rect x="${M(p.x) + 2}" y="${M(p.y) + 2}" width="${M(p.w) - 4}" height="${M(p.h) - 4}" rx="6"/><text x="${cx}" y="${cy - (low ? 6 : -6)}" class="pen-no" style="font-size:${Math.round(Math.min(M(p.w), M(p.h)) * 0.32)}px">${p.id}${t("방")}</text>${low ? `<text x="${cx}" y="${cy + 16}" class="pen-in">${esc(low)}</text>` : ""}</g>`;
   });
   return g + bmDoors(L, M, z, 0) + `</svg>`;
 }

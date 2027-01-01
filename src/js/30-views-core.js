@@ -193,6 +193,7 @@ function defaults(type) {
 }
 function openInput(type, opt = {}) {
   if (ROOKIE && !ROOKIE_Q.includes(type)) return toast(rookieNo());
+  if (type === "돈군백신" && !opt.edit) return A.pvOpen("", opt); // 방별 백신 화면(48c)
   ui.prev = tab === "input" ? ui.prev : tab;
   closeSheet();
   ui.in = {

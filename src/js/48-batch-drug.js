@@ -134,7 +134,7 @@ Object.assign(A, {
   editRec: v => {
     const r = state.records.find(x => x.id === v);
     if (!r) return;
-    openInput(r.type, { date: r.workDate });
+    openInput(r.type, { date: r.workDate, edit: 1 });
     A.edit(v);
   },
   peOpen: () => {
