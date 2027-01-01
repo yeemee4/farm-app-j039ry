@@ -66,9 +66,8 @@ function vPenVax() {
     h += `<div class="row2" style="margin-top:10px"><label class="sow-meta" for="pvDate">${t("놓은 날")}</label><input type="date" id="pvDate" value="${W.date}" max="${TODAY}"></div>
     <button class="save" type="button" data-a="pvSave" ${W.vax.length && W.sel.length ? "" : "disabled"}>${!W.vax.length ? t("백신을 고르세요") : !W.sel.length ? t("방을 누르세요") : `${t("방")} ${W.sel.length}${t("개")} · ${t("저장")}`}</button>`;
   h += `<div class="sec-t">${esc(t(W.b))} · ${t("방마다 맞은 백신")}</div><div class="panel">${P.map(p => {
-    const x = penLive(W.b, p.id),
-      k = `${esc(W.b)}|${p.id}`;
-    return `<div class="setrow"><span><b>${p.id}${t("방")}</b>${x ? ` <small class="sow-meta">${esc(bName(x.k))}</small>` : ""}<br>${H[p.id].length ? H[p.id].map(v => `<span class="sd done">${esc(t(v.vax))} ${kDate(v.day)}</span>`).join(" ") : `<small class="sow-meta">${t("맞은 기록 없음")}</small>`}</span>${H[p.id].length || x ? `<span class="pv-b"><button type="button" class="sbtn" data-a="pvMove" data-v="${k}">${t("옮기기")}</button><button type="button" class="sbtn" data-a="pvClear" data-v="${k}">${t("비우기")}</button></span>` : ""}</div>`;
+    const k = `${esc(W.b)}|${p.id}`;
+    return `<div class="setrow"><span data-a="penTap" data-v="${k}" role="button" tabindex="0"><b>${p.id}${t("방")}</b> <small class="sow-meta">${penInfo(W.b, p.id) || t("주령 모름")}</small><br>${H[p.id].length ? H[p.id].map(v => `<span class="sd done">${esc(t(v.vax))} ${kDate(v.day)}</span>`).join(" ") : `<small class="sow-meta">${t("맞은 기록 없음")}</small>`}</span>${H[p.id].length || penWeeks(W.b, p.id) != null ? `<span class="pv-b"><button type="button" class="sbtn" data-a="pvMove" data-v="${k}">${t("옮기기")}</button><button type="button" class="sbtn" data-a="pvClear" data-v="${k}">${t("비우기")}</button></span>` : ""}</div>`;
   }).join(
     ""
   )}</div><div class="note">${t("돼지가 다른 방으로 가면 [옮기기](맞은 백신도 따라감), 방이 비면 [비우기]를 누르세요.")}</div>`;
@@ -78,6 +77,7 @@ function penEmpty(k, past) {
   (state.penFrom = state.penFrom || {})[k] = { at: new Date().toISOString(), past: past || [] };
   if (state.penOf) delete state.penOf[k];
   if (state.penN) delete state.penN[k];
+  if (state.penAge) delete state.penAge[k];
 }
 Object.assign(A, {
   pvOpen: (v, o = {}) => {
@@ -130,10 +130,12 @@ Object.assign(A, {
       return;
     const past = penHist(fb, fid),
       k = penBatch(fb, fid),
-      n = (state.penN || {})[W.mv];
+      n = (state.penN || {})[W.mv],
+      a = (state.penAge || {})[W.mv];
     penEmpty(v, past);
     if (k) (state.penOf = state.penOf || {})[v] = k;
     if (n) (state.penN = state.penN || {})[v] = n;
+    if (a) (state.penAge = state.penAge || {})[v] = a;
     penEmpty(W.mv);
     W.mv = null;
     save();
@@ -151,6 +153,7 @@ Object.assign(A, {
     if (!confirm(`${t(b)} ${id}${t("방")}: ${t("돼지가 모두 나갔나요? 이 방의 백신 표시를 비웁니다.")}`)) return;
     penEmpty(v);
     save();
+    closeSheet();
     keepScroll(render);
   },
   pvSave: () => {
@@ -167,7 +170,9 @@ Object.assign(A, {
     // 할 일의 돈군에서 들어왔으면: 돈군을 모르던 방 = 이 돈군
     if (W.batch)
       pens.forEach(id => {
-        if (!penLive(W.b, id)) (state.penOf = state.penOf || {})[W.b + "|" + id] = W.batch;
+        if (penLive(W.b, id)) return;
+        (state.penOf = state.penOf || {})[W.b + "|" + id] = W.batch;
+        if (state.penAge) delete state.penAge[W.b + "|" + id];
       });
     const G = {};
     pens.forEach(id => {
@@ -179,7 +184,7 @@ Object.assign(A, {
       const p = state.cfg.prog.find(x => x.name === name);
       Object.keys(G).forEach(k => {
         const x = k && liveBatches().find(y => y.k === k),
-          d = { barn: W.b, pens: G[k], vax: name, prod: p.prod };
+          d = { batch: "", barn: W.b, pens: G[k], vax: name, prod: p.prod };
         if (x)
           Object.assign(d, {
             batch: k,

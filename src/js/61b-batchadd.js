@@ -78,6 +78,7 @@ function baCommit() {
   state.penN = state.penN || {};
   state.penOf[pk] = k;
   state.penN[pk] = n;
+  if (state.penAge) delete state.penAge[pk];
   const fix = kk => {
     const tot = baPenSum(kk),
       m = (state.mbatches || []).find(x => x.k === kk);

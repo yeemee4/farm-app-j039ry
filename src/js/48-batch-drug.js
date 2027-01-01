@@ -1,4 +1,17 @@
 /* ================= v0.2 · 돈군 탭 ================= */
+// 이 돈군이 든 방: ‘자돈사 3·4방’
+function batchPens(k) {
+  const G = {};
+  Object.keys(state.penOf || {})
+    .filter(pk => state.penOf[pk] === k)
+    .forEach(pk => {
+      const [b, id] = pk.split("|");
+      (G[b] = G[b] || []).push(id);
+    });
+  return Object.keys(G)
+    .map(b => `${esc(t(b))} ${G[b].sort((a, z) => a - z).join("·")}${t("방")}`)
+    .join(", ");
+}
 function vBatch() {
   if (ui.ba) return vBatchAdd(); // + 돈군 추가 진행 중(61b)
   const L = liveBatches();
@@ -10,6 +23,7 @@ function vBatch() {
       return `<div class="sbox"><small>${t(n)}</small><b>${inS.length}${t("군")}</b><small>${inS.reduce((s, b) => s + bHeads(b, bAge(b)), 0).toLocaleString()}${t("두")}</small></div>`;
     })
     .join("")}</div>`;
+  h += `<button class="act pri" type="button" data-a="penGo" style="width:100%;padding:14px;margin:10px 0">🏠 ${t("돈방별 주령 보기")}</button>`;
   if (!L.length) return h + `<div class="empty">${t("사육 중인 돈군이 없습니다.")}</div>`;
   h +=
     `<div class="sowgrid">` +
@@ -21,6 +35,7 @@ function vBatch() {
         bad = vs.some(v => v.st === "late" || v.st === "part");
       return `<div class="batch ${bad ? "bad" : ""}"><div class="bt"><b>${bName(b.k)} <small class="ago">· ${bAgo(b.k)}</small></b><span class="stage ${age < state.cfg.stage[0][1] ? "c-lac" : "c-preg"}">${t(stagePlan(age))}</span></div>
       <div class="sow-meta">${kDate(b.k)} ${t("주 분만")} · ${b.manual ? `${t("초기 등록")} ${b.litters || "-"}${t("복")}` : `${b.f.length}${t("복")}`} · ${age}${t("주령")} · ${t("약")} ${bHeads(b, age).toLocaleString()}${t("두")}</div>
+      <div class="sow-meta">${t("돈방")}: <b>${batchPens(b.k) || t("방 번호 없음")}</b></div>
       <div class="vsteps">${vs.map(v => `<span class="sd ${VST[v.st][0]}" title="${v.p.name} ${v.done}/${v.need}두">${v.p.name}${v.st === "partnow" || v.st === "part" ? ` ${Math.round((v.done / v.need) * 100)}%` : v.st === "late" ? " !" : ""}</span>`).join("")}</div>
       <div class="sow-meta">${t("마지막 완료")}: <b>${lastDone ? lastDone.p.name : t("없음")}</b> · ${t("다음")}: <b>${next ? `${next.p.name} (${kDate(next.due)} ${t("주")})` : t("모두 완료")}</b></div>
       ${next ? `<div class="acts"><button class="act ${["due", "partnow", "late", "part"].includes(next.st) ? "pri" : ""}" type="button" data-a="input" data-v="돈군백신" data-batch="${b.k}" data-vax="${next.p.name}">${next.p.name} ${t("기록")}</button></div>` : ""}</div>`;
