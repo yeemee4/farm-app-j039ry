@@ -125,7 +125,7 @@ Object.assign(A, {
     ui.myPin = false;
     save();
     render();
-    toast(t("저장"));
+    toast(t("저장했습니다"));
   },
   setPage: v => {
     ui.setPage = v || "main";

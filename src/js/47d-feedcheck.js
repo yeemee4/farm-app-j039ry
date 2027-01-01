@@ -63,7 +63,7 @@ function vFeedCheck() {
         const r = T.find(q => q.f === x.k) || {},
           d = fcToday(x.k),
           n = ui.bags[x.k] ?? (r.kg != null ? Math.floor(r.kg / x.bag.kg) : 0);
-        return `<div class="setrow"><span><b>${esc(x.k)}</b> <small class="sow-meta">${x.bag.kg}kg · ${r.use > 0 ? `${t("하루")} ${Math.round(r.use)}kg · ${t("약")} ${Math.floor((n * x.bag.kg) / r.use)}${t("일분")}` : t("지금 안 씀")}${d ? ` · <span style="color:var(--good)">✓ ${t("오늘 기록")}</span>` : ""}</small></span><div class="stepper"><button type="button" data-a="fcBag" data-v="${esc(x.k)}" data-k="-1" aria-label="−">−</button><input type="number" value="${n}" readonly aria-label="${esc(x.k)}"><button type="button" data-a="fcBag" data-v="${esc(x.k)}" data-k="1" aria-label="+">+</button></div></div>`;
+        return `<div class="setrow"><span><b>${esc(x.k)}</b> <small class="sow-meta">${x.bag.kg}kg · ${r.use > 0 ? `${t("하루")} ${Math.round(r.use)}kg · ${t("약")} ${Math.floor((n * x.bag.kg) / r.use)}${t("일분")}` : t("지금 안 씀")}${d ? ` · <span style="color:var(--good)">✓ ${t("오늘 기록")}</span>` : ""}</small></span>${fcPhotoBtn(x.k)}<div class="stepper"><button type="button" data-a="fcBag" data-v="${esc(x.k)}" data-k="-1" aria-label="−">−</button><input type="number" value="${n}" readonly aria-label="${esc(x.k)}"><button type="button" data-a="fcBag" data-v="${esc(x.k)}" data-k="1" aria-label="+">+</button></div></div>`;
       })
       .join(
         ""
@@ -99,7 +99,8 @@ Object.assign(A, {
       .forEach(x => {
         const r = T.find(q => q.f === x.k) || {},
           n = ui.bags[x.k] ?? (r.kg != null ? Math.floor(r.kg / x.bag.kg) : null);
-        if (n != null) addRecord("사료", TODAY, { kind: x.k, mode: "빈 잔량", kg: n * x.bag.kg, bags: n });
+        if (n != null)
+          addRecord("사료", TODAY, { kind: x.k, mode: "빈 잔량", kg: n * x.bag.kg, bags: n, ...fcPhotoTake(x.k) });
       });
     ui.bags = {};
     render();

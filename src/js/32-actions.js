@@ -133,6 +133,7 @@ const A = {
           : I.fv.kg;
       if (I.fv.mode === "입고" && b) I.fv.mode = "빈 잔량";
     }
+    if (I.type === "급여" && k === "barn") I.fv.stall = "모든 칸"; // 돈사마다 칸 번호가 다름
     if (I.type === "폐사" && k === "barn") I.fv.stage = FARM.stageOf[v] || "모돈"; // 돈사 → 단계 자동 (바꿀 수 있음)
     if (I.type === "약품" && k === "kind") I.fv.name = itemNames(v)[0] || "";
     if (I.type === "약품" && (k === "kind" || k === "name")) {
@@ -140,6 +141,12 @@ const A = {
       I.fv.withdraw = it && it.withdraw ? addDays(I.date, it.withdraw) : "";
     }
     if (I.type === "돈군백신" && (k === "batch" || k === "vax")) bvDefault();
+    render();
+  },
+  fvPic: (v, el) => {
+    const I = ui.in,
+      k = el.dataset.k;
+    I.fv[k] = I.fv[k] === v ? "" : v; // 다시 누르면 빼기
     render();
   },
   step: (v, el) => {

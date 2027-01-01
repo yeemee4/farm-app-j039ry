@@ -2,17 +2,45 @@
 // 14. 사진: 휴대폰 카메라로 찍어 640px JPEG로 줄여 기록에 붙임 (기기 저장 공간 아끼기)
 function photoField(f, d) {
   const v = d[f.k];
-  return `<div class="f"><span class="lb">${esc(t(f.l))}</span><div class="photo-f">${v ? `<img src="${v}" alt=""><button type="button" class="act" data-a="photoDel" data-v="${f.k}">${t("사진 빼기")}</button>` : `<label class="act photo-btn">📷 ${t("사진 찍기·고르기")}<input type="file" accept="image/*" capture="environment" data-photo="${f.k}" hidden></label>`}</div></div>`;
+  return `<div class="f"><span class="lb">${esc(t(f.l))}</span><div class="photo-f">${v ? `<img src="${v}" alt=""><button type="button" class="act" data-a="photoDel" data-v="${f.k}">${t("사진 빼기")}</button>` : `<label class="act photo-btn">📷 ${t("사진 찍기·고르기")}<input type="file" accept="image/*" capture="environment" data-photo="${f.k}" data-px="${f.px || 640}" hidden></label>`}</div></div>`;
 }
 document.addEventListener("change", e => {
   const k = e.target.dataset && e.target.dataset.photo,
     fl = e.target.files && e.target.files[0];
   if (!k || !fl) return;
-  shrinkPhoto(fl, 640, u => {
+  shrinkPhoto(fl, +e.target.dataset.px, u => {
     ui.in.fv[k] = u;
     render();
   });
 });
+// 사료 점검 사진(대표 2027-01-01 · 선택): 빈·포대마다 한 장, 저장할 때 그 잔량 기록에 붙음. 날마다 쌓이니 작게(420px)
+const fcPhotos = () => (ui.fcPh = ui.fcPh || {});
+function fcPhotoBtn(k) {
+  const v = fcPhotos()[k];
+  return v
+    ? `<button type="button" class="fc-ph" data-a="fcPhDel" data-v="${esc(k)}" aria-label="${t("사진 빼기")}"><img src="${v}" alt=""><i>✕</i></button>`
+    : `<label class="fc-ph" aria-label="${t("사진 (선택)")}">📷<input type="file" accept="image/*" capture="environment" data-fcph="${esc(k)}" hidden></label>`;
+}
+function fcPhotoDraw() {
+  const el = $("#bvPh");
+  if (el) el.innerHTML = fcPhotoBtn(el.dataset.k);
+  else render();
+}
+document.addEventListener("change", e => {
+  const k = e.target.dataset && e.target.dataset.fcph,
+    fl = e.target.files && e.target.files[0];
+  if (!k || !fl) return;
+  shrinkPhoto(fl, 420, u => {
+    fcPhotos()[k] = u;
+    fcPhotoDraw();
+  });
+});
+// 저장할 때 꺼내 씀(한 번 쓰면 비움)
+function fcPhotoTake(k) {
+  const v = fcPhotos()[k];
+  delete fcPhotos()[k];
+  return v ? { photo: v } : {};
+}
 function shrinkPhoto(fl, M, done) {
   const img = new Image(),
     url = URL.createObjectURL(fl);
@@ -38,6 +66,10 @@ function micBtn(id) {
 }
 let recog = null;
 Object.assign(A, {
+  fcPhDel: v => {
+    delete fcPhotos()[v];
+    fcPhotoDraw();
+  },
   photoDel: v => {
     delete ui.in.fv[v];
     render();

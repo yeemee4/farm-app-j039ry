@@ -20,6 +20,21 @@ const feedNames = () =>
         .map(r => r.data.kind)
     )
   ].sort();
+// 특이사항 그림 [이름, 그림]
+const NOTE_KINDS = [
+  ["기침", "🤧"],
+  ["설사", "💩"],
+  ["안 먹음", "🍽️"],
+  ["다리 아픔", "🦵"],
+  ["물 안 나옴", "🚱"],
+  ["기계 고장", "🔧"],
+  ["기타", "❓"]
+];
+// 급여 기록의 칸: 모돈 돈사 = 배치도 칸 번호, 돈군 돈사 = 방 번호
+const feedStalls = b => [
+  "모든 칸",
+  ...(FARM.pens[b] ? pensOf(b) : stallsOf(b)).map(s => s.id).sort((x, y) => parseInt(x) - parseInt(y))
+];
 const FORMS = {
   폐사: {
     f: [
@@ -337,10 +352,23 @@ const FORMS = {
       { k: "memo", l: "메모 (선택)", t: "text", opt: true }
     ]
   },
-  특이사항: {
+  // 급여 기록(대표 2027-01-01): 누가 어느 돈사·칸에 몇 포 줬는지 · 사료 재고에서는 빼지 않음(재고는 매일 사료 점검으로 잼)
+  급여: {
     f: [
       { k: "barn", l: "돈사", t: "chips", o: BARNS, def: "분만사" },
-      { k: "text", l: "내용", t: "textarea", ph: "예: 2번 환풍기 소음, 급수기 누수" },
+      { k: "stall", l: "몇 번 칸인가요?", t: "chips", o: () => feedStalls(ui.in && ui.in.fv.barn), def: "모든 칸" },
+      { k: "bags", l: "몇 포 줬나요?", t: "step", def: 1, min: 1 },
+      { k: "photo", l: "사진 (선택)", t: "photo", opt: true, px: 420 }
+    ],
+    err: d => (d.bags > 0 ? null : t("몇 포 줬는지 넣어 주세요"))
+  },
+  // 그림(kind)만 골라도 저장 · 글만 써도 저장(대표 2027-01-01: 글을 못 쓰는 직원용)
+  특이사항: {
+    need: d => (d.kind || String(d.text || "").trim() || d.photo ? null : t("그림을 고르거나 내용을 써 주세요")),
+    f: [
+      { k: "barn", l: "돈사", t: "chips", o: BARNS, def: "분만사" },
+      { k: "kind", l: "무슨 일인가요?", t: "pics", o: NOTE_KINDS, opt: true },
+      { k: "text", l: "내용 (선택)", t: "textarea", opt: true, ph: "예: 2번 환풍기 소음, 급수기 누수" },
       { k: "photo", l: "사진 (선택)", t: "photo", opt: true }
     ]
   },

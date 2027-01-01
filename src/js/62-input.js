@@ -6,6 +6,8 @@ function fieldHtml(f, d, sowForCalc) {
     const opts = (typeof f.o === "function" ? f.o() : f.o).map(o => (Array.isArray(o) ? o : [o, o]));
     return `<div class="f"><span class="lb">${lb}</span>${opts.length ? `<div class="chipwrap">${opts.map(([v, l]) => `<button type="button" class="chip wrap ${d[f.k] === v ? "on" : ""}" data-a="fv" data-k="${f.k}" data-v="${esc(v)}">${esc(t(l))}</button>`).join("")}</div>` : `<div class="empty">-</div>`}</div>`;
   }
+  if (f.t === "pics")
+    return `<div class="f"><span class="lb">${lb}</span><div class="picgrid">${f.o.map(([v, p]) => `<button type="button" class="picbtn ${d[f.k] === v ? "on" : ""}" aria-pressed="${d[f.k] === v}" data-a="fvPic" data-k="${f.k}" data-v="${esc(v)}"><span aria-hidden="true">${p}</span><b>${esc(t(v))}</b></button>`).join("")}</div></div>`;
   if (f.t === "step")
     return `<div class="f"><label for="f-${f.k}">${lb}</label><div class="stepper"><button type="button" data-a="step" data-k="${f.k}" data-v="-1" aria-label="-">−</button><input type="number" inputmode="numeric" id="f-${f.k}" data-num="${f.k}" value="${d[f.k] ?? ""}"><button type="button" data-a="step" data-k="${f.k}" data-v="1" aria-label="+">+</button></div></div>`;
   if (f.t === "calc")
@@ -13,7 +15,7 @@ function fieldHtml(f, d, sowForCalc) {
   if (f.t === "text")
     return `<div class="f"><label for="f-${f.k}">${lb}${micBtn("f-" + f.k)}</label><input type="text" id="f-${f.k}" data-txt="${f.k}" value="${esc(d[f.k] || "")}" placeholder="${esc(f.ph || "")}" ${f.list ? `list="${f.list}" autocomplete="off"` : ""}>${f.list ? `<datalist id="${f.list}"></datalist>` : ""}</div>`;
   if (f.t === "textarea")
-    return `<div class="f"><label for="f-${f.k}">${lb}${micBtn("f-" + f.k)}</label><textarea id="f-${f.k}" data-txt="${f.k}" placeholder="${esc(f.ph || "")}">${esc(d[f.k] || "")}</textarea></div>`;
+    return `<div class="f"><label for="f-${f.k}">${lb}${micBtn("f-" + f.k)}</label><textarea id="f-${f.k}" data-txt="${f.k}" placeholder="${esc(t(f.ph || ""))}">${esc(d[f.k] || "")}</textarea></div>`;
   if (f.t === "photo") return photoField(f, d);
   if (f.t === "date")
     return `<div class="f"><label for="f-${f.k}">${lb}</label><input type="date" id="f-${f.k}" data-txt="${f.k}" value="${d[f.k] || ""}"></div>`;
@@ -27,7 +29,7 @@ function needMsg() {
   if (mc) return `${t("항목을 선택하세요")}: ${t(mc.l)}`;
   const miss = F.f.find(f => (f.t === "text" || f.t === "textarea") && !f.opt && !String(I.fv[f.k] || "").trim());
   if (miss) return `${t("내용을 입력하세요")}: ${t(miss.l)}`;
-  return null;
+  return F.need ? F.need(I.fv) : null;
 }
 function saveLabel() {
   const I = ui.in,

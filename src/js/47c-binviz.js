@@ -272,6 +272,7 @@ function openBin(i) {
         ? `${t("비중")} ${e.d.toFixed(2)} (${t("입고")} ${e.n}${t("회로 보정")})`
         : `${t("비중")} ${(FARM.feed.dens || 0.55).toFixed(2)} (${t("기본값")})`;
   })()}</div>
+  <div class="bv-ph"><span>${t("사진 (선택)")}</span><span id="bvPh" data-k="${esc(b.feed)}">${fcPhotoBtn(b.feed)}</span></div>
   <button class="save" type="button" data-a="binSave">${t("잔량 저장")}</button></div></div></div>`;
   binDraw();
   const svg = $("#bvSvg");
@@ -389,14 +390,15 @@ Object.assign(A, {
       vol: +B0.vol.toFixed(3),
       lL: +B0.lL.toFixed(3),
       lR: +B0.lR.toFixed(3),
-      gauge: ui.binMode || "잔량"
+      gauge: ui.binMode || "잔량",
+      ...fcPhotoTake(b.feed)
     });
     const m = ui.binMode;
     ui.binMode = null;
     closeSheet();
     render();
     if (tab === "feedchk" && !fcLeft().length) window.scrollTo(0, 0);
-    toast(`${b.name} ${B0.kg.toLocaleString()}kg ${t("저장")}`);
+    toast(`${b.name} ${B0.kg.toLocaleString()}kg ${t("저장했습니다")}`);
     if (m === "입고 전")
       setTimeout(() => {
         openInput("사료", { fv: { kind: b.feed, mode: "입고" } });

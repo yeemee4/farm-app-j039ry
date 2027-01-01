@@ -642,7 +642,7 @@ Object.assign(A, {
     addRecord("BCS", TODAY, { sow: o.s.id, score: sc, when: bcsWhen(o.s) });
     closeSheet();
     render();
-    toast(`${o.s.id} BCS ${sc} ${t("저장")}`);
+    toast(`${o.s.id} BCS ${sc} ${t("저장했습니다")}`);
   },
   bcsList: () => {
     openInput("BCS");

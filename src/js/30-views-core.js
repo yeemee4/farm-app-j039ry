@@ -433,7 +433,7 @@ function vTimeline() {
       last = day;
     }
     const late = r.workDate < day;
-    h += `<div class="ev">${icon(r.type)}<div style="min-width:0"><div class="meta"><span>${esc(r.user)} · ${kTime(r.createdAt)}</span>${late ? `<span class="tag late">지연 입력 · 작업일 ${kDate(r.workDate)}</span>` : ""}${r.edited ? `<span class="tag zero">수정됨</span>` : ""}${r.data && r.data.sow ? `<button type="button" class="mini-link" data-a="sowd" data-v="${r.data.sow}">${r.data.sow}번 보기</button>` : ""}</div><div class="txt">${esc(summary(r))}</div></div>
+    h += `<div class="ev">${icon(r.type)}<div style="min-width:0"><div class="meta"><span>${esc(r.user)} · ${kTime(r.createdAt)}</span>${late ? `<span class="tag late">지연 입력 · 작업일 ${kDate(r.workDate)}</span>` : ""}${r.edited ? `<span class="tag zero">수정됨</span>` : ""}${r.data && r.data.sow ? `<button type="button" class="mini-link" data-a="sowd" data-v="${r.data.sow}">${r.data.sow}번 보기</button>` : ""}</div><div class="txt">${esc(summary(r))}${r.data && r.data.photo ? `<button type="button" class="pthumb" data-a="photoView" data-v="${r.id}" aria-label="${t("사진")}"><img src="${r.data.photo}" alt=""></button>` : ""}</div></div>
       <div class="del">${ui.delId === r.id ? `<button class="act bad" type="button" data-a="delOk" data-v="${r.id}">삭제 확정</button><button class="act" type="button" data-a="delNo">취소</button>` : can("delete") ? `<button class="act" type="button" data-a="del" data-v="${r.id}" style="font-size:12px;padding:4px 10px">삭제</button>` : ""}</div></div>`;
   });
   if (!list.length) h += `<div class="empty">기록이 없습니다.</div>`;

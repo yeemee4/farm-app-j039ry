@@ -65,7 +65,8 @@ const TYPES = {
   실사: { c: "var(--muted)", s: "실" },
   출입: { c: "var(--muted)", s: "입" },
   소독: { c: "var(--blue)", s: "소" },
-  분뇨: { c: "var(--amber)", s: "뇨" }
+  분뇨: { c: "var(--amber)", s: "뇨" },
+  급여: { c: "var(--accent)", s: "급" }
 };
 const LABEL = {
   임신확인: "임신 확인",
@@ -76,7 +77,8 @@ const LABEL = {
   재고: "재고 입출고",
   출입: "출입 기록",
   소독: "소독 실시",
-  분뇨: "분뇨 처리"
+  분뇨: "분뇨 처리",
+  급여: "급여 기록"
 };
 const L = x => (state && state.labels && state.labels.quick && state.labels.quick[x]) || t(LABEL[x] || x);
 const QUICK = [
@@ -89,6 +91,7 @@ const QUICK = [
   "돈군백신",
   "이동",
   "출하",
+  "급여",
   "사료",
   "약품",
   "재고",

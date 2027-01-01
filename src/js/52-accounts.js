@@ -170,7 +170,9 @@ function summary(r) {
     case "약품":
       return `${t(d.kind)} · ${t(d.barn)} · ${d.name}${d.qty ? ` ${d.qty}${(state.items.find(i => i.name === d.name) || {}).unit || ""}` : ""}${d.withdraw ? ` · ~${kDate(d.withdraw)}` : ""}`;
     case "특이사항":
-      return `${t(d.barn)} · ${d.text}`;
+      return [t(d.barn), d.kind && t(d.kind), d.text].filter(Boolean).join(" · ");
+    case "급여":
+      return `${t(d.barn)} · ${d.stall === "모든 칸" ? t(d.stall) : t("칸 번호") + " " + d.stall} · ${d.bags}${t("포")} ${t("급여")}`;
     case "출입":
       return `${t("출입")} · ${t(d.who)}${d.car ? ` · ${d.car}` : ""} · ${t(d.dis)}${d.memo ? ` · ${d.memo}` : ""}`;
     case "소독":

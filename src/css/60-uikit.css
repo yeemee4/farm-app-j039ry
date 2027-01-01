@@ -358,3 +358,12 @@ body.sa-padon{padding-bottom:250px}
 .wk-day.on{outline:2px solid var(--accent)}.wk-day>div{margin-top:4px;word-break:keep-all}
 .wk-t small{display:block}.wk-t small.wk-who{color:var(--ink);font-size:14px;font-weight:700}
 .wk-off{margin-top:6px;font-size:14px;font-weight:700;color:var(--muted)}
+
+/* 특이사항 그림 고르기 · 사료 점검 사진 (2027-01-01) */
+.picgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.picbtn{display:flex;flex-direction:column;align-items:center;gap:4px;min-height:84px;padding:10px 4px;border:2px solid var(--line);border-radius:14px;background:none;color:inherit;font:inherit}
+.picbtn span{font-size:34px;line-height:1.1}.picbtn b{font-size:14px;text-align:center}
+.picbtn.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.fc-ph{position:relative;display:inline-flex;align-items:center;justify-content:center;flex:none;width:44px;height:44px;padding:0;border:1px solid var(--line);border-radius:10px;background:none;font-size:20px;cursor:pointer}
+.fc-ph img{width:100%;height:100%;object-fit:cover;border-radius:9px}.fc-ph i{position:absolute;right:-6px;top:-6px;width:18px;height:18px;border-radius:50%;background:var(--ink);color:var(--bg);font:700 11px/18px sans-serif}
+.bv-ph{display:flex;align-items:center;justify-content:space-between;margin:10px 0}
