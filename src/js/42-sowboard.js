@@ -30,6 +30,20 @@ function sowCycles(id) {
 }
 const EDITABLE = t => FORMS[t] && t !== "이동";
 // 모돈 상세 · 앱 보기 (현장 카드와 바꿔 보기는 81 vSow)
+// 지금 단계에 맞는 입력 버튼 (모돈 상세 · 배치도 칸 42b 함께 씀)
+function sowActs(id, i) {
+  let acts = "";
+  if (["후보", "발정대기", "재발공태"].includes(i.key))
+    acts += `<button class="act pri" type="button" data-a="input" data-v="교배" data-sow="${id}">${t("교배 입력")}</button>`;
+  if (i.stage === "교배")
+    acts += `<button class="act pri" type="button" data-a="chk" data-v="임신" data-sow="${id}">${t("임신")}</button><button class="act warn" type="button" data-a="chk" data-v="재발" data-sow="${id}">${t("재발")}</button><button class="act bad" type="button" data-a="chk" data-v="공태" data-sow="${id}">${t("공태")}</button>`;
+  if (i.stage === "임신")
+    acts += `<button class="act pri" type="button" data-a="input" data-v="분만" data-sow="${id}">${t("분만 입력")}</button>`;
+  if (i.stage === "포유")
+    acts += `<button class="act pri" type="button" data-a="input" data-v="이유" data-sow="${id}">${t("이유 입력")}</button>`;
+  acts += `<button class="act" type="button" data-a="input" data-v="백신" data-sow="${id}">${t("백신·투약")}</button><button class="act" type="button" data-a="input" data-v="BCS" data-sow="${id}">BCS</button>`;
+  return acts;
+}
 function vSowApp() {
   const id = ui.sowId,
     s = state.sows.find(x => x.id === id);
@@ -55,18 +69,7 @@ function vSowApp() {
     if (i.stage === "이유") sch.push(["교배 마감", addDays(i.since, CFG.weanMateLimit)]);
     if (i.stage === "재교배") sch.push(["다음 발정 예상", addDays(i.since, 21)]);
   }
-  let acts = "";
-  if (!culled) {
-    if (["후보", "발정대기", "재발공태"].includes(i.key))
-      acts += `<button class="act pri" type="button" data-a="input" data-v="교배" data-sow="${id}">${t("교배 입력")}</button>`;
-    if (i.stage === "교배")
-      acts += `<button class="act pri" type="button" data-a="chk" data-v="임신" data-sow="${id}">${t("임신")}</button><button class="act warn" type="button" data-a="chk" data-v="재발" data-sow="${id}">${t("재발")}</button><button class="act bad" type="button" data-a="chk" data-v="공태" data-sow="${id}">${t("공태")}</button>`;
-    if (i.stage === "임신")
-      acts += `<button class="act pri" type="button" data-a="input" data-v="분만" data-sow="${id}">${t("분만 입력")}</button>`;
-    if (i.stage === "포유")
-      acts += `<button class="act pri" type="button" data-a="input" data-v="이유" data-sow="${id}">${t("이유 입력")}</button>`;
-    acts += `<button class="act" type="button" data-a="input" data-v="백신" data-sow="${id}">${t("백신·투약")}</button><button class="act" type="button" data-a="input" data-v="BCS" data-sow="${id}">BCS</button>`;
-  }
+  const acts = culled ? "" : sowActs(id, i);
   // 왼쪽
   let L = `<div class="panel">
     <div class="sow-top"><span class="sow-meta">${i.gilt ? t("후보돈 · 임신 확인 시 모돈 편입") : i.parity + t("산")} · ${esc(s.breed || t("품종 미입력"))}</span><span class="tags">${i.heat ? `<span class="heat">${t("발정 관찰")}</span>` : ""}${s.cullPlan && !culled ? `<span class="ptag">${t("도태 예정")}</span>` : ""}<span class="stage ${i.cls}">${i.label}</span></span></div>

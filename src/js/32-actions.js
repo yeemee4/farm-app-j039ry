@@ -6,7 +6,20 @@ const A = {
     render();
     window.scrollTo(0, 0);
   },
+  soView: v => {
+    Object.assign(ui, { soView: v, sowQ: "", sf: "전체", sowLoc: "전체" });
+    render();
+  },
+  soBarn: v => {
+    if (BM_BARNS().includes(v)) {
+      ui.bm = v;
+      return go("barnmap");
+    }
+    Object.assign(ui, { soView: "list", sowLoc: v });
+    render();
+  },
   sowFilter: v => {
+    ui.soView = "list";
     ui.sf = v;
     go("sows");
   },
@@ -50,6 +63,7 @@ const A = {
     });
   },
   sf: v => {
+    ui.soView = "list";
     ui.sf = v;
     render();
   },

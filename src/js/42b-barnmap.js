@@ -238,8 +238,9 @@ function nextIn(b, k = 3) {
   const { occ } = barnOcc(b),
     O = clockOrder(b);
   if (!O.length) return [];
-  const li = lastIn(b, occ),
-    st = li ? O.indexOf(li) + 1 : 0,
+  const li = lastIn(b, occ);
+  if (!li) return []; // 마지막에 넣은 칸을 모르면 짐작해서 표시하지 않음(대표 2027-01-01)
+  const st = O.indexOf(li) + 1,
     out = [];
   for (let i = 0; i < O.length && out.length < k; i++) {
     const id = O[(st + i) % O.length];
@@ -390,7 +391,7 @@ function vBarnList(b, mode) {
     NX = mode === "bcs" || mode === "init" ? [] : nextIn(b),
     DE = doorEnds(b),
     due = mode === "bcs" && typeof bcsDue === "function" ? new Set(bcsDue().map(x => x.s.id)) : new Set();
-  const mini = `<div class="bl-mini">${vBarnSvg(b, 9, 1)}<div><b>${t("입구")} ${doorsOf(b).length}${t("곳")}</b><span>${DE.top ? `▲ ${t("목록 위쪽 끝")}` : ""}${DE.top && DE.bot ? " · " : ""}${DE.bot ? `▼ ${t("목록 아래쪽 끝")}` : ""}</span>${mode ? "" : NX.length ? `<span class="bl-nxt">${t("다음 입식")}: ${NX.map((x, i) => "①②③"[i] + " " + x).join(" · ")}</span>` : `<span>${t("빈 칸 없음")}</span>`}<small>${mode ? "" : t("시계 방향 순서 · 입구에서 시작")}</small></div></div>`;
+  const mini = `<div class="bl-mini">${vBarnSvg(b, 9, 1)}<div><b>${t("입구")} ${doorsOf(b).length}${t("곳")}</b><span>${DE.top ? `▲ ${t("목록 위쪽 끝")}` : ""}${DE.top && DE.bot ? " · " : ""}${DE.bot ? `▼ ${t("목록 아래쪽 끝")}` : ""}</span>${mode ? "" : NX.length ? `<span class="bl-nxt">${t("다음 입식")}: ${NX.map((x, i) => "①②③"[i] + " " + x).join(" · ")}</span>` : `<span>${Object.keys(occ).length < barnOcc(b).S.length ? t("빈 칸을 누르면 모돈을 입력합니다") : t("빈 칸 없음")}</span>`}<small>${mode ? "" : t("시계 방향 순서 · 입구에서 시작")}</small></div></div>`;
   let h =
     mode === "pick" || mode === "init" // init = 설정 › 초기 입력 › 모돈: 아무 칸이나 눌러 고름(65)
       ? ""
@@ -429,7 +430,7 @@ function vBarnList(b, mode) {
             const ni = NX.indexOf(x.id),
               bc = mode === "bcs" && o ? bcsInfo(o.s, due) : null,
               pk = mode === "pick" && o ? pickInfo(o.s) : null;
-            return `<button type="button" class="bl-st ${lk ? "c-" + lk.c : "empty"} ${o && o.auto ? "auto" : ""} ${sel ? "sel" : ""} ${ni >= 0 ? "next" : ""} ${bc ? bc.cls : ""} ${pk ? pk.cls : ""}" data-a="${mode === "init" ? "iniStall" : mode === "bcs" ? (o ? "bcsTap" : "") : mode === "pick" ? (o ? "pick" : "") : "stall"}" data-v="${mode === "pick" && o ? o.s.id : esc(b) + "|" + x.id}"><i class="bl-id">${x.id.slice(c.r.id.length)}</i>${o ? `<b>${esc(o.s.id)}${lk.cull ? ' <small class="bl-cull">⚠</small>' : ""}</b><span>${esc(lk.ph)}</span><em>${bc ? bc.txt : pk ? pk.txt : esc(stallVal(lk))}</em>${!mode && lk.iss && lk.iss.length ? `<u class="bl-iss">${lk.iss.map(x => `<i title="${esc(t(x[1]))}">${x[0]}</i>`).join("")}</u>` : ""}` : `<span class="bl-em">${ni >= 0 ? `${"①②③"[ni]} ${t("다음 입식")}` : t("빈 칸")}</span>`}</button>`;
+            return `<button type="button" class="bl-st ${lk ? "c-" + lk.c : "empty"} ${o && o.auto ? "auto" : ""} ${sel ? "sel" : ""} ${ni >= 0 ? "next" : ""} ${bc ? bc.cls : ""} ${pk ? pk.cls : ""}" data-a="${mode === "init" ? "iniStall" : mode === "bcs" ? (o ? "bcsTap" : "") : mode === "pick" ? (o ? "pick" : "") : "stall"}" data-v="${mode === "pick" && o ? o.s.id : esc(b) + "|" + x.id}"><i class="bl-id">${x.id}</i>${o ? `<b>${esc(o.s.id)}${lk.cull ? ' <small class="bl-cull">⚠</small>' : ""}</b><span>${esc(lk.ph)}</span><em>${bc ? bc.txt : pk ? pk.txt : esc(stallVal(lk))}</em>${!mode && lk.iss && lk.iss.length ? `<u class="bl-iss">${lk.iss.map(x => `<i title="${esc(t(x[1]))}">${x[0]}</i>`).join("")}</u>` : ""}` : `<span class="bl-em">${ni >= 0 ? `${"①②③"[ni]} ${t("다음 입식")}` : t("빈 칸")}</span>`}</button>`;
           }
         ).join("")}</div>`
     ).join("") +
@@ -596,7 +597,7 @@ function openStall(b, sid) {
       .sort((x, y) => (x.loc === b ? 0 : 1) - (y.loc === b ? 0 : 1) || x.id.localeCompare(y.id));
     ui.stallQ = ui.stallQ || "";
     $("#sheetRoot").innerHTML =
-      `<div class="scrim" data-a="scrim"><div class="sheet" role="dialog" aria-modal="true"><div class="sh-hd"><h2>${esc(t(b))} ${sid} · ${t("빈 칸")}</h2><button class="x" type="button" data-a="closeSheet">${t("닫기")}</button></div><div class="sh-bd"><div class="note">${t("이 칸에 넣을 모돈을 고르세요. 다른 돈사 모돈이면 위치 이동도 기록됩니다.")}</div><div class="chipwrap">${cand
+      `<div class="scrim" data-a="scrim"><div class="sheet" role="dialog" aria-modal="true"><div class="sh-hd"><h2>${esc(t(b))} ${sid} · ${t("빈 칸")}</h2><button class="x" type="button" data-a="closeSheet">${t("닫기")}</button></div><div class="sh-bd"><button class="act pri" type="button" data-a="stallNew" data-v="${esc(b)}|${sid}" style="width:100%;padding:16px;font-size:17px">＋ ${t("이 칸 모돈 입력")}</button><div class="sec-t">${t("앱에 있는 모돈이면")}</div><div class="note">${t("이 칸에 넣을 모돈을 고르세요. 다른 돈사 모돈이면 위치 이동도 기록됩니다.")}</div><div class="chipwrap">${cand
         .slice(0, 60)
         .map(
           s =>
@@ -618,7 +619,7 @@ function openStall(b, sid) {
       <div class="chipwrap">${["식욕 부진", "마름", "살찜", "기타"].map(r => `<button type="button" class="chip ${(state.gfOv || {})[s.id] && state.gfOv[s.id].why === r ? "on" : ""}" data-a="gfWhy" data-v="${s.id}|${r}">${t(r)}</button>`).join("")}${g.ov ? `<button type="button" class="chip" data-a="gfOvClr" data-v="${s.id}">${t("기준으로")}</button>` : ""}</div>${gfUnit(s.loc, g.kg) ? `<div class="sow-meta">${gfUnit(s.loc, g.kg)}</div>` : ""}</div>`
         : ""
     }
-    <div class="acts"><button class="act" type="button" data-a="sowd" data-v="${s.id}">${t("모돈 상세")} ›</button><button class="act pri" type="button" data-a="bmMove" data-v="${s.id}">${t("옮기기")}</button></div></div></div></div>`;
+    ${ROOKIE ? "" : `<div class="acts">${sowActs(s.id, i)}</div>`}<div class="acts">${ROOKIE || sowHasRec(s.id) ? "" : `<button class="act" type="button" data-a="stallNew" data-v="${esc(b)}|${sid}|${s.id}">${t("모돈 정보 입력")}</button>`}<button class="act" type="button" data-a="sowd" data-v="${s.id}">${t("모돈 상세")} ›</button><button class="act pri" type="button" data-a="bmMove" data-v="${s.id}">${t("옮기기")}</button></div></div></div></div>`;
 }
 Object.assign(A, {
   pkBarn: v => {
@@ -683,6 +684,14 @@ Object.assign(A, {
   bmCancel: () => {
     ui.moving = null;
     render();
+  },
+  // 칸 → 모돈 추가(61a)의 번호·카드 화면으로 바로 (대표 2027-01-01 ‘칸을 누르면 돼지 정보를 입력’). 저장·뒤로 = 이 배치도로
+  stallNew: v => {
+    const [b, st, id] = v.split("|");
+    closeSheet();
+    ui.sa = { step: "no", b, st, no: id || "", map: 1 };
+    go("sows");
+    if (id) A.saNoOk();
   },
   stallPut: v => {
     const [b, sid, id] = v.split("|"),

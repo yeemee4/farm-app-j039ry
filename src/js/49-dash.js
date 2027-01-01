@@ -479,6 +479,7 @@ Object.assign(A, {
   },
   dashSow: v => {
     dashLeave();
+    ui.soView = "list";
     ui.sf = v;
     go("sows");
   },

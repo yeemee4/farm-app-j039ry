@@ -38,6 +38,12 @@ function saMD(v) {
 const saLocs = () => [...BM_BARNS(), ...SOW_LOCS.filter(l => !BM_BARNS().includes(l))];
 // 모돈 번호 = 연도 끝자리-001~999 (2026년 6-001~6-999, 2027년 7-001~7-999). 칸에는 ‘6-0’이 미리 들어 있고 지울 수 있음
 const saYr = () => TODAY.slice(3, 4);
+// 배치도 칸에서 넣을 때 = 지금 있는 모돈이라, 농장에 가장 많은 앞자리를 미리 넣음(2027년 1월에도 6-0)
+function saPre() {
+  const c = {};
+  activeSows().forEach(s => /^\d-/.test(s.id) && (c[s.id[0]] = (c[s.id[0]] || 0) + 1));
+  return (Object.entries(c).sort((a, b) => b[1] - a[1])[0] || [saYr()])[0];
+}
 function saFmt(v) {
   const d = String(v || "").replace(/\D/g, "");
   if (d.length < 2) return d;
@@ -49,6 +55,8 @@ function saNo(v) {
   const m = /^(\d)-(\d{1,3})$/.exec(saFmt(v));
   return m && +m[2] > 0 ? `${m[1]}-${m[2].padStart(3, "0")}` : "";
 }
+// 앱에서 직접 쓴 기록이 있는 모돈인가(초기 카드로 만든 기록 말고) — 있으면 카드로 다시 만들지 않고 상세에서 고침
+const sowHasRec = id => state.records.some(r => r.data && r.data.sow === id && !r.data.setup);
 // 지금 칸에 있는 모돈(초기 등록 카드 또는 앱 모돈)
 function saAt(b, st) {
   const c = Object.values(suS().cards).find(x => x.barn === b && x.stall === st);
@@ -107,8 +115,8 @@ function vSowAdd() {
   }
   if (W.step === "no")
     return (
-      hd(BM_BARNS().includes(W.b) ? "stall" : "barn", `${esc(t(W.b))}${W.st ? " " + esc(W.st) : ""}`) +
-      `<div class="su-q">${t("모돈 번호는?")}</div><div class="sa-no"><input id="saNo" type="text" inputmode="numeric" maxlength="6" value="${esc(W.no || saYr() + "-0")}" aria-label="${t("모돈 번호")}"></div><div class="note">${t("이어서 숫자만 · 예: 6-0 다음 85 → 6-085 · 6-001 ~ 6-999")}</div><button class="act pri" type="button" data-a="saNoOk" style="width:100%;padding:14px">${t("다음")} ›</button>`
+      hd(W.map ? "map" : BM_BARNS().includes(W.b) ? "stall" : "barn", `${esc(t(W.b))}${W.st ? " " + esc(W.st) : ""}`) +
+      `<div class="su-q">${t("모돈 번호는?")}</div><div class="sa-no"><input id="saNo" type="text" inputmode="numeric" maxlength="6" value="${esc(W.no || (W.map ? saPre() : saYr()) + "-0")}" aria-label="${t("모돈 번호")}"></div><div class="note">${t("이어서 숫자만 · 예: 6-0 다음 85 → 6-085 · 6-001 ~ 6-999")}</div><button class="act pri" type="button" data-a="saNoOk" style="width:100%;padding:14px">${t("다음")} ›</button>`
     );
   // 카드
   const c = W.d,
@@ -170,6 +178,12 @@ function saCommit() {
   toast(`${c.id} ${t("저장했습니다")}`);
 }
 // 나가기 전에: 저장 안 한 것이 있으면 묻기
+// 배치도 칸에서 들어왔으면(stallNew) 그 배치도로 돌아감
+function saToMap() {
+  ui.bm = ui.sa.b;
+  ui.sa = null;
+  tab = "barnmap";
+}
 function saLeave(go) {
   const W = ui.sa;
   if (W && W.dirty) {
@@ -269,7 +283,8 @@ Object.assign(A, {
   },
   saBack: v =>
     saLeave(() => {
-      if (v === "x") ui.sa = null;
+      if (v === "map") saToMap();
+      else if (v === "x") ui.sa = null;
       else ui.sa.step = v;
     }),
   saBarn: v => {
@@ -298,8 +313,19 @@ Object.assign(A, {
       id = saNo(v);
     if (!id) return toast(t("번호를 6-001 ~ 6-999 처럼 넣어 주세요"));
     const s = state.sows.find(x => x.id === id);
-    if (s && state.records.some(r => r.data && r.data.sow === id && !r.data.setup))
-      return toast(t("이미 앱에 기록이 있는 모돈입니다. 모돈 상세에서 고쳐 주세요."));
+    if (s && sowHasRec(id) && ui.sa.map && statusOf(s).key !== "도태됨" && s.stall !== ui.sa.st) {
+      // 배치도 빈 칸에서 이미 있는 모돈 번호를 넣음 = 그 칸으로 옮기기
+      const { b, st } = ui.sa;
+      if (saAt(b, st) && saAt(b, st) !== id) return toast(t("이 칸에는 이미 모돈이 있습니다"));
+      A.stallPut(`${b}|${st}|${id}`);
+      if (s.loc === b && s.stall === st) {
+        saToMap();
+        render();
+        toast(`${id} → ${t(b)} ${st}`);
+      }
+      return;
+    }
+    if (s && sowHasRec(id)) return toast(t("이미 앱에 기록이 있는 모돈입니다. 모돈 상세에서 고쳐 주세요."));
     // 한 칸에 모돈 한 마리(밤 점검 2026-11-07): 다른 모돈이 있으면 묻고, 그 모돈은 칸에서 뺌(돈사는 그대로)
     const cur = ui.sa.st ? saAt(ui.sa.b, ui.sa.st) : "";
     ui.sa.evict = null;
@@ -326,6 +352,11 @@ Object.assign(A, {
   },
   saSave: () => {
     saCommit();
+    if (ui.sa.map) {
+      saToMap();
+      render();
+      return;
+    }
     // 다음 칸으로: 같은 돈사 배치도로 돌아감
     ui.sa.step = BM_BARNS().includes(ui.sa.b) ? "stall" : "barn";
     render();

@@ -258,6 +258,10 @@ function openTodo(k) {
     })
     .sort((a, b) => (a.log ? 1 : 0) - (b.log ? 1 : 0));
   const done = rows.filter(r => r.log).length;
+  const past = k === "closemiss" && !ROOKIE ? x.items.filter(it => it.cm.day < TODAY).length : 0,
+    allNo = past
+      ? `<button class="act warn" type="button" data-a="cmZeroAll" style="width:100%;padding:14px;margin-bottom:10px">${t("지난 누락 모두 ‘없음’으로")} ${past}</button>`
+      : "";
   const items = rows
     .map(({ it, key, log }) => {
       const ck =
@@ -335,7 +339,17 @@ function openTodo(k) {
   ctx = { k: "todo", v: k };
   const who = (state.assign || {})[TODAY + "|" + k];
   $("#sheetRoot").innerHTML =
-    `<div class="scrim" data-a="scrim"><div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(t(x.t))}"><div class="sh-hd"><h2 style="flex-wrap:wrap">${t(x.t)} ${x.k === "pending" ? "" : `<span class="prog">${done}/${rows.length} ${t("완료")}</span>`}${can("assign") ? `<button type="button" class="sbtn" data-a="assign" data-v="${TODAY}|${k}">${who ? t("담당") + " " + who : t("담당 지정")}</button>` : who ? `<span class="sbtn">${t("담당")} ${who}</span>` : ""}</h2><button class="x" type="button" data-a="closeSheet">${t("닫기")}</button></div><div class="sh-bd">${x.k === "svax" && rows.length ? `<button class="act pri" type="button" data-a="vaxAll" style="width:100%;padding:12px">💉 ${t("남은 모돈 한꺼번에 접종 기록")} (${rows.length}${t("두")})</button>` : ""}${x.k === "pending" ? "" : `<div class="note">${t("조치를 마치면 체크하고 한 줄로 적어 두세요. 체크한 내용은 타임라인에 남습니다.")}</div>`}${items}</div></div></div>`;
+    `<div class="scrim" data-a="scrim"><div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(t(x.t))}"><div class="sh-hd"><h2 style="flex-wrap:wrap">${t(x.t)} ${x.k === "pending" ? "" : `<span class="prog">${done}/${rows.length} ${t("완료")}</span>`}${can("assign") ? `<button type="button" class="sbtn" data-a="assign" data-v="${TODAY}|${k}">${who ? t("담당") + " " + who : t("담당 지정")}</button>` : who ? `<span class="sbtn">${t("담당")} ${who}</span>` : ""}</h2><button class="x" type="button" data-a="closeSheet">${t("닫기")}</button></div><div class="sh-bd">${allNo}${x.k === "svax" && rows.length ? `<button class="act pri" type="button" data-a="vaxAll" style="width:100%;padding:12px">💉 ${t("남은 모돈 한꺼번에 접종 기록")} (${rows.length}${t("두")})</button>` : ""}${x.k === "pending" ? "" : `<div class="note">${t("조치를 마치면 체크하고 한 줄로 적어 두세요. 체크한 내용은 타임라인에 남습니다.")}</div>`}${items}</div></div></div>`;
+}
+// 모돈 돈사 버튼: 칸 있는 돈사 = 배치도로, 칸 없는 위치(후보·격리 등) = 그 위치 목록으로
+function sowBarns() {
+  const A0 = activeSows(),
+    M = BM_BARNS(),
+    L = [...M, ...SOW_LOCS.filter(l => !M.includes(l) && A0.some(s => s.loc === l))];
+  return `<div class="su-q">${t("어느 돈사를 볼까요?")}</div><div class="sa-barns">${L.map(b => {
+    const n = A0.filter(s => s.loc === b).length;
+    return `<button type="button" class="act" data-a="soBarn" data-v="${esc(b)}">${esc(t(b))}<br><small class="sow-meta">${n}${t("두")}${M.includes(b) ? ` / ${barnOcc(b).S.length}${t("칸")}` : ""}</small></button>`;
+  }).join("")}</div>`;
 }
 function vSows() {
   if (ui.sa) return vSowAdd(); // + 모돈 추가 진행 중(61a)
@@ -350,9 +364,12 @@ function vSows() {
           : all.filter(x => matchStatus(x.s, x.i, k)).length;
   let h = `<div class="pagehd" style="justify-content:space-between"><h2>${t("모돈")}</h2><button class="act pri" type="button" data-a="sowAdd">+ ${t("모돈 추가")}</button></div>`;
   h += `<input type="search" id="sowQ" inputmode="numeric" pattern="[0-9]*" placeholder="${t("모돈번호 검색")}" value="${esc(ui.sowQ)}" aria-label="${t("모돈번호 검색")}">`;
-  h +=
-    `<div class="acts" style="margin:-4px 0 4px"><button class="act pri" type="button" data-a="tab" data-v="breed">${t("번식")} ›</button><button class="act" type="button" data-a="tab" data-v="barnmap">🗺 ${t("돈사 배치도")} ›</button></div>` +
-    sowTools();
+  h += `<div class="acts" style="margin:-4px 0 4px"><button class="act pri" type="button" data-a="tab" data-v="breed">${t("번식")} ›</button></div>`;
+  // 돈사 고르기 → 배치도(42b) → 칸을 누르면 모돈 (대표 2027-01-01, 돈군 탭과 같은 흐름). 번호를 찾거나 상태를 고르면 목록
+  const byBarn = ui.soView !== "list" && !ui.sowQ && ui.sf === "전체" && (!ui.sowLoc || ui.sowLoc === "전체");
+  h += `<div class="chips"><button type="button" class="chip ${byBarn ? "on" : ""}" data-a="soView" data-v="barn">${t("돈사별")}</button><button type="button" class="chip ${byBarn ? "" : "on"}" data-a="soView" data-v="list">${t("모돈 목록")}</button></div>`;
+  if (byBarn) return h + sowBarns();
+  h += sowTools();
   h += `<div class="chips">${[["전체", "전체"], ["발정관찰", "발정 관찰"], ["레규", "레규 중"], ["도태후보", "도태 후보"], ...STATUS_KEYS].map(([k, l]) => `<button type="button" class="chip ${ui.sf === k ? "on" : ""}" data-a="sf" data-v="${k}">${t(l)} ${cnt(k)}</button>`).join("")}</div>`;
   const list = all
     .filter(
