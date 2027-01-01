@@ -173,7 +173,7 @@ function vCriteria() {
     C.prog
       .map((p, i) => `<div class="setrow"><span>${p.name}</span>${stp("cfgProg", i, p.day, p.name)}</div>`)
       .join("");
-  h += `<div class="sec-t">정액</div><div class="setrow"><span>모돈 1두당 교배 횟수</span>${stp("cfgSemen", 0, C.semenPerSow, "교배 횟수")}</div>`;
+  h += `<div class="sec-t">정액</div><div class="setrow"><span>모돈 1두당 정액 팩 수</span>${stp("cfgSemen", 0, C.semenPerSow, "정액 팩 수")}</div>`;
   return h;
 }
 const BULK_ST = [

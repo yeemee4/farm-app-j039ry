@@ -341,20 +341,19 @@ function diff0(a, b) {
 // 기록 글귀
 // 번식 탭에 넣기: 사이클 띠 맨 앞 ‘동기화 중’ + 아래 칸
 
-// ---- 정시 교배: 투약 끝 다음 날 = 1일, 4·5일째 오전·오후 4회 (시각은 대표 설정, 1팩 = 2회분 → 1두 2팩) ----
+// ---- 정시 교배: 투약 끝 다음 날 = 1일, 4일째 오전·오후, 5일째 오전 3회 (시각은 대표 설정 · 반 팩·한 팩·반 팩 = 1두 2팩, 대표 2027-01-02) ----
 function reguMating(d) {
   const C = { mateAm: "08:00", matePm: "17:00", mateDay: 4, ...(state.regu || {}) },
     end = addDays(d.start, d.days - 1),
     T = taiRegu(d), // 배란 유도 주사를 쓰면 정해진 시각에 한 번만
     d1 = addDays(end, C.mateDay),
     d2 = addDays(d1, 1);
-  if (T) return [{ n: 1, date: T.ai.date, time: T.ai.time }];
+  if (T) return [{ n: 1, date: T.ai.date, time: T.ai.time, pk: 1 }];
   return [
     [d1, C.mateAm],
     [d1, C.matePm],
-    [d2, C.mateAm],
-    [d2, C.matePm]
-  ].map(([date, time], i) => ({ n: i + 1, date, time }));
+    [d2, C.mateAm]
+  ].map(([date, time], i) => ({ n: i + 1, date, time, pk: FARM.semen.dose[i] }));
 }
 // 급여 늦음 알림 단계: 정한 시각에서 1·4·8·11시간 지나면 1·2·3·4 (먹였으면 0). 서버 Code.gs 의 REGU_STEPS 와 같은 규칙
 const REGU_STEPS = [60, 240, 480, 660];
@@ -434,7 +433,7 @@ function reguMateTodos() {
   try {
     it = reguMateDue().map(({ g, m }) => ({
       rgm: g.id + "|" + m.n,
-      label: `${t("동기화 그룹 교배")} (${t("레규")}) ${m.n}/${reguMating(g.data).length}${t("회")} · ${g.data.sows.length}${t("두")} · ${m.time}`,
+      label: `${t("동기화 그룹 교배")} (${t("레규")}) ${m.n}/${reguMating(g.data).length}${t("회")} · ${doseTxt(m.pk)} · ${g.data.sows.length}${t("두")} · ${m.time}`,
       sev: nowHM() >= m.time ? "bad" : "warn"
     }));
   } catch (e) {}
@@ -449,13 +448,13 @@ function reguMateSows() {
   });
   return s;
 }
-// 정액: 정시 교배 첫날 하루 전(semenBy, 40)부터 첫날 전날까지 그 그룹 두수도 더함 (1두 2팩 = 4회분)
+// 정액: 정시 교배 첫날 하루 전(semenBy, 40)부터 첫날 전날까지 그 그룹 두수도 더함 (1두 3회 2팩)
 function reguSemen() {
   return reguGroups()
     .map(g => ({ on: reguMating(g.data)[0].date, n: g.data.sows.length }))
     .filter(x => semenBy(x.on) <= TODAY && TODAY < x.on);
 }
-// 정시 교배 기록: 그룹 모돈 칩(빠진 모돈은 눌러서 빼기) → 회차(1차~4차)로 한 번에
+// 정시 교배 기록: 그룹 모돈 칩(빠진 모돈은 눌러서 빼기) → 회차(1차~3차)로 한 번에
 function reguMateSheet(id) {
   const [gid, n] = id.split("|"),
     g = reguGroups().find(x => x.id === gid);
@@ -465,7 +464,7 @@ function reguMateSheet(id) {
     M = reguMating(g.data)[+n - 1];
   $("#sheetRoot").innerHTML =
     `<div class="scrim" data-a="scrim"><div class="sheet" role="dialog" aria-modal="true"><div class="sh-hd"><h2>${t("정시 교배")} (${t("레규")}) ${n}/${reguMating(g.data).length}${t("회")} · ${M.time}</h2><button class="x" type="button" data-a="closeSheet">${t("닫기")}</button></div><div class="sh-bd">
-    <div class="note">${t("이번에 교배하지 않은 모돈만 눌러서 빼세요.")}</div><div class="chipwrap">${g.data.sows.map(s => `<button type="button" class="chip wrap ${S.includes(s) ? "" : "on"}" data-a="rgmSkip" data-v="${s}">${s}</button>`).join("")}</div>
+    <div class="note"><b>${t("한 두에")} ${doseTxt(M.pk)}</b> · ${t("이번에 교배하지 않은 모돈만 눌러서 빼세요.")}</div><div class="chipwrap">${g.data.sows.map(s => `<button type="button" class="chip wrap ${S.includes(s) ? "" : "on"}" data-a="rgmSkip" data-v="${s}">${s}</button>`).join("")}</div>
     <div class="acts"><button class="act pri" type="button" data-a="rgmSave">${g.data.sows.length - S.length}${t("두")} ${t("교배 기록")}</button></div></div></div></div>`;
 }
 Object.assign(A, {
@@ -479,11 +478,12 @@ Object.assign(A, {
   rgmSave: () => {
     const [gid, n] = ui.rgm.id.split("|"),
       g = reguGroups().find(x => x.id === gid);
+    const M = reguMating(g.data)[+n - 1];
     const L2 = g.data.sows.filter(s => !ui.rgm.skip.includes(s));
     // 차수 = 이 그룹에서 이 모돈의 몇 번째 교배(1회를 건너뛰고 2회에 처음 교배해도 ‘1차’ → 분만율·NPD 에 들어감 · 밤 점검 2026-12-02)
     L2.forEach(s => {
       const k = recsOf("교배").filter(r => r.data.rg === gid && r.data.sow === s).length;
-      addRecord("교배", TODAY, { sow: s, round: k + 1 + "차", semen: SEMENS[0], rg: gid, session: +n });
+      addRecord("교배", TODAY, { sow: s, round: k + 1 + "차", semen: SEMENS[0], rg: gid, session: +n, pk: M.pk });
     });
     ui.rgm = null;
     closeSheet();
@@ -538,7 +538,7 @@ document.addEventListener("change", e => {
     toast(t("저장했습니다"));
   }
 });
-// 현황판 카드: 동기화 그룹(레규메이트) — 급여 진행(일째·오늘 급여·빠짐·시각 벗어남) → 끝나면 정시 교배 4회 진행·발정 예상
+// 현황판 카드: 동기화 그룹(레규메이트) — 급여 진행(일째·오늘 급여·빠짐·시각 벗어남) → 끝나면 정시 교배 3회 진행·발정 예상
 DASH_P.regu = () => {
   const B = reguBatches(),
     now = nowHM();

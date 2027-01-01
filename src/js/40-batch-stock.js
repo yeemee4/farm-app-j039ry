@@ -230,8 +230,11 @@ function delta(r) {
   if (r.type === "재고") return r.data.mode === "입고" ? r.data.qty : r.data.mode === "사용" ? -r.data.qty : 0;
   if (r.type === "돈군백신") return -(r.data.n || 0);
   if (r.type === "약품") return -(r.data.qty || 1);
-  return -1;
+  return -(r.data.pk || semenDose(r.data.round));
 }
+// 교배 한 번에 쓰는 정액 팩 수(1차 반 · 2차 한 팩 · 3차 반, FARM.semen.dose 05)
+const semenDose = round => FARM.semen.dose[parseInt(round) - 1] || 0.5;
+const doseTxt = n => (n === 0.5 ? t("반 팩") : n + t(FARM.semen.unit));
 // 정액 주문일 = 교배 하루 전(FARM.semen.lead), 그날이 토·일이면 앞 금요일(대표 2026-12-31)
 const semenBy = m => {
   const d = addDays(m, -FARM.semen.lead),

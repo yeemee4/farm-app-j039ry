@@ -330,7 +330,7 @@ function openTodo(k) {
       else if (it.lit) acts = litChips(it, tdKey(k, itemTarget(it)));
       else if (!x.act) acts = "";
       else
-        acts = `<div class="acts"><button class="act pri" type="button" data-a="input" data-v="${x.act}" data-sow="${it.s.id}"${it.vx ? ` data-vname="${esc(it.vx.name)}"` : ""}${x.k === "mate2" ? ` data-round="2차"` : ""}>${esc(L(x.act))} ${t("입력")}</button></div>`;
+        acts = `<div class="acts"><button class="act pri" type="button" data-a="input" data-v="${x.act}" data-sow="${it.s.id}"${it.vx ? ` data-vname="${esc(it.vx.name)}"` : ""}${x.k === "mate2" ? ` data-round="${it.round}"` : ""}>${esc(L(x.act))} ${t("입력")}</button></div>`;
       return sowCard(it.s, {
         noDid: true, // 아래 이유 줄에 이미 나옴
         noLoc: true,
