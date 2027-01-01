@@ -12,35 +12,55 @@ function batchPens(k) {
     .map(b => `${esc(t(b))} ${G[b].sort((a, z) => a - z).join("·")}${t("방")}`)
     .join(", ");
 }
-function vBatch() {
-  if (ui.ba) return vBatchAdd(); // + 돈군 추가 진행 중(61b)
-  const L = liveBatches();
-  let h = `<div class="pagehd" style="justify-content:space-between"><h2>${t("돈군")}</h2><span class="row2" style="gap:6px;flex:none"><button class="act" type="button" data-a="tab" data-v="count">${t("두수 실사")}</button><button class="act pri" type="button" data-a="batchAdd">+ ${t("돈군 추가")}</button><button class="act pri" type="button" data-a="input" data-v="돈군백신">+ ${t("백신 기록")}</button></span></div>
-    <div class="note">${t("분만 주차별로 자돈 돈군을 자동으로 묶습니다. 위치는 설정의 돈사별 주 수로 계산한 계획 위치입니다. 백신은 ‘어디까지 놓았는지’를 단계별로 보여 줍니다.")}</div>`;
-  h += `<div class="statusrow">${state.cfg.stage
-    .map(([n]) => {
-      const inS = L.filter(b => stagePlan(bAge(b)) === n);
-      return `<div class="sbox"><small>${t(n)}</small><b>${inS.length}${t("군")}</b><small>${inS.reduce((s, b) => s + bHeads(b, bAge(b)), 0).toLocaleString()}${t("두")}</small></div>`;
-    })
-    .join("")}</div>`;
-  h += `<button class="act pri" type="button" data-a="penGo" style="width:100%;padding:14px;margin:10px 0">🏠 ${t("돈방별 주령 보기")}</button>`;
-  if (!L.length) return h + `<div class="empty">${t("사육 중인 돈군이 없습니다.")}</div>`;
-  h +=
-    `<div class="sowgrid">` +
-    L.map(b => {
-      const age = bAge(b),
-        vs = state.cfg.prog.map(p => bVax(b, p)),
-        lastDone = [...vs].reverse().find(v => v.st === "done"),
-        next = vs.find(v => v.st !== "done"),
-        bad = vs.some(v => v.st === "late" || v.st === "part");
-      return `<div class="batch ${bad ? "bad" : ""}"><div class="bt"><b>${bName(b.k)} <small class="ago">· ${bAgo(b.k)}</small></b><span class="stage ${age < state.cfg.stage[0][1] ? "c-lac" : "c-preg"}">${t(stagePlan(age))}</span></div>
+// 돈군 카드 한 장(돈군 목록 · 방을 눌렀을 때)
+function batchCard(b) {
+  const age = bAge(b),
+    vs = state.cfg.prog.map(p => bVax(b, p)),
+    lastDone = [...vs].reverse().find(v => v.st === "done"),
+    next = vs.find(v => v.st !== "done"),
+    bad = vs.some(v => v.st === "late" || v.st === "part");
+  return `<div class="batch ${bad ? "bad" : ""}"><div class="bt"><b>${bName(b.k)} <small class="ago">· ${bAgo(b.k)}</small></b><span class="stage ${age < state.cfg.stage[0][1] ? "c-lac" : "c-preg"}">${t(stagePlan(age))}</span></div>
       <div class="sow-meta">${kDate(b.k)} ${t("주 분만")} · ${b.manual ? `${t("초기 등록")} ${b.litters || "-"}${t("복")}` : `${b.f.length}${t("복")}`} · ${age}${t("주령")} · ${t("약")} ${bHeads(b, age).toLocaleString()}${t("두")}</div>
       <div class="sow-meta">${t("돈방")}: <b>${batchPens(b.k) || t("방 번호 없음")}</b></div>
       <div class="vsteps">${vs.map(v => `<span class="sd ${VST[v.st][0]}" title="${v.p.name} ${v.done}/${v.need}두">${v.p.name}${v.st === "partnow" || v.st === "part" ? ` ${Math.round((v.done / v.need) * 100)}%` : v.st === "late" ? " !" : ""}</span>`).join("")}</div>
       <div class="sow-meta">${t("마지막 완료")}: <b>${lastDone ? lastDone.p.name : t("없음")}</b> · ${t("다음")}: <b>${next ? `${next.p.name} (${kDate(next.due)} ${t("주")})` : t("모두 완료")}</b></div>
       ${next ? `<div class="acts"><button class="act ${["due", "partnow", "late", "part"].includes(next.st) ? "pri" : ""}" type="button" data-a="input" data-v="돈군백신" data-batch="${b.k}" data-vax="${next.p.name}">${next.p.name} ${t("기록")}</button></div>` : ""}</div>`;
-    }).join("") +
-    `</div>`;
+}
+// 이 돈사에 있는 돈군: 방이 정해졌으면 그 방의 돈사, 아니면 주령으로 계산한 돈사
+function barnBatches(n) {
+  const at = {};
+  Object.keys(state.penOf || {}).forEach(pk =>
+    (at[state.penOf[pk]] = at[state.penOf[pk]] || []).push(pk.split("|")[0])
+  );
+  return liveBatches().filter(b => (at[b.k] ? at[b.k].includes(n) : stagePlan(bAge(b)) === n));
+}
+// 돈군 탭 = 돈사 고르기 → 그 돈사 배치도에 돈군 표시 → 방을 누르면 돈군(penTap 42c) (대표 2027-01-01)
+function vBatch() {
+  if (ui.ba) return vBatchAdd(); // + 돈군 추가 진행 중(61b)
+  if (PEN_BARNS().includes(ui.bp)) return vBarnBatch(ui.bp);
+  const L = liveBatches(),
+    list = ui.btView === "list";
+  let h = `<div class="pagehd" style="justify-content:space-between"><h2>${t("돈군")}</h2><span class="row2" style="gap:6px;flex:none"><button class="act" type="button" data-a="tab" data-v="count">${t("두수 실사")}</button><button class="act pri" type="button" data-a="batchAdd">+ ${t("돈군 추가")}</button><button class="act pri" type="button" data-a="input" data-v="돈군백신">+ ${t("백신 기록")}</button></span></div>
+    <div class="chips"><button type="button" class="chip ${list ? "" : "on"}" data-a="btView" data-v="pens">${t("돈사별")}</button><button type="button" class="chip ${list ? "on" : ""}" data-a="btView" data-v="list">${t("돈군 목록")}</button></div>`;
+  if (!list)
+    return (
+      h +
+      `<div class="su-q">${t("어느 돈사를 볼까요?")}</div><div class="sa-barns">${state.cfg.stage
+        .map(([n]) => {
+          const B = barnBatches(n);
+          return `<button type="button" class="act" data-a="bpBarn" data-v="${esc(n)}">${esc(t(n))}<br><small class="sow-meta">${B.length ? `${B.length}${t("군")} · ${B.reduce((a, b) => a + bHeads(b, bAge(b)), 0).toLocaleString()}${t("두")}` : t("돈군 없음")}</small></button>`;
+        })
+        .join("")}</div>`
+    );
+  if (!L.length) return h + `<div class="empty">${t("사육 중인 돈군이 없습니다.")}</div>`;
+  return h + `<div class="sowgrid">` + L.map(batchCard).join("") + `</div>`;
+}
+function vBarnBatch(n) {
+  const no = barnBatches(n).filter(b => !Object.values(state.penOf || {}).includes(b.k));
+  let h = `<div class="pagehd"><button class="back" type="button" data-a="bpBarn" data-v="">‹ ${t("돈사")}</button><h2>${esc(t(n))}</h2><button class="act pri" type="button" data-a="bpVax" data-v="${esc(n)}" style="margin-left:auto">+ ${t("백신 기록")}</button></div>`;
+  h += vPenMap(n);
+  if (no.length)
+    h += `<div class="sec-t">${t("방을 아직 안 정한 돈군")} <span>${t("주령으로 계산한 돈사")}</span></div><div class="sowgrid">${no.map(batchCard).join("")}</div>`;
   return h;
 }
 
@@ -142,6 +162,25 @@ function seedPost() {
 const boardDate = () => ui.boardDay || (new Date().getHours() >= 18 ? addDays(TODAY, 1) : TODAY);
 
 Object.assign(A, {
+  btView: v => {
+    ui.btView = v;
+    keepScroll(render);
+  },
+  // 분만사 새끼는 모돈 칸에 있으므로 모돈 배치도로
+  bpBarn: v => {
+    if (v && !PEN_BARNS().includes(v)) {
+      ui.bm = v;
+      return go("barnmap");
+    }
+    ui.bp = v;
+    render();
+    window.scrollTo(0, 0);
+  },
+  bpVax: v => {
+    A.pvOpen("");
+    ui.pv.b = v;
+    render();
+  },
   sowRf: v => {
     ui.sowRf = v;
     render();

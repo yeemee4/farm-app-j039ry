@@ -46,15 +46,20 @@ function vPenSvg(b, z, act, mark) {
     const cx = M(p.x + p.w / 2),
       cy = M(p.y + p.h / 2);
     const mk = mark ? mark(p) : null,
-      low = (mk && mk.txt) || penInfo(b, p.id);
-    g += `<g class="pen ${mk ? mk.cls : low ? "on" : ""}" data-a="${act || "penTap"}" data-v="${esc(b)}|${p.id}" role="button" tabindex="0"><rect x="${M(p.x) + 2}" y="${M(p.y) + 2}" width="${M(p.w) - 4}" height="${M(p.h) - 4}" rx="6"/><text x="${cx}" y="${cy - (low ? 6 : -6)}" class="pen-no" style="font-size:${Math.round(Math.min(M(p.w), M(p.h)) * 0.32)}px">${p.id}${t("방")}</text>${low ? `<text x="${cx}" y="${cy + 16}" class="pen-in">${esc(low)}</text>` : ""}</g>`;
+      lb = mk && mk.txt ? null : penLive(b, p.id), // 돈군을 알면 방 안에 돈군 이름도
+      two = lb && M(p.h) >= 70,
+      low =
+        (mk && mk.txt) ||
+        (lb && !two ? `${bName(lb.k).replace(" 돈군", "")} · ` : "") +
+          (lb && !two ? penWeeks(b, p.id) + t("주령") : penInfo(b, p.id));
+    g += `<g class="pen ${mk ? mk.cls : low ? "on" : ""}" data-a="${act || "penTap"}" data-v="${esc(b)}|${p.id}" role="button" tabindex="0"><rect x="${M(p.x) + 2}" y="${M(p.y) + 2}" width="${M(p.w) - 4}" height="${M(p.h) - 4}" rx="6"/><text x="${cx}" y="${cy - (two ? 16 : low ? 6 : -6)}" class="pen-no" style="font-size:${Math.round(Math.min(M(p.w), M(p.h)) * 0.32)}px">${p.id}${t("방")}</text>${two ? `<text x="${cx}" y="${cy - 1}" class="pen-in">${esc(bName(lb.k))}</text>` : ""}${low ? `<text x="${cx}" y="${cy + (two ? 13 : 16)}" class="pen-in">${esc(low)}</text>` : ""}</g>`;
   });
   return g + bmDoors(L, M, z, 0) + `</svg>`;
 }
 // 배치도 탭에서 돈군 돈사를 고르면: 방 그림 + 이 돈사에 있는 돈군(주령으로 계산) 목록
 function vPenMap(b) {
   const z = penZ(b),
-    Bs = liveBatches().filter(x => stagePlan(bAge(x)) === b),
+    Bs = barnBatches(b),
     hd = Bs.reduce((n, x) => n + bHeads(x, bAge(x)), 0),
     P = pensOf(b);
   return `${ROOKIE ? "" : `<div class="note">${t("방을 누르면 주령·두수·맞은 백신을 보고 고칠 수 있습니다.")}</div>`}<div class="bm-head"><span>${P.length}${t("방")} · ${t("방당")} ${FARM.pens[b].head}${t("두")} ${t("기준")} · ${t("지금")} ${hd}${t("두")} (${Bs.map(x => esc(bName(x.k).replace(" 돈군", ""))).join(", ") || t("비어 있음")})</span><span class="bm-z"><button type="button" class="sbtn" data-a="penZoom" data-v="-0.8" aria-label="${t("축소")}">－</button><button type="button" class="sbtn" data-a="penZoom" data-v="0.8" aria-label="${t("확대")}">＋</button></span></div><div class="bm-wrap">${vPenSvg(b, z)}</div><div class="note">${t("방 번호는 대표님 그림 순서 · 방 크기(m)는 두수로 짐작한 값입니다.")}</div>`;
@@ -73,16 +78,12 @@ Object.assign(A, {
       step = (k, l, val) =>
         `<div class="setrow"><span><b>${t(l)}</b></span><div class="stepper"><button type="button" data-a="vxN" data-v="-1" aria-label="${t("줄이기")}">−</button><input type="number" inputmode="numeric" min="0" id="${k}" value="${val ?? ""}" placeholder="?" aria-label="${t(l)}"><button type="button" data-a="vxN" data-v="1" aria-label="${t("늘리기")}">+</button></div></div>`;
     $("#sheetRoot").innerHTML =
-      `<div class="scrim" data-a="scrim"><div class="sheet"><div class="sh-hd"><h2>${esc(t(b))} ${id}${t("방")}</h2><button class="x" type="button" data-a="closeSheet">${t("닫기")}</button></div><div class="sh-bd"><div class="pen-big">${w != null ? `${w}${t("주령")}` : t("주령 모름")}</div>${x ? `<div class="sow-meta">${esc(bName(x.k))}</div>` : ""}
+      `<div class="scrim" data-a="scrim"><div class="sheet"><div class="sh-hd"><h2>${esc(t(b))} ${id}${t("방")}</h2><button class="x" type="button" data-a="closeSheet">${t("닫기")}</button></div><div class="sh-bd"><div class="pen-big">${w != null ? `${w}${t("주령")}` : t("주령 모름")}</div>${x ? (ROOKIE ? `<div class="sow-meta">${esc(bName(x.k))}</div>` : batchCard(x)) : `<div class="sow-meta">${t("아직 돈군이 정해지지 않은 방")}</div>`}
       <div class="sec-t">${t("맞은 백신")}</div><div>${H.length ? H.map(h => `<span class="sd done">${esc(t(h.vax))} ${kDate(h.day)}</span>`).join(" ") : `<small class="sow-meta">${t("맞은 기록 없음")}</small>`}</div>${
         ROOKIE
           ? ""
           : `<div class="panel" style="margin-top:14px">${step("pnW", "주령", w)}${step("pnN", "두수", (state.penN || {})[v])}</div><button class="save" type="button" data-a="penSave" data-v="${esc(v)}">${t("저장")}</button><div class="acts"><button class="act" type="button" data-a="penVax" data-v="${esc(v)}">${t("백신 기록")}</button>${w != null || H.length ? `<button class="act" type="button" data-a="penMove" data-v="${esc(v)}">${t("옮기기")}</button><button class="act" type="button" data-a="pvClear" data-v="${esc(v)}">${t("비우기")}</button>` : ""}</div>`
       }</div></div></div>`;
-  },
-  penGo: v => {
-    ui.bm = v || "자돈사";
-    go("barnmap");
   },
   // 같은 주령의 돈군이 있으면 그 돈군 방으로 묶음(돈군 카드에 방 번호 표시), 없으면 주령만 기억
   penSave: v => {
@@ -108,12 +109,12 @@ Object.assign(A, {
   penVax: v => {
     const [b, id] = v.split("|");
     A.pvOpen("");
-    Object.assign(ui.pv, { b, sel: [id], back: "barnmap" });
+    Object.assign(ui.pv, { b, sel: [id] });
     render();
   },
   penMove: v => {
     A.pvOpen("");
-    Object.assign(ui.pv, { b: v.split("|")[0], back: "barnmap" });
+    Object.assign(ui.pv, { b: v.split("|")[0] });
     A.pvMove(v);
   }
 });
