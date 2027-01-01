@@ -345,7 +345,7 @@ function vBarnSvg(b, z, mini, act) {
   });
   return g + `</svg>`;
 }
-// ---- 칸 목록형 (휴대폰 기본): 모든 줄을 세로 기둥으로, 실제 순서대로 나란히 · 1번(입구 쪽)이 위 · 칸 = 큰 버튼 ----
+// ---- 칸 목록형 (‘칸 목록’을 눌렀을 때 · 처음은 어디서나 대표 그림 = 실제 배치, 대표 2027-01-01): 모든 줄을 세로 기둥으로, 실제 순서대로 나란히 · 1번(입구 쪽)이 위 · 칸 = 큰 버튼 ----
 function rowColumns(b) {
   const L = barnLayout(b),
     S = stallsOf(b);
@@ -558,8 +558,8 @@ function vBarnMap() {
   if (FARM.pens[b]) return h + vPenMap(b);
   if (ui.moving)
     h += `<div class="banner warn-b"><b>${t("옮기기")} ${esc(ui.moving)}</b><span>${t("옮길 칸을 누르세요 (다른 돈사는 위 칩으로 바꾼 뒤)")} · <button type="button" class="sbtn" data-a="bmCancel">${t("취소")}</button></span></div>`;
-  h += `<div class="bm-head"><span>${n}${t("두")} / ${S.length}${t("칸")} · ${t("빈 칸")} ${S.length - n}${over ? ` · <b class="dv-bad">${t("칸 부족")} ${over}${t("두")}</b>` : ""}${!L.sure ? ` · <b class="dv-warn">${t("가배치 (돈사 그림 받기 전)")}</b>` : ""}${auto ? ` · <span class="sow-meta">${t("흐린 칸 = 칸 번호 미지정(자동 배치)")}</span>` : ""}</span>${(ui.bmReal ?? innerWidth >= 1024) ? `<span class="bm-z">` : `<span class="bm-z" hidden>`}<button type="button" class="sbtn" data-a="bmZoom" data-v="-15" aria-label="${t("축소")}">－</button><button type="button" class="sbtn" data-a="bmZoom" data-v="15" aria-label="${t("확대")}">＋</button></span></div>`;
-  const real = ui.bmReal ?? innerWidth >= 1024;
+  h += `<div class="bm-head"><span>${n}${t("두")} / ${S.length}${t("칸")} · ${t("빈 칸")} ${S.length - n}${over ? ` · <b class="dv-bad">${t("칸 부족")} ${over}${t("두")}</b>` : ""}${!L.sure ? ` · <b class="dv-warn">${t("가배치 (돈사 그림 받기 전)")}</b>` : ""}${auto ? ` · <span class="sow-meta">${t("흐린 칸 = 칸 번호 미지정(자동 배치)")}</span>` : ""}</span>${(ui.bmReal ?? true) ? `<span class="bm-z">` : `<span class="bm-z" hidden>`}<button type="button" class="sbtn" data-a="bmZoom" data-v="-15" aria-label="${t("축소")}">－</button><button type="button" class="sbtn" data-a="bmZoom" data-v="15" aria-label="${t("확대")}">＋</button></span></div>`;
+  const real = ui.bmReal ?? true;
   h += `<div class="chips"><button type="button" class="chip ${real ? "" : "on"}" data-a="bmView" data-v="0">${t("칸 목록")}</button><button type="button" class="chip ${real ? "on" : ""}" data-a="bmView" data-v="1">${t("실제 배치")}</button></div>`;
   h += real ? `<div class="bm-wrap">${vBarnSvg(b, z)}</div>` : vBarnList(b);
   h += `<div class="legend bm-lg">${[
