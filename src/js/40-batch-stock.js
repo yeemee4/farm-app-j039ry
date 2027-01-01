@@ -128,11 +128,30 @@ function bHeads(b, ageW) {
   const n = z[0] + L.ev[b.k].filter(e => e[0] <= dAt).reduce((s, e) => s + e[1], 0);
   return Math.max(0, Math.round(ageW > cur ? (n * survF(ageW)) / survF(cur) : n));
 }
+// 방별 백신(48c) 중 돈군을 모르고 넣은 기록도 그 돈사에 있던 돈군의 접종으로 셈(대표 2027-01-01 ‘했으면 했다고’)
+// 돈군의 방을 알면 그 방 가운데 맞은 방 비율, 모르면 그 돈사 돈군 모두 맞은 것으로 봄
+function penVaxShare(b, p) {
+  const hit = new Set();
+  let all = 0;
+  recsOf("돈군백신").forEach(r => {
+    const d = r.data;
+    if (d.batch || !d.pens || d.vax !== p.name || r.workDate < b.k || r.workDate > REF) return;
+    const mine = Object.keys(state.penOf || {}).filter(k => state.penOf[k] === b.k && k.split("|")[0] === d.barn);
+    if (mine.length) mine.filter(k => d.pens.includes(k.split("|")[1])).forEach(k => hit.add(k));
+    else if (stagePlan(Math.floor(diff(b.k, r.workDate) / 7)) === d.barn) all = 1;
+  });
+  if (!hit.size) return all;
+  const B = new Set([...hit].map(k => k.split("|")[0]));
+  return hit.size / Object.keys(state.penOf).filter(k => state.penOf[k] === b.k && B.has(k.split("|")[0])).length;
+}
 function bVax(b, p) {
   const due = bvaxOn(b.k, p),
     need = bHeads(b, Math.floor(p.day / 7)),
     recs = recsOf("돈군백신").filter(r => r.data.batch === b.k && r.data.vax === p.name),
-    done = recs.reduce((s, r) => s + (r.data.n || 0), 0);
+    done = Math.max(
+      recs.reduce((s, r) => s + (r.data.n || 0), 0),
+      Math.round(need * penVaxShare(b, p))
+    );
   const over = REF > addDays(due, 6);
   const st =
     done >= need * 0.98
