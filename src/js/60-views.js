@@ -203,7 +203,7 @@ function itemShort(it) {
                             : it.item
                               ? it.item.name
                               : it.order
-                                ? `${t("정액 주문 (교배 이틀 전)").split(" (")[0]} ${it.order.order}`
+                                ? `${t("정액 주문 (교배 하루 전)").split(" (")[0]} ${it.order.order}`
                                 : it.day
                                   ? t(it.day.barn)
                                   : t(it.r.data.barn); // 돈사 이름은 작업자 언어로 (밤 점검 2026-12-16)

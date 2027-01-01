@@ -449,8 +449,8 @@ function reguMateSows() {
   });
   return s;
 }
-// 정액: 정시 교배 첫날 이틀 전(semenBy, 40)부터 첫날 전날까지 그 그룹 두수도 더함 (1두 2팩 = 4회분)
-function reguMateDue() {
+// 정액: 정시 교배 첫날 하루 전(semenBy, 40)부터 첫날 전날까지 그 그룹 두수도 더함 (1두 2팩 = 4회분)
+function reguSemen() {
   return reguGroups()
     .map(g => ({ on: reguMating(g.data)[0].date, n: g.data.sows.length }))
     .filter(x => semenBy(x.on) <= TODAY && TODAY < x.on);

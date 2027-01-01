@@ -288,9 +288,9 @@ t("이유: 교배사로 옮길 때 칸 비움 · 되돌리기는 칸까지", () 
   A.undo();
   return [a, [s.loc, s.stall || null]];
 }, [["교배사", null], ["분만사", "5"]]);
-// ---------- 10. 정액 주문 (40 semenOrder: 교배 이틀 전부터 + 재교배 대기 + 레규 그룹, × 모돈당 2팩 − 재고) ----------
-// A 이유 3일 전 → 교배일 이틀 안 ✓ · B 이유 8일 전 → 내일 9일째 ✗ · C 재발(재교배 대기) ✓ → 2두 × 2 = 4팩 − 재고 1 = 주문 3
-t("정액 주문: 이틀 안 교배 2두 × 2팩 − 재고 1 = 3", () => {
+// ---------- 10. 정액 주문 (40 semenOrder: 교배 하루 전부터 + 재교배 대기 + 레규 그룹, × 모돈당 2팩 − 재고) ----------
+// A 이유 3일 전 → 내일 교배 ✓ · B 이유 8일 전 → 내일 9일째 ✗ · C 재발(재교배 대기) ✓ → 2두 × 2 = 4팩 − 재고 1 = 주문 3
+t("정액 주문: 내일 교배·재교배 2두 × 2팩 − 재고 1 = 3", () => {
   state.sows = [{ id: "A", baseParity: 2, loc: "교배사" }, { id: "B", baseParity: 2, loc: "교배사" }, { id: "C", baseParity: 2, loc: "교배사" }];
   state.records = []; state.regu = null;
   const a = (ty, d, x) => addRecord(ty, addDays(TODAY, -d), x);
@@ -303,12 +303,12 @@ t("정액 주문: 이틀 안 교배 2두 × 2팩 − 재고 1 = 3", () => {
   const o = semenOrder();
   return [o.n, o.doses, o.stock, o.order];
 }, [2, 4, 1, 3]);
-// 주문일 = 교배 이틀 전, 일요일이면 토요일 · 화요일 교배(11-10) → 일(11-08) → 토(11-07) · 이유 이튿날(교배 3일 넘게 남음)은 아직 0
-t("정액 주문일: 이틀 전 · 일요일은 토요일로 · 이르면 안 뜸", () => {
+// 주문일 = 교배 하루 전, 토·일이면 앞 금요일 · 월요일 교배(11-09)·일요일 교배(11-08) → 금(11-06) · 이유 이튿날(교배 3일 넘게 남음)은 아직 0
+t("정액 주문일: 하루 전 · 토·일은 금요일로 · 이르면 안 뜸", () => {
   state.sows = [{ id: "A", baseParity: 2, loc: "교배사" }]; state.records = []; state.regu = null;
   addRecord("분만", addDays(TODAY, -28), { sow: "A", live: 12, still: 0, mum: 0 }); addRecord("이유", TODAY, { sow: "A", n: 11 }); MEMO = {};
-  return [semenBy("2026-11-05"), semenBy("2026-11-10"), semenOrder().n];
-}, ["2026-11-03", "2026-11-07", 0]);
+  return [semenBy("2026-11-05"), semenBy("2026-11-09"), semenBy("2026-11-08"), semenOrder().n];
+}, ["2026-11-04", "2026-11-06", "2026-11-06", 0]);
 // 빈 여유: 가득 6.5t − 잔량 = 3톤 이상일 때만 (3.5t 남음 ✓ · 3.6t 남음 ✗)
 t("아침 브리핑: 빈 여유 3톤부터", () => {
   const f = kg => { state.sows = []; state.records = []; addRecord("사료", TODAY, { kind: "임신모돈", mode: "빈 잔량", kg }); MEMO = {}; return binRooms().map(x => x.name); };

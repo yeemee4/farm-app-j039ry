@@ -208,10 +208,11 @@ function delta(r) {
   if (r.type === "약품") return -(r.data.qty || 1);
   return -1;
 }
-// 정액 주문일 = 교배 이틀 전(FARM.semen.lead), 일요일이면 토요일
+// 정액 주문일 = 교배 하루 전(FARM.semen.lead), 그날이 토·일이면 앞 금요일(대표 2026-12-31)
 const semenBy = m => {
-  const d = addDays(m, -FARM.semen.lead);
-  return dow(d) === 0 ? addDays(d, -1) : d;
+  const d = addDays(m, -FARM.semen.lead),
+    w = dow(d);
+  return w === 0 ? addDays(d, -2) : w === 6 ? addDays(d, -1) : d;
 };
 function semenOrder() {
   let n = 0,
@@ -227,7 +228,7 @@ function semenOrder() {
       if (semenBy(m) <= TODAY && diff(i.since, TODAY) <= 7) add(m < TODAY ? TODAY : m, 1);
     } else if (i.stage === "재교배") add(TODAY, 1);
   });
-  reguMateDue().forEach(x => add(x.on, x.n)); // 레규 동기화 그룹 정시 교배(84)
+  reguSemen().forEach(x => add(x.on, x.n)); // 레규 동기화 그룹 정시 교배(84)
   const doses = n * state.cfg.semenPerSow,
     stock = state.items.filter(x => x.cat === "정액" && !x.hidden).reduce((s, x) => s + (stockOf(x).qty || 0), 0);
   return { n, on, doses, stock, order: Math.max(0, doses - stock) };
@@ -275,7 +276,7 @@ function extraTodos() {
     { k: "bvax", t: "돈군 백신 (이번 주 · 누락)", items: bv, act: "bvax" },
     {
       k: "order",
-      t: "정액 주문 (교배 이틀 전)",
+      t: "정액 주문 (교배 하루 전)",
       items:
         so.order > 0
           ? [

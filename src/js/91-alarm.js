@@ -48,7 +48,7 @@ function alarmPlan() {
       }
     },
     list = (a, n = 6) => a.slice(0, n).join(", ") + (a.length > n ? ` 외 ${a.length - n}` : "");
-  // 0 아침 브리핑: 정액 주문(교배 이틀 전) · 사료 빈 여유 공간
+  // 0 아침 브리핑: 정액 주문(교배 하루 전) · 사료 빈 여유 공간
   const br = briefing();
   add(
     "brief",
