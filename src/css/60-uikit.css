@@ -382,3 +382,11 @@ body.sa-padon{padding-bottom:250px}
 .qgrid.q4 .qbtn.pic .ic.tile img{height:auto;aspect-ratio:1/1;object-fit:cover}
 .qgrid.q4 .qbtn.pic .qlb{position:static;width:100%;box-sizing:border-box;display:grid;place-items:center;padding:5px 1px 6px;background:var(--surface);color:var(--ink);font-size:15px;line-height:1.2;letter-spacing:-.4px;text-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;border-radius:0 0 10.5px 10.5px;overflow-wrap:anywhere}
 .qgrid.q4 .qbtn.pic .cnt{min-width:26px;height:26px;padding:0 6px;border-radius:13px;font-size:18px;top:-7px;right:-5px}
+/* 홈 ‘오늘 요일’ 한 줄, 누르면 펼침 */
+.wkcard.mini{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:0 12px;margin:10px 0}
+.wk-line{display:flex;align-items:center;gap:9px;width:100%;min-height:44px;padding:0;background:none;border:0;color:var(--ink);font:inherit;font-size:14.5px;font-weight:700;text-align:left}
+.wk-line i{flex:none;width:26px;height:26px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-style:normal;font-size:13px}
+.wk-line span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wk-line b{flex:none;font-size:12.5px;color:var(--red)}.wk-line b.ok{color:var(--accent);font-size:15px}.wk-line em{flex:none;font-style:normal;color:var(--muted)}
+.wkcard.mini .wk-row{padding:6px 0}.wkcard.mini .wk-row .act{min-height:38px;padding:0 12px;font-size:13.5px}
+.wkcard.mini .wk-n{width:20px;height:20px;font-size:12px}.wkcard.mini .wk-t b{font-size:14px}.wkcard.mini .wk-t small{font-size:12px}.wkcard.mini .wk-off{margin:2px 0;font-size:12.5px;font-weight:600}
+.wk-more{width:100%;min-height:40px;background:none;border:0;border-top:1px solid var(--line);color:var(--accent);font:inherit;font-size:13px;font-weight:700}

@@ -249,7 +249,7 @@ function applySkin() {
   const b = $("#pcBtn");
   if (b) {
     const pc = isPC();
-    b.textContent = pc ? "📱" : "🖥";
+    b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${pc ? '<rect x="7" y="2.5" width="10" height="19" rx="2.2"/><path d="M10.5 18.5h3"/>' : '<rect x="2.5" y="4" width="19" height="12.5" rx="1.8"/><path d="M12 16.5v3.5M8 20h8"/>'}</svg><span>${t(pc ? "휴대폰" : "PC")}</span>`; // 누르면 바뀔 화면
     b.title = t(pc ? "휴대폰 화면으로" : "PC 화면으로");
     b.setAttribute("aria-label", b.title);
   }

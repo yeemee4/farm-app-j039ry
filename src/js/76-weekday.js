@@ -239,9 +239,16 @@ function dayCard() {
       .filter(x => x.on || x.s.left)
       .sort((a, b) => b.on - a.on),
     main = J.filter(x => x.on);
-  let h = `<div class="sec-t">${t("오늘은")} ${t(WK_NAMES[wd - 1] + "요일")} <button type="button" data-a="tab" data-v="week">${t("한 주 보기")} ›</button></div><div class="panel wkcard"><div class="wk-say">${
-    main.length ? main.map(x => t(x.j.say)).join(" · ") : t("기본 관리만 하는 날")
-  }</div>`;
+  const say = main.length ? main.map(x => t(x.j.say)).join(" · ") : t("기본 관리만 하는 날"),
+    left = J.filter(x => !x.s.done && (x.s.left || (x.on && x.s.manual))).length;
+  let h;
+  if (ROOKIE)
+    h = `<div class="sec-t">${t("오늘은")} ${t(WK_NAMES[wd - 1] + "요일")} <button type="button" data-a="tab" data-v="week">${t("한 주 보기")} ›</button></div><div class="panel wkcard"><div class="wk-say">${say}</div>`;
+  else {
+    // 일반 홈: 한 줄만 보이고 누르면 펼침(대표 2027-01-01 ‘그날 할 일을 딱 이렇게 하는 게 좀 그렇다’)
+    h = `<div class="wkcard mini" data-tagme="1"><button type="button" class="wk-line" data-a="wkOpen" aria-expanded="${!!ui.wkOpen}"><i>${t(WK_NAMES[wd - 1])}</i><span>${say}</span>${left ? `<b>${t("남은 일")} ${left}</b>` : J.some(x => x.s.done) ? `<b class="ok">✓</b>` : ""}<em>${ui.wkOpen ? "▴" : "▾"}</em></button>`;
+    if (!ui.wkOpen) return h + "</div>";
+  }
   h += J.map(({ j, s, on }, i) => {
     const op = ui.wkHow === j.k,
       st = s.done
@@ -259,7 +266,13 @@ function dayCard() {
     return `<div class="wk-row ${s.done ? "done" : ""}"><b class="wk-n">${i + 1}</b><div class="wk-t"><b>${t(j.n)}${wkWho(j) ? ` <i class="wk-b">${wkWho(j)}</i>` : ""}</b><small>${st}</small>${s.who.length ? `<small class="wk-who">${esc(s.who.slice(0, 5).join(", "))}${s.who.length > 5 ? " …" : ""}</small>` : ""}</div><button class="act" type="button" data-a="wkHow" data-v="${j.k}" aria-expanded="${op}">${t("방법")}</button>${go}</div>${op ? `<div class="wk-how">${t(j.how)}</div>` : ""}`;
   }).join("");
   if (wkOff(wd)) h += `<div class="wk-off">🌙 ${wkOff(wd)}</div>`;
-  return h + `<div class="note">${t("매일: 아침 점검 · 사료 확인 · 폐사 확인")}</div></div>`;
+  return (
+    h +
+    (ROOKIE
+      ? `<div class="note">${t("매일: 아침 점검 · 사료 확인 · 폐사 확인")}</div>`
+      : `<button type="button" class="wk-more" data-a="tab" data-v="week">${t("한 주 보기")} ›</button>`) +
+    "</div>"
+  );
 }
 function vWeek() {
   const wd = wkNo(TODAY);
@@ -285,7 +298,7 @@ function vWeek() {
         .join(
           ""
         )}</div><div class="note">${t("두 주에 태어난 새끼를 한 돈군(약 100두)으로 묶어 같은 날 놓습니다. 모돈 백신은 분만에 너무 가까워지면 일주일 당깁니다.")}</div></div><div class="sec-t">${t("요일 바꾸기")}</div><div class="panel">` +
-      WK_JOBS.filter(j => wkD(j.k).length)
+      WK_JOBS.filter(j => FARM.week[j.k])
         .map(
           j =>
             `<div class="f"><span class="lb">${t(j.n)}</span><div class="chipwrap">${WK_NAMES.map((n, i) => `<button type="button" class="chip wrap ${wkD(j.k).includes(i + 1) ? "on" : ""}" data-a="wkSet" data-v="${j.k}" data-k="${i + 1}">${t(n)}</button>`).join("")}</div></div>`
@@ -407,6 +420,10 @@ document.addEventListener("change", e => {
   toast(t("저장했습니다"));
 });
 Object.assign(A, {
+  wkOpen: () => {
+    ui.wkOpen = !ui.wkOpen;
+    render();
+  },
   wkHow: v => {
     ui.wkHow = ui.wkHow === v ? "" : v;
     render();

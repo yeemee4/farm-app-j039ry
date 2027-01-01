@@ -95,7 +95,7 @@ function drawView() {
 }
 const missCount = day =>
   day < (state.startDate || "") ? 0 : DAILY.filter(t2 => dayStatus(day, t2).s === "miss").length;
-// 홈 ‘오늘 입력’ 버튼 하나 (신입 직원용 화면도 같이 씀)
+// 홈 ‘즐겨찾기’ 입력 버튼 하나 (신입 직원용 화면도 같이 씀)
 function quickBtn(q) {
   let cls = "",
     cnt = "";
@@ -144,7 +144,7 @@ function vHome() {
       .join("") +
     `</div>`;
   h += amHomeCard();
-  h += `<div class="sec-t">${t("오늘 입력")}</div><div class="qgrid q4">${QUICK.filter(
+  h += `<div class="sec-t">${t("즐겨찾기")}</div><div class="qgrid q4">${QUICK.filter(
     q => !(state.labels.hide || {})[q]
   )
     .map(quickBtn)
