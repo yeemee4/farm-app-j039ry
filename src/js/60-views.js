@@ -321,6 +321,8 @@ function openTodo(k) {
         acts = `<div class="acts"><button class="act pri" type="button" data-a="chk" data-v="임신" data-sow="${it.s.id}">${t("임신")}</button><button class="act warn" type="button" data-a="chk" data-v="재발" data-sow="${it.s.id}">${t("재발")}</button><button class="act bad" type="button" data-a="chk" data-v="공태" data-sow="${it.s.id}">${t("공태")}</button></div>`;
       else if (x.act === "tab:bcsmap")
         acts = `<div class="acts"><button class="act pri" type="button" data-a="tab" data-v="bcsmap">🗺 ${t("배치도로 BCS 입력")}</button></div>`;
+      else if (x.act === "regunew")
+        acts = `<div class="acts"><button class="act pri" type="button" data-a="reguEmpty">${t("레규 시작")}</button><button class="act" type="button" data-a="input" data-v="교배" data-sow="${it.s.id}">${t("발정 왔음 · 교배")}</button></div>`;
       else if (x.act === "movein")
         acts = `<div class="acts"><button class="act pri" type="button" data-a="movein" data-v="${it.s.id}">${t("분만사로 이동 완료")}</button></div>`;
       else if (x.act === "cull")

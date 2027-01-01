@@ -219,7 +219,18 @@ function buildTodos() {
   return memo("bt", buildTodos0).slice();
 }
 function buildTodos0() {
-  const g = { mate: [], remate: [], ret: [], preg: [], movein: [], farrow: [], wean: [], withdraw: [], cull: [] };
+  const g = {
+    mate: [],
+    remate: [],
+    regunew: [],
+    ret: [],
+    preg: [],
+    movein: [],
+    farrow: [],
+    wean: [],
+    withdraw: [],
+    cull: []
+  };
   activeSows().forEach(s => {
     const i = statusOf(s);
     if (i.stage === "이유" && REF >= mateOn(i.since) && i.d < state.cfgSt.weanNoMate)
@@ -231,7 +242,13 @@ function buildTodos0() {
       });
     if (i.key === "후보" && i.d >= 7 && i.d < state.cfgSt.giltNoMate)
       g.mate.push({ s, i, label: `${t("후보돈")} · ${t("도입")} ${i.d}${t("일째")}`, sev: "ok" });
-    if (i.stage === "재교배") g.remate.push({ s, i, label: `${t(i.lastResult)} ${kDate(i.since)}`, sev: "warn" });
+    if (i.stage === "재교배" && !reguHeld().has(s.id))
+      (isEmptySow(s, i) ? g.regunew : g.remate).push({
+        s,
+        i,
+        label: `${t(i.lastResult)} ${kDate(i.since)}`,
+        sev: "warn"
+      });
     if (i.stage === "교배" && i.d >= CFG.returnCheck[0] && i.d < state.cfgSt.mateNoCheck) {
       const pd = FARM.pregDays,
         inP = i.d >= pd[0] && i.d <= pd[1];
@@ -293,6 +310,7 @@ function buildTodos0() {
     { k: "pending", t: "폐사 조치 판단 대기", items: pending, act: "judge" },
     { k: "task", t: "폐사 후 조치", items: tasks, act: null },
     { k: "mate", t: "교배 대상 (이유 후 4일 · 후보돈)", items: g.mate, act: "교배" },
+    { k: "regunew", t: "공태 모돈 레규 시작", items: g.regunew, act: "regunew" },
     { k: "remate", t: "재교배 대기 (재발·공태)", items: g.remate, act: "교배" },
     { k: "ret", t: "재발·임신 확인 (교배 18일~ · 진단 21~23일)", items: g.ret, act: "check" },
     { k: "movein", t: "분만사 입식 (분만 7일 전)", items: g.movein, act: "movein" },

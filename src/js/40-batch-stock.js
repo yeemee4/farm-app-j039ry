@@ -250,6 +250,7 @@ function semenOrder() {
   };
   activeSows().forEach(s => {
     const i = statusOf(s);
+    if (reguHeld().has(s.id) || isEmptySow(s, i)) return; // 레규 그룹은 아래에서, 공태는 레규가 끝날 때 셈
     if (i.stage === "이유") {
       const m = mateOn(i.since);
       if (semenBy(m) <= TODAY && diff(i.since, TODAY) <= 7) add(m < TODAY ? TODAY : m, 1);

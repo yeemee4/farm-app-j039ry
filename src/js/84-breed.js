@@ -9,7 +9,20 @@ const BR_STAGES = [
   ["분만임박", "분만 임박"],
   ["포유", "포유"]
 ];
-const BR_TODO = ["regumate", "regu", "horm", "mate2", "mate", "remate", "ret", "movein", "farrow", "wean", "order"];
+const BR_TODO = [
+  "regumate",
+  "regu",
+  "horm",
+  "mate2",
+  "mate",
+  "regunew",
+  "remate",
+  "ret",
+  "movein",
+  "farrow",
+  "wean",
+  "order"
+];
 const BR_EV = ["교배", "임신확인", "분만", "이유"];
 // 최근 90일 성적: 첫 교배(같은 발정 3일 안은 하나) → 결과(임신·재발·공태·유산) · 재귀일수 · 정액별
 function breedStats(days = 90) {
@@ -169,6 +182,10 @@ function reguNow() {
   });
 }
 const reguSows = () => new Set(Object.keys(reguNow()));
+// 레규 그룹에 묶여 있는 모돈(시작 전·급여 중·끝나고 교배 기다리는 중) → 따로 교배·정액 주문을 세지 않음
+const reguHeld = () => memo("reguHeld", () => new Set(reguBatches().flatMap(b => b.d.sows)));
+// 공태 모돈 = 레규메이트 시작 대상(대표 2027-01-02 ‘공태면 레규가 들어가야 된다’). 재발은 이미 발정이 온 것이라 바로 교배
+const isEmptySow = (s, i) => i.stage === "재교배" && i.lastResult === "공태" && !s.cullPlan && !reguHeld().has(s.id);
 // 할 일: 오늘 아직 안 먹인 동기화 묶음 (꼭 할 일)
 function reguTodos() {
   let it = [];
@@ -221,7 +238,7 @@ function vRegu() {
       ${b.day <= b.d.days ? `<div class="setrow"><span>${t("매일 급여 시각")}</span><input type="time" value="${esc(b.d.at)}" data-rgat="${b.r.id}" aria-label="${t("매일 급여 시각")}"></div>` : ""}
       ${stopRow}<div class="sow-meta">${b.d.sows.join(", ")}</div></div>`;
       }).join("")
-    : `<div class="note">${t("진행 중인 동기화 그룹이 없습니다. 후보돈 여러 두를 한 번에 발정 오게 할 때 씁니다.")}</div>`;
+    : `<div class="note">${t("진행 중인 동기화 그룹이 없습니다. 후보돈·공태 모돈을 한 번에 발정 오게 할 때 씁니다.")}</div>`;
   const MT = mateAt(),
     done = reguGroups()
       .filter(g => addDays(g.data.start, g.data.days - 1) < TODAY && g.data.start >= addDays(TODAY, -365))
@@ -240,6 +257,17 @@ function vRegu() {
   return h;
 }
 Object.assign(A, {
+  // 공태 모돈 [레규 시작]: 공태 모돈을 모두 골라 둔 채로 동기화 시작 칸을 엶
+  reguEmpty: () => {
+    const sows = activeSows()
+      .filter(s => isEmptySow(s, statusOf(s)))
+      .map(s => s.id);
+    closeSheet();
+    ui.reguNew = { sows, start: TODAY, ml: reguCfg().ml, at: reguCfg().at };
+    A.tab("breed");
+    const el = $("#rgStart");
+    if (el) el.closest(".panel").scrollIntoView({ block: "start" });
+  },
   reguNew: () => {
     ui.reguNew = ui.reguNew ? null : { sows: [], start: TODAY, ml: reguCfg().ml, at: reguCfg().at };
     render();

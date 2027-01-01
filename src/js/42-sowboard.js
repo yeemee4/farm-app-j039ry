@@ -35,6 +35,10 @@ function sowActs(id, i) {
   let acts = "";
   if (["후보", "발정대기", "재발공태"].includes(i.key))
     acts += `<button class="act pri" type="button" data-a="input" data-v="교배" data-sow="${id}">${t("교배 입력")}</button>`;
+  if (isEmptySow(state.sows.find(x => x.id === id) || {}, i))
+    acts =
+      `<button class="act pri" type="button" data-a="reguEmpty">${t("레규 시작")}</button>` +
+      acts.replace("act pri", "act");
   if (i.stage === "교배")
     acts += `<button class="act pri" type="button" data-a="chk" data-v="임신" data-sow="${id}">${t("임신")}</button><button class="act warn" type="button" data-a="chk" data-v="재발" data-sow="${id}">${t("재발")}</button><button class="act bad" type="button" data-a="chk" data-v="공태" data-sow="${id}">${t("공태")}</button>`;
   if (i.stage === "임신")
