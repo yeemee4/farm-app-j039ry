@@ -179,6 +179,12 @@ function statusOf0(s) {
     sub = `${t("이유")} D+${d}`;
     heat = d >= 3 && d <= 7;
     cls = "c-wean";
+    if (weanEmpty(st.since)) {
+      key = "재발공태";
+      label = t("공태");
+      sub += ` · ${t("교배 못 함")}`;
+      cls = "c-ret";
+    }
   } else if (st.stage === "교배") {
     d = diff(st.mate, REF);
     key = "확인전";

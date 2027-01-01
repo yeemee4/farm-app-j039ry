@@ -61,6 +61,7 @@ function sowNext(s, i) {
     if (end >= REF) return ["레규 끝", end];
     if (diff(last, REF) <= 7) return ["교배", M[0], diff(M[0], last)];
   }
+  if (isEmptySow(s, i)) return ["레규 시작", REF];
   return i.stage === "이유" ? ["교배", mateOn(i.since)] : null;
 }
 // [글, 늦었는지]. 셋째 값 = 며칠 동안 해도 되는지(임신검정 21~23일째)

@@ -11,6 +11,11 @@ function myTodoBar() {
   return `<div class="chips">${can("admin") ? "" : `<button type="button" class="chip ${ui.myTodo ? "" : "on"}" data-a="myTodo" data-v="0">${t("전체")}</button><button type="button" class="chip ${ui.myTodo ? "on" : ""}" data-a="myTodo" data-v="1">${t("내 할 일")} ${n}</button>`}<button type="button" class="chip" data-a="tab" data-v="cal">📅 ${t("주간 달력")}</button></div>`;
 }
 // 19. 인계 메모: 내일(또는 모레) 할 일로 넘김
+// 번역은 서버가 붙임(Code.gs hoTranslate → state.hoTr[메모 id] = {src, tr}): 한글 메모 → 네팔어, 외국어 메모 → 한글. 늘 두 가지를 같이 보임
+const hoText = h => {
+  const x = (state.hoTr || {})[h.id];
+  return x && x.src === h.text && x.tr ? `${h.text} / ${x.tr}` : h.text;
+};
 function hoTodos() {
   const L = (state.handover || []).filter(h => h.due <= REF),
     items = L.filter(h => {
@@ -120,7 +125,7 @@ function calEvents() {
   );
   // 인계 메모(정액 도착 확인·백신 예정 등) · 요일표의 직접 하는 일(분만틀 세척·소독·기록 정리) (대표 2027-01-01 ‘내일 할 일이 달력에 안 들어간다’)
   (state.handover || []).forEach(h => {
-    if (h.due >= w0 && h.due <= end && !tdLog(tdKey("handover", h.id))) add(h.due, "인계 메모", h.text);
+    if (h.due >= w0 && h.due <= end && !tdLog(tdKey("handover", h.id))) add(h.due, "인계 메모", hoText(h));
   });
   dfList().forEach(([, d]) => {
     if (d.to >= w0 && d.to <= end) add(d.to, "미룬 일", d.n);

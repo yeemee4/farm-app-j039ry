@@ -382,7 +382,7 @@ function hormPlan() {
   });
   Object.values(live).forEach(s => {
     const i = statusOf(s);
-    if (i.stage !== "이유" || s.cullPlan || inG.has(s.id)) return;
+    if (i.stage !== "이유" || s.cullPlan || inG.has(s.id) || isEmptySow(s, i)) return;
     (W[i.since] = W[i.since] || []).push(s.id);
     const on = addDays(i.since, 7);
     if (on >= C.since) (no[on] = no[on] || []).push(s.id);

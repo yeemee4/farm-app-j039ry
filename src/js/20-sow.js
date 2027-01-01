@@ -99,7 +99,8 @@ function stalls() {
     const i = statusOf(s),
       d = i.d;
     const push = (why, sev = "warn") => out.push({ kind: "stall", s, i, why, sev });
-    if (i.stage === "이유" && d >= T.weanNoMate) push(tf("이유 후 {d}일째 교배 기록 없음", { d }), "bad");
+    if (i.stage === "이유" && d >= T.weanNoMate && !reguHeld().has(s.id))
+      push(tf("이유 후 {d}일째 교배 기록 없음", { d }), "bad");
     if (i.stage === "이유" && d >= 7 && s.loc === "분만사")
       push(tf("이유 후 {d}일째 위치가 분만사 (이동 기록 없음)", { d }));
     if (i.stage === "포유" && !weanSkip(s) && d >= T.farrowNoWean)
@@ -188,7 +189,7 @@ function tdName(it) {
             : it.cm
               ? kDate(it.cm.day) + " " + L(it.cm.type)
               : it.ho
-                ? it.ho.text
+                ? hoText(it.ho)
                 : it.am
                   ? it.am.barn
                   : it.fc
@@ -233,7 +234,13 @@ function buildTodos0() {
   };
   activeSows().forEach(s => {
     const i = statusOf(s);
-    if (i.stage === "이유" && REF >= mateOn(i.since) && i.d < state.cfgSt.weanNoMate)
+    if (
+      i.key === "발정대기" &&
+      i.stage === "이유" &&
+      !reguHeld().has(s.id) &&
+      REF >= mateOn(i.since) &&
+      i.d < state.cfgSt.weanNoMate
+    )
       g.mate.push({
         s,
         i,
@@ -242,11 +249,11 @@ function buildTodos0() {
       });
     if (i.key === "후보" && i.d >= 7 && i.d < state.cfgSt.giltNoMate)
       g.mate.push({ s, i, label: `${t("후보돈")} · ${t("도입")} ${i.d}${t("일째")}`, sev: "ok" });
-    if (i.stage === "재교배" && !reguHeld().has(s.id))
+    if ((i.stage === "재교배" && !reguHeld().has(s.id)) || isEmptySow(s, i))
       (isEmptySow(s, i) ? g.regunew : g.remate).push({
         s,
         i,
-        label: `${t(i.lastResult)} ${kDate(i.since)}`,
+        label: i.stage === "이유" ? i.sub : `${t(i.lastResult)} ${kDate(i.since)}`,
         sev: "warn"
       });
     if (i.stage === "교배" && i.d >= CFG.returnCheck[0] && i.d < state.cfgSt.mateNoCheck) {

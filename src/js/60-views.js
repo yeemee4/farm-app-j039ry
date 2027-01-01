@@ -188,7 +188,7 @@ function itemShort(it) {
         : it.cm
           ? kDate(it.cm.day).replace(/\s*\(.*\)/, "") + " " + L(it.cm.type)
           : it.ho
-            ? it.ho.text
+            ? hoText(it.ho)
             : it.am
               ? t(it.am.barn)
               : it.fc
@@ -303,7 +303,7 @@ function openTodo(k) {
       if (it.cm)
         return `<div class="sow"><div class="sow-top"><b>${esc(L(it.cm.type))}</b><span class="dd" style="color:var(--red)">${kDate(it.cm.day)}</span></div><div class="sow-meta">${it.label}</div><div class="acts"><button class="act pri" type="button" data-a="input" data-v="${it.cm.type}" data-date="${it.cm.day}">${t("입력")}</button><button class="act warn" type="button" data-a="cmZero" data-v="${it.cm.day}|${it.cm.type}">${t("없음")}</button></div></div>`;
       if (it.ho)
-        return `<div class="sow ${log ? "done" : ""}"><div class="sow-top"><b>${esc(it.ho.text)}</b></div><div class="sow-meta">${it.label}</div>${ck}</div>`;
+        return `<div class="sow ${log ? "done" : ""}"><div class="sow-top"><b>${esc(hoText(it.ho))}</b></div><div class="sow-meta">${it.label}</div>${ck}</div>`;
       if (it.ann)
         return `<div class="sow ${log ? "done" : ""}"><div class="sow-top"><b>${esc(tn(it.ann.name))}</b><span class="dd" style="color:${it.sev === "bad" ? "var(--red)" : "var(--amber)"}">${t("연간 일괄")}</span></div><div class="sow-meta">${it.label}</div>${ck}</div>`;
       if (it.order)

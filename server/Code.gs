@@ -155,6 +155,7 @@ var API = {
     D.forEach(function (r, i) { if (r.dirty) s.getRange(i + 2, 1, 1, W).setValues([cells(r, W)]); });
     if (app.length) s.getRange(s.getLastRow() + 1, 1, app.length, W).setValues(app.map(function (r) { return cells(r, W); }));
     if (msgs.length) discord(msgs);
+    R.forEach(function (r) { if (r.k === "key" && r.id === "handover" && !r.del) hoTranslate(r.farm, r.j); });
     logA(S.acc, "push", R.length);
     return { ok: true, n: R.length, cursor: base + R.length };
   },
@@ -291,6 +292,25 @@ function restoreBackup() {
 }
 
 // ---------- 시간 알림: 앱이 만든 계획(key alarm§plan = [{id,at:"yyyy-MM-dd HH:mm",msg}]) 중 시각이 된 것을 한 번씩 보냄 ----------
+// 인계 메모 자동 번역(구글 번역): 한글 → 네팔어, 한글이 없는 글 → 한글. 메모마다 key 행 'hoTr§메모id' = {src,tr}
+// 이미 두 가지로 적힌 메모는 건너뜀. 번역이 안 돼도 메모 저장에는 영향 없음(다음 메모 저장 때 다시 해 봄)
+function hoTranslate(farm, json) {
+  try {
+    var have = {}, n = 0, s = sh("data");
+    dataRows().forEach(function (r, i) { if (r[0] === farm && r[1] === "key" && String(r[2]).indexOf("hoTr\u00a7") === 0) have[String(r[2])] = { i: i, j: String(r[3]) }; });
+    JSON.parse(json).slice(-30).forEach(function (h) {
+      var x = String(h && h.text || ""), ko = /[가-힣]/.test(x), id = "hoTr\u00a7" + (h && h.id), o = have[id], old = null;
+      if (!x || !h.id || (ko && /[\u0900-\u097f]/.test(x)) || n >= 5) return;
+      try { old = o && JSON.parse(o.j); } catch (e) {}
+      if (old && old.src === x) return;
+      n++;
+      var tr = LanguageApp.translate(x, ko ? "ko" : "", ko ? "ne" : "ko");
+      if (!tr || tr === x) return;
+      var row = [farm, "key", id, JSON.stringify({ src: x, tr: tr }), nextSeq(1) + 1, 0, "server", nowIso()];
+      if (o) s.getRange(o.i + 2, 1, 1, 8).setValues([row]); else s.appendRow(row);
+    });
+  } catch (e) { logA("server", "translate-fail", String(e && e.message || e).slice(0, 200)); }
+}
 function alarmTick() { alarmCheck(new Date()); }
 function alarmCheck(now) {
   if (!props().getProperty("DISCORD")) return;   // 디스코드 주소가 없으면 '보냄' 표시도 하지 않음(주소 넣은 뒤 보내지게)

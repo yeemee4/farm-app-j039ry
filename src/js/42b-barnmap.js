@@ -119,7 +119,7 @@ function stallLook(s, b) {
     l2 = "";
   } else {
     c = "ret";
-    l1 = i.key === "재발공태" ? t("재발") : i.label;
+    l1 = i.label;
     l2 = st.since ? diff(st.since, TODAY) + "" : "";
   }
   // 말로 풀어 쓴 상태 · 다음 일정 · 산차·BCS

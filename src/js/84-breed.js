@@ -9,20 +9,7 @@ const BR_STAGES = [
   ["분만임박", "분만 임박"],
   ["포유", "포유"]
 ];
-const BR_TODO = [
-  "regumate",
-  "regu",
-  "horm",
-  "mate2",
-  "mate",
-  "regunew",
-  "remate",
-  "ret",
-  "movein",
-  "farrow",
-  "wean",
-  "order"
-];
+const BR_TODO = ["regumate", "regu", "horm", "mate2", "mate", "remate", "ret", "movein", "farrow", "wean", "order"];
 const BR_EV = ["교배", "임신확인", "분만", "이유"];
 // 최근 90일 성적: 첫 교배(같은 발정 3일 안은 하나) → 결과(임신·재발·공태·유산) · 재귀일수 · 정액별
 function breedStats(days = 90) {
@@ -92,6 +79,7 @@ function vBreed() {
   // 3. 오늘 번식 할 일
   const td = buildTodos().filter(x => BR_TODO.includes(x.k) && x.items.length);
   h +=
+    vEmpty() +
     vRegu() +
     `<div class="sec-t">${t("오늘 번식 할 일")} <span>${td.reduce((s, x) => s + bLeft(x), 0)}${t("묶음")}</span></div>`;
   h += td.length
@@ -185,7 +173,32 @@ const reguSows = () => new Set(Object.keys(reguNow()));
 // 레규 그룹에 묶여 있는 모돈(시작 전·급여 중·끝나고 교배 기다리는 중) → 따로 교배·정액 주문을 세지 않음
 const reguHeld = () => memo("reguHeld", () => new Set(reguBatches().flatMap(b => b.d.sows)));
 // 공태 모돈 = 레규메이트 시작 대상(대표 2027-01-02 ‘공태면 레규가 들어가야 된다’). 재발은 이미 발정이 온 것이라 바로 교배
-const isEmptySow = (s, i) => i.stage === "재교배" && i.lastResult === "공태" && !s.cullPlan && !reguHeld().has(s.id);
+// 이유하고 발정 시기(이유 뒤 7일)에 교배를 못 한 모돈도 공태. PG600 을 놓았으면 약 듣는 7일을 더 기다림
+const EMPTY_D = 8;
+function weanEmpty(since) {
+  const d = diff(since, REF);
+  if (d < EMPTY_D) return false;
+  return !(d <= 14 && tdLog(tdKey("horm", `pg|${addDays(since, 7)}`)));
+}
+const isEmptySow = (s, i) =>
+  ((i.stage === "재교배" && i.lastResult === "공태") || (i.stage === "이유" && i.key === "재발공태")) &&
+  !s.cullPlan &&
+  !reguHeld().has(s.id);
+// 번식 탭 ‘공태 모돈’ 칸(대표 2027-01-02)
+function vEmpty() {
+  const L = activeSows()
+    .map(s => [s, statusOf(s)])
+    .filter(([s, i]) => isEmptySow(s, i));
+  return `<div class="sec-t">${t("공태 모돈")} <span>${L.length}${t("두")}</span></div><div class="panel">${
+    L.length
+      ? L.map(
+          ([s, i]) =>
+            `<div class="setrow"><span><button type="button" class="linkbtn" data-a="sowd" data-v="${s.id}"><b>${s.id}</b> ›</button></span><span class="sow-meta">${esc(i.sub)}</span></div>`
+        ).join("") +
+        `<div class="acts"><button class="act pri" type="button" data-a="reguEmpty">${t("레규 시작")} (${L.length}${t("두")})</button></div>`
+      : `<div class="note">${t("레규를 시작할 공태 모돈이 없습니다.")}</div>`
+  }</div>`;
+}
 // 할 일: 오늘 아직 안 먹인 동기화 묶음 (꼭 할 일)
 function reguTodos() {
   let it = [];

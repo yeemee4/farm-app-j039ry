@@ -1245,7 +1245,7 @@ const ICON_IMG={"BCS": "data:image/webp;base64,UklGRmQIAABXRUJQVlA4IFgIAAAQKgCdA
 const BUILD_TAGS=true;
 const MODE="setup";
 const ENV="test";
-const BUILD_AT="01-02 08:33";
+const BUILD_AT="01-02 08:36";
 /* ================= 농장 설정 (비담농장) =================
    농장마다 다른 값은 모두 여기. 피드백으로 바뀌는 값은 이 파일만 고친다. */
 const APP_VER = "v1.0";
@@ -2425,7 +2425,8 @@ function stalls() {
     const i = statusOf(s),
       d = i.d;
     const push = (why, sev = "warn") => out.push({ kind: "stall", s, i, why, sev });
-    if (i.stage === "이유" && d >= T.weanNoMate) push(tf("이유 후 {d}일째 교배 기록 없음", { d }), "bad");
+    if (i.stage === "이유" && d >= T.weanNoMate && !reguHeld().has(s.id))
+      push(tf("이유 후 {d}일째 교배 기록 없음", { d }), "bad");
     if (i.stage === "이유" && d >= 7 && s.loc === "분만사")
       push(tf("이유 후 {d}일째 위치가 분만사 (이동 기록 없음)", { d }));
     if (i.stage === "포유" && !weanSkip(s) && d >= T.farrowNoWean)
@@ -2514,7 +2515,7 @@ function tdName(it) {
             : it.cm
               ? kDate(it.cm.day) + " " + L(it.cm.type)
               : it.ho
-                ? it.ho.text
+                ? hoText(it.ho)
                 : it.am
                   ? it.am.barn
                   : it.fc
@@ -2559,7 +2560,13 @@ function buildTodos0() {
   };
   activeSows().forEach(s => {
     const i = statusOf(s);
-    if (i.stage === "이유" && REF >= mateOn(i.since) && i.d < state.cfgSt.weanNoMate)
+    if (
+      i.key === "발정대기" &&
+      i.stage === "이유" &&
+      !reguHeld().has(s.id) &&
+      REF >= mateOn(i.since) &&
+      i.d < state.cfgSt.weanNoMate
+    )
       g.mate.push({
         s,
         i,
@@ -2568,11 +2575,11 @@ function buildTodos0() {
       });
     if (i.key === "후보" && i.d >= 7 && i.d < state.cfgSt.giltNoMate)
       g.mate.push({ s, i, label: `${t("후보돈")} · ${t("도입")} ${i.d}${t("일째")}`, sev: "ok" });
-    if (i.stage === "재교배" && !reguHeld().has(s.id))
+    if ((i.stage === "재교배" && !reguHeld().has(s.id)) || isEmptySow(s, i))
       (isEmptySow(s, i) ? g.regunew : g.remate).push({
         s,
         i,
-        label: `${t(i.lastResult)} ${kDate(i.since)}`,
+        label: i.stage === "이유" ? i.sub : `${t(i.lastResult)} ${kDate(i.since)}`,
         sev: "warn"
       });
     if (i.stage === "교배" && i.d >= CFG.returnCheck[0] && i.d < state.cfgSt.mateNoCheck) {
@@ -5081,7 +5088,7 @@ function stallLook(s, b) {
     l2 = "";
   } else {
     c = "ret";
-    l1 = i.key === "재발공태" ? t("재발") : i.label;
+    l1 = i.label;
     l2 = st.since ? diff(st.since, TODAY) + "" : "";
   }
   // 말로 풀어 쓴 상태 · 다음 일정 · 산차·BCS
@@ -14211,7 +14218,15 @@ Object.assign(TR, {
     "เริ่ม Regu แม่ท้องว่าง"
   ],
   "레규 시작": ["Bắt đầu Regu", "रेगु सुरु", "ចាប់ផ្តើម Regu", "เริ่ม Regu"],
-  "발정 왔음 · 교배": ["Đã động dục · phối", "राँकी आयो · मिलन", "មានរដូវ · បង្កាត់", "เป็นสัดแล้ว · ผสม"]
+  "발정 왔음 · 교배": ["Đã động dục · phối", "राँकी आयो · मिलन", "មានរដូវ · បង្កាត់", "เป็นสัดแล้ว · ผสม"],
+  "공태 모돈": ["Nái không đậu thai", "खाली माउ", "មេមិនពពោះ", "แม่ท้องว่าง"],
+  "교배 못 함": ["chưa phối", "मिलन भएन", "មិនបានបង្កាត់", "ไม่ได้ผสม"],
+  "레규를 시작할 공태 모돈이 없습니다.": [
+    "Không có nái cần bắt đầu Regu.",
+    "रेगु सुरु गर्नुपर्ने खाली माउ छैन।",
+    "គ្មានមេដែលត្រូវចាប់ផ្តើម Regu ទេ។",
+    "ไม่มีแม่ท้องว่างที่ต้องเริ่ม Regu"
+  ]
 });
 /* ================= v0.3 · 목록·계정·권한 ================= */
 const SEMENS = ["듀록 정액", "요크셔 정액", "랜드레이스 정액", "자연교배"],
@@ -14394,6 +14409,12 @@ function statusOf0(s) {
     sub = `${t("이유")} D+${d}`;
     heat = d >= 3 && d <= 7;
     cls = "c-wean";
+    if (weanEmpty(st.since)) {
+      key = "재발공태";
+      label = t("공태");
+      sub += ` · ${t("교배 못 함")}`;
+      cls = "c-ret";
+    }
   } else if (st.stage === "교배") {
     d = diff(st.mate, REF);
     key = "확인전";
@@ -14730,7 +14751,7 @@ function itemShort(it) {
         : it.cm
           ? kDate(it.cm.day).replace(/\s*\(.*\)/, "") + " " + L(it.cm.type)
           : it.ho
-            ? it.ho.text
+            ? hoText(it.ho)
             : it.am
               ? t(it.am.barn)
               : it.fc
@@ -14845,7 +14866,7 @@ function openTodo(k) {
       if (it.cm)
         return `<div class="sow"><div class="sow-top"><b>${esc(L(it.cm.type))}</b><span class="dd" style="color:var(--red)">${kDate(it.cm.day)}</span></div><div class="sow-meta">${it.label}</div><div class="acts"><button class="act pri" type="button" data-a="input" data-v="${it.cm.type}" data-date="${it.cm.day}">${t("입력")}</button><button class="act warn" type="button" data-a="cmZero" data-v="${it.cm.day}|${it.cm.type}">${t("없음")}</button></div></div>`;
       if (it.ho)
-        return `<div class="sow ${log ? "done" : ""}"><div class="sow-top"><b>${esc(it.ho.text)}</b></div><div class="sow-meta">${it.label}</div>${ck}</div>`;
+        return `<div class="sow ${log ? "done" : ""}"><div class="sow-top"><b>${esc(hoText(it.ho))}</b></div><div class="sow-meta">${it.label}</div>${ck}</div>`;
       if (it.ann)
         return `<div class="sow ${log ? "done" : ""}"><div class="sow-top"><b>${esc(tn(it.ann.name))}</b><span class="dd" style="color:${it.sev === "bad" ? "var(--red)" : "var(--amber)"}">${t("연간 일괄")}</span></div><div class="sow-meta">${it.label}</div>${ck}</div>`;
       if (it.order)
@@ -15039,6 +15060,7 @@ function sowNext(s, i) {
     if (end >= REF) return ["레규 끝", end];
     if (diff(last, REF) <= 7) return ["교배", M[0], diff(M[0], last)];
   }
+  if (isEmptySow(s, i)) return ["레규 시작", REF];
   return i.stage === "이유" ? ["교배", mateOn(i.since)] : null;
 }
 // [글, 늦었는지]. 셋째 값 = 며칠 동안 해도 되는지(임신검정 21~23일째)
@@ -17822,6 +17844,11 @@ function myTodoBar() {
   return `<div class="chips">${can("admin") ? "" : `<button type="button" class="chip ${ui.myTodo ? "" : "on"}" data-a="myTodo" data-v="0">${t("전체")}</button><button type="button" class="chip ${ui.myTodo ? "on" : ""}" data-a="myTodo" data-v="1">${t("내 할 일")} ${n}</button>`}<button type="button" class="chip" data-a="tab" data-v="cal">📅 ${t("주간 달력")}</button></div>`;
 }
 // 19. 인계 메모: 내일(또는 모레) 할 일로 넘김
+// 번역은 서버가 붙임(Code.gs hoTranslate → state.hoTr[메모 id] = {src, tr}): 한글 메모 → 네팔어, 외국어 메모 → 한글. 늘 두 가지를 같이 보임
+const hoText = h => {
+  const x = (state.hoTr || {})[h.id];
+  return x && x.src === h.text && x.tr ? `${h.text} / ${x.tr}` : h.text;
+};
 function hoTodos() {
   const L = (state.handover || []).filter(h => h.due <= REF),
     items = L.filter(h => {
@@ -17931,7 +17958,7 @@ function calEvents() {
   );
   // 인계 메모(정액 도착 확인·백신 예정 등) · 요일표의 직접 하는 일(분만틀 세척·소독·기록 정리) (대표 2027-01-01 ‘내일 할 일이 달력에 안 들어간다’)
   (state.handover || []).forEach(h => {
-    if (h.due >= w0 && h.due <= end && !tdLog(tdKey("handover", h.id))) add(h.due, "인계 메모", h.text);
+    if (h.due >= w0 && h.due <= end && !tdLog(tdKey("handover", h.id))) add(h.due, "인계 메모", hoText(h));
   });
   dfList().forEach(([, d]) => {
     if (d.to >= w0 && d.to <= end) add(d.to, "미룬 일", d.n);
@@ -18724,7 +18751,7 @@ function hormPlan() {
   });
   Object.values(live).forEach(s => {
     const i = statusOf(s);
-    if (i.stage !== "이유" || s.cullPlan || inG.has(s.id)) return;
+    if (i.stage !== "이유" || s.cullPlan || inG.has(s.id) || isEmptySow(s, i)) return;
     (W[i.since] = W[i.since] || []).push(s.id);
     const on = addDays(i.since, 7);
     if (on >= C.since) (no[on] = no[on] || []).push(s.id);
@@ -20909,20 +20936,7 @@ const BR_STAGES = [
   ["분만임박", "분만 임박"],
   ["포유", "포유"]
 ];
-const BR_TODO = [
-  "regumate",
-  "regu",
-  "horm",
-  "mate2",
-  "mate",
-  "regunew",
-  "remate",
-  "ret",
-  "movein",
-  "farrow",
-  "wean",
-  "order"
-];
+const BR_TODO = ["regumate", "regu", "horm", "mate2", "mate", "remate", "ret", "movein", "farrow", "wean", "order"];
 const BR_EV = ["교배", "임신확인", "분만", "이유"];
 // 최근 90일 성적: 첫 교배(같은 발정 3일 안은 하나) → 결과(임신·재발·공태·유산) · 재귀일수 · 정액별
 function breedStats(days = 90) {
@@ -20992,6 +21006,7 @@ function vBreed() {
   // 3. 오늘 번식 할 일
   const td = buildTodos().filter(x => BR_TODO.includes(x.k) && x.items.length);
   h +=
+    vEmpty() +
     vRegu() +
     `<div class="sec-t">${t("오늘 번식 할 일")} <span>${td.reduce((s, x) => s + bLeft(x), 0)}${t("묶음")}</span></div>`;
   h += td.length
@@ -21085,7 +21100,32 @@ const reguSows = () => new Set(Object.keys(reguNow()));
 // 레규 그룹에 묶여 있는 모돈(시작 전·급여 중·끝나고 교배 기다리는 중) → 따로 교배·정액 주문을 세지 않음
 const reguHeld = () => memo("reguHeld", () => new Set(reguBatches().flatMap(b => b.d.sows)));
 // 공태 모돈 = 레규메이트 시작 대상(대표 2027-01-02 ‘공태면 레규가 들어가야 된다’). 재발은 이미 발정이 온 것이라 바로 교배
-const isEmptySow = (s, i) => i.stage === "재교배" && i.lastResult === "공태" && !s.cullPlan && !reguHeld().has(s.id);
+// 이유하고 발정 시기(이유 뒤 7일)에 교배를 못 한 모돈도 공태. PG600 을 놓았으면 약 듣는 7일을 더 기다림
+const EMPTY_D = 8;
+function weanEmpty(since) {
+  const d = diff(since, REF);
+  if (d < EMPTY_D) return false;
+  return !(d <= 14 && tdLog(tdKey("horm", `pg|${addDays(since, 7)}`)));
+}
+const isEmptySow = (s, i) =>
+  ((i.stage === "재교배" && i.lastResult === "공태") || (i.stage === "이유" && i.key === "재발공태")) &&
+  !s.cullPlan &&
+  !reguHeld().has(s.id);
+// 번식 탭 ‘공태 모돈’ 칸(대표 2027-01-02)
+function vEmpty() {
+  const L = activeSows()
+    .map(s => [s, statusOf(s)])
+    .filter(([s, i]) => isEmptySow(s, i));
+  return `<div class="sec-t">${t("공태 모돈")} <span>${L.length}${t("두")}</span></div><div class="panel">${
+    L.length
+      ? L.map(
+          ([s, i]) =>
+            `<div class="setrow"><span><button type="button" class="linkbtn" data-a="sowd" data-v="${s.id}"><b>${s.id}</b> ›</button></span><span class="sow-meta">${esc(i.sub)}</span></div>`
+        ).join("") +
+        `<div class="acts"><button class="act pri" type="button" data-a="reguEmpty">${t("레규 시작")} (${L.length}${t("두")})</button></div>`
+      : `<div class="note">${t("레규를 시작할 공태 모돈이 없습니다.")}</div>`
+  }</div>`;
+}
 // 할 일: 오늘 아직 안 먹인 동기화 묶음 (꼭 할 일)
 function reguTodos() {
   let it = [];
