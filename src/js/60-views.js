@@ -144,7 +144,9 @@ function vHome() {
       .join("") +
     `</div>`;
   h += amHomeCard();
-  h += `<div class="sec-t">${t("오늘 입력")}</div><div class="qgrid">${QUICK.filter(q => !(state.labels.hide || {})[q])
+  h += `<div class="sec-t">${t("오늘 입력")}</div><div class="qgrid q4">${QUICK.filter(
+    q => !(state.labels.hide || {})[q]
+  )
     .map(quickBtn)
     .join("")}</div>`;
   h += `<div class="note">${t("빨간 테두리: 오늘 아직 입력하지 않은 매일 기록 · 파란 0: ‘오늘 없음’으로 확인함")}</div>`;

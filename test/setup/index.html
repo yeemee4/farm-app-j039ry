@@ -922,6 +922,13 @@ body.sa-padon{padding-bottom:250px}
 .bl-room{padding-right:108px;min-height:58px}.bl-info{padding-right:108px;flex-wrap:wrap}
 .bm-st.bcs-need rect{stroke:#E07B24;stroke-width:3}.bm-st.bcs-done rect{stroke:#12A150;stroke-width:3}.bm-st.pk-off{opacity:.42}.bm-st.pk-done{opacity:.6}.bm-st.pk-tg rect{stroke:#2A78D6;stroke-width:3}.bm-st.pk-sel rect{fill:#0B7A3B;stroke:#0B7A3B;stroke-width:3}.bm-st.pk-sel text{fill:#fff}
 .bl-how.bl-room{min-height:116px}
+/* 홈 입력 버튼 4열(대표 2027-01-01): 글자는 그림 아래 불투명한 띠에 진하게, 신입 화면은 3열 그대로 */
+.qgrid.q4{grid-template-columns:repeat(4,minmax(0,1fr));gap:9px 7px}
+.qgrid.q4 .qbtn.pic{min-height:0;align-content:stretch;grid-template-rows:auto 1fr;background:var(--surface)}
+.qgrid.q4 .qbtn.pic .ic.tile{border-radius:10.5px 10.5px 0 0;aspect-ratio:1/.86}
+.qgrid.q4 .qbtn.pic .ic.tile img{height:auto;aspect-ratio:1/1;object-fit:cover}
+.qgrid.q4 .qbtn.pic .qlb{position:static;width:100%;box-sizing:border-box;display:grid;place-items:center;padding:5px 1px 6px;background:var(--surface);color:var(--ink);font-size:15px;line-height:1.2;letter-spacing:-.4px;text-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;border-radius:0 0 10.5px 10.5px;overflow-wrap:anywhere}
+.qgrid.q4 .qbtn.pic .cnt{min-width:26px;height:26px;padding:0 6px;border-radius:13px;font-size:18px;top:-7px;right:-5px}
 /* ===== v0.5 현황판 대시보드 ===== */
 .dash{--bg:#0E1411;--sf:#17201B;--ln:#2A3630;--fg:#EEF3EF;--mu:#9DB0A5;--tr:#22302a;background:var(--bg);color:var(--fg);border-radius:16px;padding:14px;display:grid;gap:12px;grid-template-columns:1fr;grid-template-areas:"top" "main" "side" "strip"}
 .dash.has-side{grid-template-columns:minmax(0,1fr) minmax(300px,24%);grid-template-areas:"top top" "main side" "strip side"}
@@ -1223,7 +1230,7 @@ html[data-skin="soft"] .act.pri,html[data-skin="soft"] .save{background:#E07A8F;
 /* ===== PC 화면: 더 넓게 (min-width 규칙 → build.py가 PC 설정으로도 켬) ===== */
 .hd .pcbtn{margin-left:auto;font-size:18px;width:38px;height:34px;border:1px solid var(--line);border-radius:999px;display:grid;place-items:center;background:var(--surface)}
 @media (min-width:1024px){:where(html:not([data-pc="off"])) .sowtiles{grid-template-columns:repeat(6,minmax(0,1fr))}
-:where(html:not([data-pc="off"])) .qgrid{grid-template-columns:repeat(6,minmax(0,1fr))}
+:where(html:not([data-pc="off"])) .qgrid,:where(html:not([data-pc="off"])) .qgrid.q4{grid-template-columns:repeat(6,minmax(0,1fr))}
 :where(html:not([data-pc="off"])) .homegrid{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
 :where(html:not([data-pc="off"])) main{max-width:1440px}
 :where(html:not([data-pc="off"])) .scrim{align-items:center;padding:32px}
@@ -1231,7 +1238,7 @@ html[data-skin="soft"] .act.pri,html[data-skin="soft"] .save{background:#E07A8F;
 :where(html:not([data-pc="off"])) .sheet.wide{max-width:900px}
 :where(html:not([data-pc="off"])) .qbtn:hover,:where(html:not([data-pc="off"])) .stile:hover,:where(html:not([data-pc="off"])) .todo:hover,:where(html:not([data-pc="off"])) .chip:hover{filter:brightness(.97)}}
 :where(html[data-pc="on"]) .sowtiles{grid-template-columns:repeat(6,minmax(0,1fr))}
-:where(html[data-pc="on"]) .qgrid{grid-template-columns:repeat(6,minmax(0,1fr))}
+:where(html[data-pc="on"]) .qgrid,:where(html[data-pc="on"]) .qgrid.q4{grid-template-columns:repeat(6,minmax(0,1fr))}
 :where(html[data-pc="on"]) .homegrid{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
 :where(html[data-pc="on"]) main{max-width:1440px}
 :where(html[data-pc="on"]) .scrim{align-items:center;padding:32px}
@@ -1268,7 +1275,7 @@ const ICON_IMG={"BCS": "data:image/webp;base64,UklGRmQIAABXRUJQVlA4IFgIAAAQKgCdA
 const BUILD_TAGS=true;
 const MODE="setup";
 const ENV="test";
-const BUILD_AT="01-01 20:24";
+const BUILD_AT="01-01 20:26";
 /* ================= 농장 설정 (비담농장) =================
    농장마다 다른 값은 모두 여기. 피드백으로 바뀌는 값은 이 파일만 고친다. */
 const APP_VER = "v1.0";
@@ -1923,8 +1930,11 @@ const QUICK = [
   "재고",
   "특이사항",
   "도입",
-  "BCS"
-]; // 급여·출입·소독·분뇨 입력은 코드만 남기고 화면에서 뺌(대표 2027-01-01 ‘우리가 만든 게 아닌데’)
+  "BCS",
+  "출입",
+  "소독",
+  "분뇨"
+]; // 급여 입력은 코드만 남기고 화면에서 뺌 · 출입·소독·분뇨는 뺐다가 맨 아래로 다시 넣음(대표 2027-01-01)
 const DAILY = ["폐사", "교배", "분만", "이유", "이동", "사료"];
 
 /* ================= 날짜 ================= */
@@ -14144,7 +14154,9 @@ function vHome() {
       .join("") +
     `</div>`;
   h += amHomeCard();
-  h += `<div class="sec-t">${t("오늘 입력")}</div><div class="qgrid">${QUICK.filter(q => !(state.labels.hide || {})[q])
+  h += `<div class="sec-t">${t("오늘 입력")}</div><div class="qgrid q4">${QUICK.filter(
+    q => !(state.labels.hide || {})[q]
+  )
     .map(quickBtn)
     .join("")}</div>`;
   h += `<div class="note">${t("빨간 테두리: 오늘 아직 입력하지 않은 매일 기록 · 파란 0: ‘오늘 없음’으로 확인함")}</div>`;

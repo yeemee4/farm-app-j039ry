@@ -375,3 +375,10 @@ body.sa-padon{padding-bottom:250px}
 .bl-room{padding-right:108px;min-height:58px}.bl-info{padding-right:108px;flex-wrap:wrap}
 .bm-st.bcs-need rect{stroke:#E07B24;stroke-width:3}.bm-st.bcs-done rect{stroke:#12A150;stroke-width:3}.bm-st.pk-off{opacity:.42}.bm-st.pk-done{opacity:.6}.bm-st.pk-tg rect{stroke:#2A78D6;stroke-width:3}.bm-st.pk-sel rect{fill:#0B7A3B;stroke:#0B7A3B;stroke-width:3}.bm-st.pk-sel text{fill:#fff}
 .bl-how.bl-room{min-height:116px}
+/* 홈 입력 버튼 4열(대표 2027-01-01): 글자는 그림 아래 불투명한 띠에 진하게, 신입 화면은 3열 그대로 */
+.qgrid.q4{grid-template-columns:repeat(4,minmax(0,1fr));gap:9px 7px}
+.qgrid.q4 .qbtn.pic{min-height:0;align-content:stretch;grid-template-rows:auto 1fr;background:var(--surface)}
+.qgrid.q4 .qbtn.pic .ic.tile{border-radius:10.5px 10.5px 0 0;aspect-ratio:1/.86}
+.qgrid.q4 .qbtn.pic .ic.tile img{height:auto;aspect-ratio:1/1;object-fit:cover}
+.qgrid.q4 .qbtn.pic .qlb{position:static;width:100%;box-sizing:border-box;display:grid;place-items:center;padding:5px 1px 6px;background:var(--surface);color:var(--ink);font-size:15px;line-height:1.2;letter-spacing:-.4px;text-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;border-radius:0 0 10.5px 10.5px;overflow-wrap:anywhere}
+.qgrid.q4 .qbtn.pic .cnt{min-width:26px;height:26px;padding:0 6px;border-radius:13px;font-size:18px;top:-7px;right:-5px}
