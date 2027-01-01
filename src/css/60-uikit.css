@@ -189,7 +189,6 @@ svg.chart{width:100%;height:auto;overflow:visible}svg.chart text{font-size:10px;
 .bm-next{fill:url(#nxPat);fill:rgba(18,161,80,.18);stroke:#12A150;stroke-width:2;stroke-dasharray:5 3;pointer-events:none}.bm-nx{font-size:18px;font-weight:900;fill:#12A150;text-anchor:middle;pointer-events:none;opacity:.85}
 .bl-st.next{background:repeating-linear-gradient(135deg,rgba(18,161,80,.16) 0 8px,rgba(18,161,80,.06) 8px 16px);border:2px dashed #12A150}.bl-st.next .bl-em{color:#12A150;font-weight:800}
 .bl-aisle{display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:4px 0}.bl-aisle i{font-style:normal;font-size:10px;font-weight:800;color:#12A150;text-align:center;line-height:1.2}
-.bl-mini{display:grid;grid-template-columns:120px 1fr;gap:10px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px;margin-bottom:8px}.bl-mini>div{display:grid;gap:2px;font-size:12.5px}.bl-mini b{font-size:13.5px}.bl-mini small{color:var(--muted)}.bl-mini .bm-svg{width:120px;height:auto}.bl-nxt{color:#12A150;font-weight:800}
 /* 칸 목록 버튼: 3줄 (모돈 번호 / 상태 / 고른 정보) */
 .bl-st{grid-template-columns:28px 1fr;grid-template-rows:auto auto auto;row-gap:1px;min-height:62px;padding:5px 8px 5px 0}
 .bl-st .bl-id{grid-row:1/4;align-self:start;padding-top:2px}.bl-st b{grid-column:2;font-size:15px}.bl-st span{grid-column:2;grid-row:auto;font-size:12.5px;color:#1D2420}.bl-st em{grid-column:2;grid-row:auto;justify-self:start;font-size:12px;color:#55615A;font-weight:700}
@@ -197,12 +196,12 @@ svg.chart{width:100%;height:auto;overflow:visible}svg.chart text{font-size:10px;
 @media (max-width:420px){.bl-st{grid-template-columns:26px 1fr;grid-template-rows:auto auto auto}.bl-st span,.bl-st em{grid-column:2;grid-row:auto;font-size:11.5px;justify-self:start}}
 .bl-how{font-size:12px;margin:0 0 6px}.bl-info{margin-bottom:4px}
 /* BCS 배치도 */
-.bm-st.bcs-need rect:first-child{stroke:#E07B24;stroke-width:3}.bm-st.bcs-done rect:first-child{stroke:#12A150;stroke-width:3}
+.bl-st.bcs-need{box-shadow:inset 0 0 0 2px #E07B24}.bl-st.bcs-need em{color:#C05A0E}.bl-st.bcs-done em{color:#12A150}
 .bcs-pick{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:10px 0}.bcs-b{font:900 22px var(--mono);padding:14px 0;border-radius:12px;border:2px solid var(--line);background:var(--surface);color:var(--ink)}
 .bcs-b.b1,.bcs-b.b1_5,.bcs-b.b2{border-color:#D64545}.bcs-b.b2_5,.bcs-b.b3,.bcs-b.b3_5{border-color:#2fb36d}.bcs-b.b4,.bcs-b.b4_5,.bcs-b.b5{border-color:#E8A317}
 /* 기록 입력 배치도 선택 */
-.bm-st.pk-off{opacity:.42}.bm-st.pk-done{opacity:.6}.bm-st.pk-tg rect:first-child{stroke:#2A78D6;stroke-width:3}
-.bm-st.pk-sel{opacity:1}.bm-st.pk-sel rect:first-child{fill:#0B7A3B;stroke:#0B7A3B;stroke-width:3}.bm-st.pk-sel text{fill:#fff}
+.bl-st.pk-off{opacity:.42}.bl-st.pk-tg{box-shadow:inset 0 0 0 2px #2A78D6}.bl-st.pk-tg em{color:#2A78D6}.bl-st.pk-done{opacity:.7}.bl-st.pk-done em{color:#12A150}
+.bl-st.pk-sel{outline:3px solid var(--accent);outline-offset:-3px;opacity:1}.bl-st.pk-sel em{color:var(--accent);font-weight:900}
 /* 현장 카드(모돈현황판) */
 .sc-seg{margin:0 0 10px}
 .sc-now{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px;margin:0 0 8px;color:var(--muted)}
@@ -316,7 +315,7 @@ body.env-demo .app{padding-top:20px}
 .pen.vx rect{fill:#DCEBDD;stroke:var(--accent)}.pen.sel rect{fill:#CFE0FF;stroke:#1F5FD0;stroke-width:4}.pen-big{font-size:34px;font-weight:800}.pv-b{display:flex;gap:6px;flex:none}.pv-vx{flex-wrap:wrap}
 .pen-no{font-size:16px;font-weight:800;fill:#24466e;text-anchor:middle}.pen-in{font-size:12px;font-weight:700;fill:var(--accent);text-anchor:middle}
 /* 모돈 칸 글자(42b): 큰 칸 번호 + 모돈 번호 */
-.bm-id2{font-weight:800;fill:#24466e;text-anchor:middle}.bm-no2{font-weight:800;fill:var(--ink);text-anchor:middle}
+.bm-id2{font-weight:800;fill:#24466e;text-anchor:middle}.bm-no2{font-weight:800;fill:#1D2420;text-anchor:middle}
 /* 모돈 추가 날짜 칸: 평소 ‘1월/2일’ 두 줄, 누르면 1/2 로 고침 */
 .sa-tb td.sa-dt{height:36px}
 .sa-tb td.sa-dt input.sa-in{position:absolute;inset:0;height:100%}
@@ -368,3 +367,11 @@ body.sa-padon{padding-bottom:250px}
 .fc-ph{position:relative;display:inline-flex;align-items:center;justify-content:center;flex:none;width:44px;height:44px;padding:0;border:1px solid var(--line);border-radius:10px;background:none;font-size:20px;cursor:pointer}
 .fc-ph img{width:100%;height:100%;object-fit:cover;border-radius:9px}.fc-ph i{position:absolute;right:-6px;top:-6px;width:18px;height:18px;border-radius:50%;background:var(--ink);color:var(--bg);font:700 11px/18px sans-serif}
 .bv-ph{display:flex;align-items:center;justify-content:space-between;margin:10px 0}
+
+.bl-float{position:sticky;top:78px;height:0;z-index:5}.bl-float button{position:absolute;right:0;top:0;width:96px;padding:3px;opacity:.66;background:var(--bg);border:1px solid var(--line);border-radius:10px;display:grid;justify-items:center;gap:0;cursor:pointer;color:inherit;font:inherit}
+.bl-float button:active,.bl-float button:hover{opacity:1}.bl-float svg{width:100%;height:auto;max-height:128px}.bl-float small{font-size:10px;font-weight:800;color:var(--accent)}
+.bl-float .bm-door{stroke-width:3.5}.bl-float .bm-st rect{stroke-width:.8!important;pointer-events:none}.bl-float .bm-wall{stroke-width:2}
+.bm-full{width:100%;height:auto;max-height:74vh;display:block;margin:auto}
+.bl-room{padding-right:108px;min-height:58px}.bl-info{padding-right:108px;flex-wrap:wrap}
+.bm-st.bcs-need rect{stroke:#E07B24;stroke-width:3}.bm-st.bcs-done rect{stroke:#12A150;stroke-width:3}.bm-st.pk-off{opacity:.42}.bm-st.pk-done{opacity:.6}.bm-st.pk-tg rect{stroke:#2A78D6;stroke-width:3}.bm-st.pk-sel rect{fill:#0B7A3B;stroke:#0B7A3B;stroke-width:3}.bm-st.pk-sel text{fill:#fff}
+.bl-how.bl-room{min-height:116px}

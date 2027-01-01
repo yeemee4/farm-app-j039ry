@@ -106,13 +106,12 @@ function vSowAdd() {
         .map(b => `<button type="button" class="act" data-a="saBarn" data-v="${esc(b)}">${esc(t(b))}</button>`)
         .join("")}</div>`
     );
-  if (W.step === "stall") {
-    const z = fitZ(barnLayout(W.b)) * (ui.saK || 1);
+  if (W.step === "stall")
     return (
       hd("barn", esc(t(W.b))) +
-      `<div class="su-q">${t("이 모돈의 칸을 누르세요")}</div><div class="bm-head"><span>${t("모돈이 있는 칸은 번호가 보입니다 · 누르면 그 카드를 고칩니다")}</span><span class="bm-z"><button type="button" class="sbtn" data-a="saZoom" data-v="-15" style="min-width:48px;min-height:40px;font-size:20px" aria-label="${t("축소")}">－</button><button type="button" class="sbtn" data-a="saZoom" data-v="15" style="min-width:48px;min-height:40px;font-size:20px" aria-label="${t("확대")}">＋</button></span></div><div class="bm-wrap">${vBarnSvg(W.b, z, 0, "iniStall")}</div>`
+      `<div class="su-q">${t("이 모돈의 칸을 누르세요")}</div>${bmFloat(W.b, "init")}<div class="note bl-how bl-room">${t("모돈이 있는 칸은 번호가 보입니다 · 누르면 그 카드를 고칩니다")}</div>` +
+      vBarnList(W.b, "init")
     );
-  }
   if (W.step === "no")
     return (
       hd(W.map ? "map" : BM_BARNS().includes(W.b) ? "stall" : "barn", `${esc(t(W.b))}${W.st ? " " + esc(W.st) : ""}`) +
@@ -293,11 +292,6 @@ Object.assign(A, {
     ui.sa.step = BM_BARNS().includes(v) ? "stall" : "no";
     render();
     window.scrollTo(0, 0);
-  },
-  saZoom: v => {
-    ui.saK = Math.max(1, Math.min(4, (ui.saK || 1) + (+v > 0 ? 0.5 : -0.5)));
-    render();
-    bmCenter();
   },
   iniStall: v => {
     const [b, st] = v.split("|"),
