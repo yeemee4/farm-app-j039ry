@@ -2,8 +2,6 @@
    대표 그림(2026-11-01)을 앱이 직접 그림. 방 = 돈군이 들어가는 칸. 방에 든 돈군 = state.penOf["돈사|방"] = 돈군 키
    배치도 탭에서 모돈 돈사와 같은 칩으로 고름 · act 를 주면 방을 눌러 고르기(돈군 추가) */
 const PEN_BARNS = () => Object.keys(FARM.pens || {});
-// 배율: 처음엔 휴대폰 폭에 맞춤, ＋－ 로 키움(ui.penZ = 맞춤의 몇 배)
-const penZ = b => fitZ(FARM.pens[b]) * (ui.penZ || 1);
 function pensOf(b) {
   const L = FARM.pens[b],
     P = [];
@@ -12,6 +10,7 @@ function pensOf(b) {
     for (let k = 0; k < r.n; k++)
       P.push({
         id: String((r.n1 || 1) + k),
+        row: r.id,
         x: r.v ? r.x : r.x + k * r.pw,
         y: r.v ? r.y + (r.from === "bottom" ? r.n - 1 - k : k) * r.ph : r.y,
         w: r.pw,
@@ -32,44 +31,61 @@ function penInfo(b, id) {
   return [w != null ? w + t("주령") : "", n ? n + t("두") : ""].filter(Boolean).join(" · ");
 }
 const penBatch = (b, id) => (state.penOf || {})[b + "|" + id] || "";
-function vPenSvg(b, z, act, mark) {
-  // mark(방) = {cls, txt}: 방 색·아래 글씨를 바꿔 그림(방별 백신 48c)
-  const L = FARM.pens[b],
-    M = v => v * z;
-  const mg = Math.max(1, 44 / z); // 둘레 여백(m): 입구 글자가 잘리지 않게
-  let g = `<svg viewBox="${-mg * z} ${-mg * z} ${M(L.w + 2 * mg)} ${M(L.h + 2 * mg)}" width="${M(L.w + 2 * mg)}" class="bm-svg" role="img" aria-label="${esc(t(b))}"><rect x="0" y="0" width="${M(L.w)}" height="${M(L.h)}" class="bm-wall"/>`;
-  (L.areas || []).forEach(
-    a =>
-      (g += `<rect x="${M(a.x)}" y="${M(a.y)}" width="${M(a.w)}" height="${M(a.h)}" class="bm-aisle"/>${a.l ? `<text x="${M(a.x + a.w / 2)}" y="${M(a.y + a.h / 2) + 4}" class="bm-al">${esc(t(a.l))}</text>` : ""}`)
-  );
-  pensOf(b).forEach(p => {
-    const cx = M(p.x + p.w / 2),
-      cy = M(p.y + p.h / 2);
-    const mk = mark ? mark(p) : null,
-      lb = mk && mk.txt ? null : penLive(b, p.id), // 돈군을 알면 방 안에 돈군 이름도
-      two = lb && M(p.h) >= 70,
-      low =
-        (mk && mk.txt) ||
-        (lb && !two ? `${bName(lb.k).replace(" 돈군", "")} · ` : "") +
-          (lb && !two ? penWeeks(b, p.id) + t("주령") : penInfo(b, p.id));
-    g += `<g class="pen ${mk ? mk.cls : low ? "on" : ""}" data-a="${act || "penTap"}" data-v="${esc(b)}|${p.id}" role="button" tabindex="0"><rect x="${M(p.x) + 2}" y="${M(p.y) + 2}" width="${M(p.w) - 4}" height="${M(p.h) - 4}" rx="6"/><text x="${cx}" y="${cy - (two ? 16 : low ? 6 : -6)}" class="pen-no" style="font-size:${Math.round(Math.min(M(p.w), M(p.h)) * 0.32)}px">${p.id}${LANG === "ko" ? "방" : ""}</text>${two ? `<text x="${cx}" y="${cy - 1}" class="pen-in">${esc(bName(lb.k))}</text>` : ""}${low ? `<text x="${cx}" y="${cy + (two ? 13 : 16)}" class="pen-in">${esc(low)}</text>` : ""}</g>`;
-  });
-  return g + bmDoors(L, M, z, 0) + `</svg>`;
+const penCnt = (b, id) => (state.penN || {})[b + "|" + id] || 0;
+// 태어난 날: 돈군을 알면 그 돈군이 태어난 주, 모르면 넣은 주령으로 셈(쯤)
+function penBorn(b, id) {
+  const x = penLive(b, id),
+    a = (state.penAge || {})[b + "|" + id];
+  return x ? `${kDate(x.k)}~` : a ? `${kDate(a.born)} ${t("쯤")}` : "";
+}
+// 방 목록(대표 2027-01-01 ‘교배사·임신사·분만사처럼’): 실제 자리대로 왼쪽·오른쪽 줄, 방 = 큰 버튼(주령·두수·태어난 날·맞은 백신), 오른쪽 위에 작은 배치도
+// act = 누르면 할 일(기본 penTap) · mark(방) = {cls, txt} 방 색·맨 윗줄 글씨(방별 백신 48c) · top = 작은 배치도 옆에 놓을 글
+function penList(b, act, mark, top) {
+  const C = rowColumns(b),
+    L = bmLay(b),
+    T = bmTurn(L),
+    // 통로는 그림에서 실제로 비어 있는 자리(왼쪽 끝·줄 사이·오른쪽 끝)에만, 입구 표시도 그 통로에
+    X = C.map(c => [c.S[0].q.x, c.S[0].q.x + c.S[0].q.w]),
+    aisle = (a, z) => {
+      if (z - a < 0.5) return "";
+      const D = T.doors.filter(d => d[0] >= a && d[0] <= z),
+        up = D.some(d => d[1] < T.H / 2),
+        dn = D.some(d => d[1] > T.H / 2);
+      return `<div class="bl-aisle">${up ? `<i>▼<br>${t("입구")}</i>` : "<i></i>"}<span>${t("통로")}</span>${dn ? `<i>${t("입구")}<br>▲</i>` : "<i></i>"}</div>`;
+    },
+    cell = x => {
+      const w = penWeeks(b, x.id),
+        n = penCnt(b, x.id),
+        k = penLive(b, x.id),
+        bd = penBorn(b, x.id),
+        H = penHist(b, x.id),
+        V = [...new Map(H.map(h => [h.vax, h.day]))], // 같은 백신은 마지막 날만
+        m = mark ? mark(x) : null,
+        full = w != null || n || H.length;
+      return `<button type="button" class="pn ${full ? "on" : ""} ${(m && m.cls) || ""}" data-a="${act || "penTap"}" data-v="${esc(b)}|${x.id}"><span class="pn-t"><i>${x.id}${t("방")}</i>${m && m.txt ? `<em>${m.txt}</em>` : k ? `<em>${esc(bName(k.k).replace(" 돈군", ""))}</em>` : ""}</span>${
+        full
+          ? `${w != null || n ? `<b>${w != null ? `${w}<small>${t("주령")}</small>` : ""}${n ? ` ${n}<small>${t("두")}</small>` : ""}</b>` : ""}${bd ? `<span class="pn-b">${t("출생")} ${bd}</span>` : ""}${w == null || !n ? `<span class="pn-b">${t(w == null && !n ? "주령·두수 모름" : n ? "주령 모름" : "두수 모름")}</span>` : ""}<span class="pn-v">${V.length ? V.map(([v, d]) => `<u>✓ ${esc(t(v))} ${sd(d)}</u>`).join("") : `<s>${t("맞은 백신 없음")}</s>`}</span>`
+          : `<span class="pn-b">${t("정보 없음")}</span>`
+      }</button>`;
+    };
+  return `${bmFloat(b, act || "")}<div class="bl-room pn-top">${top || ""}</div><div class="bl pn-l">${C.map(
+    (c, i) =>
+      `${aisle(i ? X[i - 1][1] : 0, X[i][0])}<div class="bl-col${C.length > 1 ? " two" : ""}">${C.length > 1 ? `<div class="bl-h"><b>${t(i ? "오른쪽" : "왼쪽")}</b></div>` : ""}${c.S.map(cell).join("")}</div>`
+  ).join("")}${aisle(X[X.length - 1][1], T.W)}</div>`;
 }
 // 배치도 탭에서 돈군 돈사를 고르면: 방 그림 + 이 돈사에 있는 돈군(주령으로 계산) 목록
 function vPenMap(b) {
-  const z = penZ(b),
-    Bs = barnBatches(b),
-    hd = Bs.reduce((n, x) => n + bHeads(x, bAge(x)), 0),
-    P = pensOf(b);
-  return `${ROOKIE ? "" : `<div class="note">${t("방을 누르면 주령·두수·맞은 백신을 보고 고칠 수 있습니다.")}</div>`}<div class="bm-head"><span>${P.length}${t("방")} · ${t("방당")} ${FARM.pens[b].head}${t("두")} ${t("기준")} · ${t("지금")} ${hd}${t("두")} (${Bs.map(x => esc(bName(x.k).replace(" 돈군", ""))).join(", ") || t("비어 있음")})</span><span class="bm-z"><button type="button" class="sbtn" data-a="penZoom" data-v="-0.8" aria-label="${t("축소")}">－</button><button type="button" class="sbtn" data-a="penZoom" data-v="0.8" aria-label="${t("확대")}">＋</button></span></div><div class="bm-wrap">${vPenSvg(b, z)}</div><div class="note">${t("방 번호는 대표님 그림 순서 · 방 크기(m)는 두수로 짐작한 값입니다.")}</div>`;
+  const Bs = barnBatches(b),
+    P = pensOf(b),
+    n = P.reduce((a, p) => a + penCnt(b, p.id), 0) || Bs.reduce((a, x) => a + bHeads(x, bAge(x)), 0);
+  return penList(
+    b,
+    "",
+    null,
+    `<b class="pn-n">${n}${t("두")} <small>/ ${P.length}${t("방")}</small></b><div class="sow-meta">${t("방당")} ${FARM.pens[b].head}${t("두")} ${t("기준")}</div>${ROOKIE ? "" : `<div class="sow-meta">${t("방을 누르면 자세히 보고 고칩니다.")}</div>`}`
+  );
 }
 Object.assign(A, {
-  penZoom: v => {
-    ui.penZ = Math.max(1, Math.min(4, (ui.penZ || 1) + (+v > 0 ? 0.5 : -0.5)));
-    render();
-    bmCenter();
-  },
   penTap: v => {
     const [b, id] = v.split("|"),
       x = penLive(b, id),

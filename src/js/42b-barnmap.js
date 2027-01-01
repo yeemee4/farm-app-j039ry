@@ -43,22 +43,6 @@ const fitZ = L =>
       )
     )
   );
-// 확대·축소 뒤: 배치도 상자 안에서 칸·방(누를 수 있는 것)들이 모인 가운데가 화면 가운데에 오게(대표 요청 2026-11-07)
-function bmCenter() {
-  requestAnimationFrame(() => {
-    const w = document.querySelector(".bm-wrap");
-    if (!w) return;
-    const E = [...w.querySelectorAll("[data-a]")].map(e => e.getBoundingClientRect()).filter(r => r.width);
-    if (!E.length) return;
-    const R = w.getBoundingClientRect(),
-      cx = (Math.min(...E.map(r => r.left)) + Math.max(...E.map(r => r.right))) / 2,
-      cy = (Math.min(...E.map(r => r.top)) + Math.max(...E.map(r => r.bottom))) / 2;
-    w.scrollLeft += cx - (R.left + R.width / 2);
-    w.scrollTop += cy - (R.top + R.height / 2);
-    // 상자가 화면 밖이면 화면도 상자 쪽으로
-    if (R.top < 0 || R.bottom > innerHeight) w.scrollIntoView({ block: "center" });
-  });
-}
 function stallsOf(b) {
   const L = barnLayout(b);
   if (!L) return [];
@@ -301,11 +285,14 @@ function bmTurn(L) {
   return { W, H, box, doors: D.map(d => pt(d.x, d.y)) };
 }
 // 칸 줄 → 화면 기둥: 입구가 아래인 실제 자리 그대로(왼쪽·오른쪽, 위에서 아래로)
+// 모돈 돈사 = 칸(FARM.layout), 돈군 돈사 = 방(FARM.pens 42c) — 목록·작은 배치도·온전한 배치도를 함께 씀(대표 2027-01-01 ‘통일성’)
+const bmLay = b => FARM.pens[b] || barnLayout(b),
+  bmCells = b => (FARM.pens[b] ? pensOf(b) : stallsOf(b));
 function rowColumns(b) {
-  const L = barnLayout(b);
+  const L = bmLay(b);
   if (!L) return [];
   const T = bmTurn(L),
-    S = stallsOf(b).map(x => ({ ...x, q: T.box(x) }));
+    S = bmCells(b).map(x => ({ ...x, q: T.box(x) }));
   return L.rows
     .map(r => ({ S: S.filter(x => x.row === r.id).sort((a, c) => a.q.y - c.q.y) }))
     .filter(c => c.S.length)
@@ -321,9 +308,10 @@ const stallTap = (b, x, o, mode) =>
         ? [o ? "pick" : "", o ? o.s.id : ""]
         : ["stall", `${b}|${x.id}`];
 function bmPlan(b, z, big, mode) {
-  const L = barnLayout(b),
+  const L = bmLay(b),
+    pen = !!FARM.pens[b],
     T = bmTurn(L),
-    { occ } = barnOcc(b),
+    occ = pen ? {} : barnOcc(b).occ,
     M = big ? 30 : 8,
     R = (q, c) => `<rect x="${q.x * z}" y="${q.y * z}" width="${q.w * z}" height="${q.h * z}" class="${c}"/>`,
     tx = (x, y, c, v, f) =>
@@ -340,10 +328,17 @@ function bmPlan(b, z, big, mode) {
             (big && a.l && !a.aisle ? tx(q.x + q.w / 2, q.y + q.h / 2, "bm-al", q.h > q.w ? "" : esc(t(a.l)), 11) : "")
         : "";
     })
-    .join("")}${stallsOf(b)
+    .join("")}${bmCells(b)
     .map(x => {
-      const q = T.box(x),
-        o = occ[x.id],
+      const q = T.box(x);
+      if (pen) {
+        const w = penWeeks(b, x.id),
+          n = penCnt(b, x.id),
+          c = [w != null ? w + t("주령") : "", n ? n + t("두") : ""].filter(Boolean),
+          F = Math.min(20, q.h * z * 0.26);
+        return `<g class="bm-st pen2 ${c.length ? "on" : "empty"}"${big ? ` data-a="bmTap" data-v="${mode || "penTap"}:${esc(b)}|${x.id}" role="button" tabindex="0"` : ""}>${R(q, "")}${big ? tx(q.x + q.w / 2, q.y + q.h * (c.length ? 0.3 : 0.5), "bm-pn", x.id + t("방"), F) + c.map((v, k) => tx(q.x + q.w / 2, q.y + q.h * (0.57 + k * 0.23), "bm-pi", v, F * 0.72)).join("") : tx(q.x + q.w / 2, q.y + q.h / 2, "bm-pn", x.id, Math.min(13, q.h * z * 0.6))}</g>`;
+      }
+      const o = occ[x.id],
         y = q.y + q.h / 2,
         [a, v] = stallTap(b, x, o, mode),
         mk = big && o && mode === "pick" ? pickInfo(o.s).cls : big && o && mode === "bcs" ? bcsInfo(o.s, due).cls : "";
@@ -366,7 +361,7 @@ function bmPlan(b, z, big, mode) {
 const bmFloat = (b, mode) =>
   `<div class="bl-float"><button type="button" data-a="bmFull" data-v="${esc(b)}|${mode || ""}" aria-label="${t("온전한 배치도 보기")}">${bmPlan(b, 10)}<small>${t("크게 보기")}</small></button></div>`;
 function bmFullSheet(b, mode) {
-  const L = barnLayout(b),
+  const L = bmLay(b),
     T = bmTurn(L);
   $("#sheetRoot").innerHTML =
     `<div class="scrim" data-a="scrim"><div class="sheet" role="dialog" aria-modal="true"><div class="sh-hd"><h2>${esc(t(b))} ${t("배치도")}</h2><button class="x" type="button" data-a="closeSheet">${t("닫기")}</button></div><div class="sh-bd">${bmPlan(b, Math.min(330 / T.W, (innerHeight * 0.74) / T.H), 1, mode)}</div></div></div>`;

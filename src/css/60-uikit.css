@@ -397,3 +397,12 @@ body:has(#backFab.on-sheet) .sheet{padding-bottom:calc(58px + env(safe-area-inse
 .fi-row{margin-bottom:8px}.fi-row.hit{border:2px solid var(--accent)}.setrow .stepper.fi{grid-template-columns:48px 84px 48px}.setrow .stepper.fi button{height:48px;font-size:24px}.setrow .stepper.fi input{height:48px}
 .rk-hi{display:flex;align-items:center;gap:8px;font-size:20px}.rk-hi b{flex:1;font-weight:800}.rk-off{min-height:44px;padding:0 14px;color:var(--muted);font-size:14px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
 .sk-st input.ask{border-color:var(--red);color:var(--red)}
+/* 돈군 방 = 큰 버튼(42c penList) */
+.pn{position:relative;display:grid;gap:3px;align-content:start;min-height:104px;padding:9px 10px 10px 15px;border-radius:12px;border:1px solid var(--line);background:#F1F1F1;color:#1D2420;text-align:left;font:inherit;overflow:hidden}
+.pn::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:#9AA59E}.pn.on{background:#E2F4EA}.pn.on::before{background:#2fb36d}
+.pn-t{display:flex;justify-content:space-between;align-items:baseline;gap:6px}.pn-t i{font-style:normal;font-size:14px;font-weight:800}.pn-t em{font-style:normal;font-size:12px;font-weight:800;color:#1F6B45}
+.pn>b{font-size:23px;font-weight:900;line-height:1.15}.pn>b small{font-size:13px;font-weight:700}.pn-b{font-size:13px;color:#3F4A44}
+.pn-v{display:flex;flex-wrap:wrap;gap:4px;margin-top:2px}.pn-v u{text-decoration:none;font-size:12px;font-weight:700;padding:2px 7px;border-radius:8px;background:#fff;color:#1F6B45}.pn-v s{text-decoration:none;font-size:12px;color:#8A5A00;font-weight:700}
+.pn.vx{opacity:.72}.pn.sel{outline:3px solid var(--accent);outline-offset:-3px;opacity:1}.pn.sel .pn-t em{font-size:18px;color:var(--accent)}
+.pn-top{min-height:84px}.pn-n{font-size:24px;font-weight:900}.pn-n small{font-size:14px;color:var(--muted)}.pn-l{margin-top:42px}.pn-l{gap:5px;align-items:stretch}.pn-l .bl-aisle{margin:0}.pn-l .bl-col.two{grid-template-rows:auto;grid-auto-rows:1fr}
+.pen2 rect{fill:#F1F1F1;stroke:#7B877F;stroke-width:1}.pen2.on rect{fill:#BFE6CF}.bm-pn,.bm-pi{text-anchor:middle;font-weight:800;fill:#1D2420;pointer-events:none}.bm-pi{font-weight:700}

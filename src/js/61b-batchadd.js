@@ -37,7 +37,7 @@ function vBatchAdd() {
   if (W.step === "pen")
     return (
       hd("barn", esc(t(W.b))) +
-      `<div class="su-q">${t("이 돈군이 있는 방을 누르세요")}</div><div class="bm-head"><span>${t("돈군이 있는 방은 이름이 보입니다 · 누르면 고칩니다")}</span><span class="bm-z"><button type="button" class="sbtn" data-a="penZoom" data-v="-1" aria-label="${t("축소")}">－</button><button type="button" class="sbtn" data-a="penZoom" data-v="1" aria-label="${t("확대")}">＋</button></span></div><div class="bm-wrap">${vPenSvg(W.b, penZ(W.b), "baPen")}</div>`
+      `<div class="su-q">${t("이 돈군이 있는 방을 누르세요")}</div>${penList(W.b, "baPen", null, `<div class="sow-meta">${t("돈군이 있는 방은 이름이 보입니다 · 누르면 고칩니다")}</div>`)}`
     );
   // 카드
   const d = W.d,

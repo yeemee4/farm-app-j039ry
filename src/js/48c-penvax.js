@@ -58,10 +58,15 @@ function vPenVax() {
       .join(
         ""
       )}</div><div class="sec-t">${t("맞은 방을 모두 누르세요")} <button type="button" data-a="pvAll">${t(W.sel.length === P.length ? "모두 지우기" : "모든 방")}</button></div>`;
-  h += `<div class="bm-wrap">${vPenSvg(W.b, penZ(W.b), "pvTap", p => ({
-    cls: (W.sel.includes(p.id) ? "sel" : "") + (done(p.id) ? " vx" : ""),
-    txt: W.sel.includes(p.id) ? "✓" : done(p.id) ? `✓ ${t("맞음")}` : ""
-  }))}</div>`;
+  h += penList(
+    W.b,
+    "pvTap",
+    p => ({
+      cls: (W.sel.includes(p.id) ? "sel" : "") + (done(p.id) ? " vx" : ""),
+      txt: W.sel.includes(p.id) ? "✓" : done(p.id) ? `✓ ${t("맞음")}` : ""
+    }),
+    `<b class="pn-n">${esc(t(W.b))}</b><div class="sow-meta">${t("방을 누르세요")}</div>`
+  );
   if (!mv)
     h += `<div class="row2" style="margin-top:10px"><label class="sow-meta" for="pvDate">${t("놓은 날")}</label><input type="date" id="pvDate" value="${W.date}" max="${TODAY}"></div>
     <button class="save" type="button" data-a="pvSave" ${W.vax.length && W.sel.length ? "" : "disabled"}>${!W.vax.length ? t("백신을 고르세요") : !W.sel.length ? t("방을 누르세요") : `${t("방")} ${W.sel.length}${t("개")} · ${t("저장")}`}</button>`;
