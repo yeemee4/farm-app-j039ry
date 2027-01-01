@@ -222,7 +222,7 @@ function vRegu() {
       ${stopRow}<div class="sow-meta">${b.d.sows.join(", ")}</div></div>`;
       }).join("")
     : `<div class="note">${t("진행 중인 동기화 그룹이 없습니다. 후보돈 여러 두를 한 번에 발정 오게 할 때 씁니다.")}</div>`;
-  const MT = { mateAm: "08:00", matePm: "17:00", ...(state.regu || {}) },
+  const MT = mateAt(),
     done = reguGroups()
       .filter(g => addDays(g.data.start, g.data.days - 1) < TODAY && g.data.start >= addDays(TODAY, -365))
       .sort((a, b) => b.data.start.localeCompare(a.data.start));
@@ -342,8 +342,10 @@ function diff0(a, b) {
 // 번식 탭에 넣기: 사이클 띠 맨 앞 ‘동기화 중’ + 아래 칸
 
 // ---- 정시 교배: 투약 끝 다음 날 = 1일, 4일째 오전·오후, 5일째 오전 3회 (시각은 대표 설정 · 반 팩·한 팩·반 팩 = 1두 2팩, 대표 2027-01-02) ----
+// 교배 시각(레규·일반 공통)
+const mateAt = () => ({ ...FARM.semen.at, ...(state.regu || {}) });
 function reguMating(d) {
-  const C = { mateAm: "08:00", matePm: "17:00", mateDay: 4, ...(state.regu || {}) },
+  const C = { mateDay: 4, ...mateAt() },
     end = addDays(d.start, d.days - 1),
     T = taiRegu(d), // 배란 유도 주사를 쓰면 정해진 시각에 한 번만
     d1 = addDays(end, C.mateDay),

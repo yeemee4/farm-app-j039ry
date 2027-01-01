@@ -1,19 +1,19 @@
 /* ================= v0.5 · 남은 교배(2차·3차) 할 일 · 복별 처치 항목 · 돈사별 실사 · 급수량 ================= */
-// 10. 어제(또는 그제) 1차 교배하고 3차까지 안 끝난 모돈 → 다음 차수 할 일 (한 발정 3회, 대표 2027-01-02)
+// 10. 1차 교배하고 3차까지 안 끝난 모돈 → 다음 차수 할 일: 1차 한 날 오후 2차, 다음 날 오전 3차 (한 발정 3회, 대표 2027-01-02)
 function mate2Todos() {
   const y1 = addDays(REF, -1),
     y2 = addDays(REF, -2),
     items = [];
   activeSows().forEach(s => {
     const rs = recsOf("교배").filter(r => r.data.sow === s.id && r.workDate >= y2 && r.workDate <= REF);
-    const f = rs.find(r => r.data.round === "1차" && r.workDate < REF && !r.data.rg); // 동기화 그룹 교배는 정시 교배 할 일(84)이 맡음
+    const f = rs.find(r => r.data.round === "1차" && r.workDate <= REF && !r.data.rg); // 동기화 그룹 교배는 정시 교배 할 일(84)이 맡음
     const nx = Math.max(0, ...rs.filter(r => f && r.workDate >= f.workDate).map(r => parseInt(r.data.round) || 1)) + 1;
-    if (f && nx <= FARM.semen.dose.length)
+    if (f && nx <= FARM.semen.dose.length && !(nx === 3 && f.workDate === REF))
       items.push({
         s,
         i: statusOf(s),
         round: nx + "차",
-        label: `${t("1차")} ${kDate(f.workDate)} · ${t("오늘")} ${t(nx + "차")} ${doseTxt(semenDose(nx))}`,
+        label: `${t("1차")} ${kDate(f.workDate)} · ${t("오늘")} ${t(nx + "차")} ${doseTxt(semenDose(nx))} · ${nx === 2 && f.workDate === REF ? mateAt().matePm : mateAt().mateAm}`,
         sev: f.workDate < y1 ? "bad" : "warn"
       });
   });
