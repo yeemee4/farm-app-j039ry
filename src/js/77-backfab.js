@@ -1,5 +1,5 @@
 /* ===== 떠 있는 뒤로 버튼 (대표 2027-01-01 ‘뒤로 가기 버튼을 맨날 찾는다’) =====
-   홈 말고 모든 화면·팝업에서 왼쪽 아래 같은 자리. 누르면: 팝업 닫기 → 그 화면의 [‹ 뒤로](단계가 있는 화면) → 바로 전에 보던 화면 → 없으면 홈 */
+   홈 말고 모든 화면·팝업에서 오른쪽 아래 같은 자리(설정에서 왼쪽으로 바꿀 수 있음, 이 기기에만). 누르면: 팝업 닫기 → 그 화면의 [‹ 뒤로](단계가 있는 화면) → 바로 전에 보던 화면 → 없으면 홈 */
 let bfHist = [],
   bfLast = "home";
 function bfNote() {
@@ -9,6 +9,24 @@ function bfNote() {
   else if (!["home", "input"].includes(bfLast)) bfHist = bfHist.concat(bfLast).slice(-20);
   bfLast = tab;
 }
+const bfSide = () => {
+  try {
+    return localStorage.getItem("farm-back") === "left" ? "left" : "right";
+  } catch (e) {
+    return "right";
+  }
+};
+// 설정 › 화면 배치 아래
+const bfSet = () =>
+  `<div class="f"><span class="lb">${t("뒤로 버튼 자리")}</span><div class="chipwrap">${[
+    ["right", "오른쪽"],
+    ["left", "왼쪽"]
+  ]
+    .map(
+      ([k, n]) =>
+        `<button type="button" class="chip wrap ${bfSide() === k ? "on" : ""}" data-a="bfSide" data-v="${k}">${t(n)}</button>`
+    )
+    .join("")}</div></div>`;
 const bfSheet = () => !!$("#sheetRoot .sheet");
 // 자리: 아래 메뉴·저장 줄·숫자판 바로 위(PC 는 왼쪽 메뉴 옆)
 function bfPlace() {
@@ -26,10 +44,19 @@ function bfPlace() {
     const r = e.getBoundingClientRect();
     if (r.height && r.top < innerHeight && r.bottom > top - 30) top = Math.min(top, r.top);
   });
-  b.style.left = (side && !sh ? nav.right : 0) + 14 + "px";
+  const L = bfSide() === "left";
+  b.style.left = L ? (side && !sh ? nav.right : 0) + 14 + "px" : "auto";
+  b.style.right = L ? "auto" : "14px";
+  document.body.classList.toggle("bf-right", !L); // 시험용 ‘라벨’ 버튼은 반대쪽으로
   b.style.bottom = innerHeight - top + 12 + "px";
 }
 Object.assign(A, {
+  bfSide: v => {
+    try {
+      localStorage.setItem("farm-back", v);
+    } catch (e) {}
+    render();
+  },
   fabBack: () => {
     if (bfSheet()) {
       const c = $('#sheetRoot .sheet [data-a="closeSheet"]');

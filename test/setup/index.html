@@ -937,10 +937,10 @@ body.sa-padon{padding-bottom:250px}
 .wkcard.mini .wk-row{padding:6px 0}.wkcard.mini .wk-row .act{min-height:38px;padding:0 12px;font-size:13.5px}
 .wkcard.mini .wk-n{width:20px;height:20px;font-size:12px}.wkcard.mini .wk-t b{font-size:14px}.wkcard.mini .wk-t small{font-size:12px}.wkcard.mini .wk-off{margin:2px 0;font-size:12.5px;font-weight:600}
 .wk-more{width:100%;min-height:40px;background:none;border:0;border-top:1px solid var(--line);color:var(--accent);font:inherit;font-size:13px;font-weight:700}
-/* 떠 있는 뒤로 버튼(77): 모든 화면·팝업 왼쪽 아래 */
-.backfab{position:fixed;left:14px;bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:18;display:flex;align-items:center;gap:5px;height:48px;padding:0 17px 0 13px;border:0;border-radius:24px;background:#1D2420;color:#fff;font:inherit;font-size:16px;font-weight:800;box-shadow:0 3px 12px rgba(0,0,0,.3);opacity:.94}
+/* 떠 있는 뒤로 버튼(77): 모든 화면·팝업 오른쪽 아래(설정에서 왼쪽) */
+.backfab{position:fixed;right:14px;bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:18;display:flex;align-items:center;gap:5px;height:48px;padding:0 17px 0 13px;border:0;border-radius:24px;background:#1D2420;color:#fff;font:inherit;font-size:16px;font-weight:800;box-shadow:0 3px 12px rgba(0,0,0,.3);opacity:.94}
 .backfab[hidden],body.login .backfab,body.tv .backfab{display:none}.backfab i{font-style:normal;font-size:25px;line-height:1;margin-top:-4px}.backfab:active{transform:scale(.96)}
-.backfab.on-sheet{z-index:45}
+.backfab.on-sheet{z-index:45}body.bf-right .tagbtn{right:auto;left:10px}
 html[data-skin="night"] .backfab,html[data-skin="sport"] .backfab{background:#F2F4F3;color:#1D2420}
 body:has(#backFab:not([hidden])) main{padding-bottom:calc(146px + env(safe-area-inset-bottom,0px))}
 body:has(#backFab.on-sheet) .sheet{padding-bottom:calc(68px + env(safe-area-inset-bottom,0px))}
@@ -1291,7 +1291,7 @@ const ICON_IMG={"BCS": "data:image/webp;base64,UklGRmQIAABXRUJQVlA4IFgIAAAQKgCdA
 const BUILD_TAGS=true;
 const MODE="setup";
 const ENV="test";
-const BUILD_AT="01-01 20:31";
+const BUILD_AT="01-01 20:32";
 /* ================= 농장 설정 (비담농장) =================
    농장마다 다른 값은 모두 여기. 피드백으로 바뀌는 값은 이 파일만 고친다. */
 const APP_VER = "v1.0";
@@ -4607,6 +4607,7 @@ function vMyDesign() {
   const s = mySkin();
   return (
     pcSet() +
+    bfSet() +
     `<div class="f"><span class="lb">${t("화면 디자인")} <small class="sow-meta">${t("이 기기에만 적용")}</small></span><div class="chipwrap">${SKINS.map(([k, n]) => `<button type="button" class="chip wrap ${s === k ? "on" : ""}" data-a="skin" data-v="${k}">${t(n)}</button>`).join("")}</div></div>`
   );
 }
@@ -13784,7 +13785,8 @@ Object.assign(TR, {
   ],
   "크게 보기": ["Xem lớn", "ठूलो हेर्ने", "មើលធំ", "ดูใหญ่"],
   "온전한 배치도 보기": ["Xem sơ đồ đầy đủ", "पूरा नक्सा हेर्ने", "មើលប្លង់ពេញ", "ดูผังทั้งหมด"],
-  즐겨찾기: ["Mục hay dùng", "मनपर्ने", "ចូលចិត្ត", "รายการโปรด"]
+  즐겨찾기: ["Mục hay dùng", "मनपर्ने", "ចូលចិត្ត", "รายการโปรด"],
+  "뒤로 버튼 자리": ["Vị trí nút quay lại", "पछाडि बटनको ठाउँ", "ទីតាំងប៊ូតុងត្រឡប់", "ตำแหน่งปุ่มกลับ"]
 });
 /* ================= v0.3 · 목록·계정·권한 ================= */
 const SEMENS = ["듀록 정액", "요크셔 정액", "랜드레이스 정액", "자연교배"],
@@ -18137,7 +18139,7 @@ Object.assign(A, {
   }
 });
 /* ===== 떠 있는 뒤로 버튼 (대표 2027-01-01 ‘뒤로 가기 버튼을 맨날 찾는다’) =====
-   홈 말고 모든 화면·팝업에서 왼쪽 아래 같은 자리. 누르면: 팝업 닫기 → 그 화면의 [‹ 뒤로](단계가 있는 화면) → 바로 전에 보던 화면 → 없으면 홈 */
+   홈 말고 모든 화면·팝업에서 오른쪽 아래 같은 자리(설정에서 왼쪽으로 바꿀 수 있음, 이 기기에만). 누르면: 팝업 닫기 → 그 화면의 [‹ 뒤로](단계가 있는 화면) → 바로 전에 보던 화면 → 없으면 홈 */
 let bfHist = [],
   bfLast = "home";
 function bfNote() {
@@ -18147,6 +18149,24 @@ function bfNote() {
   else if (!["home", "input"].includes(bfLast)) bfHist = bfHist.concat(bfLast).slice(-20);
   bfLast = tab;
 }
+const bfSide = () => {
+  try {
+    return localStorage.getItem("farm-back") === "left" ? "left" : "right";
+  } catch (e) {
+    return "right";
+  }
+};
+// 설정 › 화면 배치 아래
+const bfSet = () =>
+  `<div class="f"><span class="lb">${t("뒤로 버튼 자리")}</span><div class="chipwrap">${[
+    ["right", "오른쪽"],
+    ["left", "왼쪽"]
+  ]
+    .map(
+      ([k, n]) =>
+        `<button type="button" class="chip wrap ${bfSide() === k ? "on" : ""}" data-a="bfSide" data-v="${k}">${t(n)}</button>`
+    )
+    .join("")}</div></div>`;
 const bfSheet = () => !!$("#sheetRoot .sheet");
 // 자리: 아래 메뉴·저장 줄·숫자판 바로 위(PC 는 왼쪽 메뉴 옆)
 function bfPlace() {
@@ -18164,10 +18184,19 @@ function bfPlace() {
     const r = e.getBoundingClientRect();
     if (r.height && r.top < innerHeight && r.bottom > top - 30) top = Math.min(top, r.top);
   });
-  b.style.left = (side && !sh ? nav.right : 0) + 14 + "px";
+  const L = bfSide() === "left";
+  b.style.left = L ? (side && !sh ? nav.right : 0) + 14 + "px" : "auto";
+  b.style.right = L ? "auto" : "14px";
+  document.body.classList.toggle("bf-right", !L); // 시험용 ‘라벨’ 버튼은 반대쪽으로
   b.style.bottom = innerHeight - top + 12 + "px";
 }
 Object.assign(A, {
+  bfSide: v => {
+    try {
+      localStorage.setItem("farm-back", v);
+    } catch (e) {}
+    render();
+  },
   fabBack: () => {
     if (bfSheet()) {
       const c = $('#sheetRoot .sheet [data-a="closeSheet"]');

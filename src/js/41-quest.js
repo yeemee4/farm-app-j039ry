@@ -270,6 +270,7 @@ function vMyDesign() {
   const s = mySkin();
   return (
     pcSet() +
+    bfSet() +
     `<div class="f"><span class="lb">${t("화면 디자인")} <small class="sow-meta">${t("이 기기에만 적용")}</small></span><div class="chipwrap">${SKINS.map(([k, n]) => `<button type="button" class="chip wrap ${s === k ? "on" : ""}" data-a="skin" data-v="${k}">${t(n)}</button>`).join("")}</div></div>`
   );
 }
