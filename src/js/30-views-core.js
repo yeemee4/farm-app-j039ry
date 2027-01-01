@@ -8,7 +8,6 @@ const NAV = [
   ["stats", "성적"],
   ["board", "현황판"],
   ["tl", "타임라인"],
-  ["close", "마감"],
   ["settings", "설정"]
 ];
 const MNAV = ["home", "todo", "sows", "batch", "more"];
@@ -71,10 +70,12 @@ function navBadge(k) {
     ].join("|");
     if (NAVB && NAVB.key === key) return NAVB.v;
     // 묶음 단위(bLeft·82)로 셈, 정체 모돈은 1칸 — 예전엔 82 가 이 함수를 덮어써서 바꿨음(2026-12-01 이리로 옮김)
-    NAVB = { key, v: memo("todos", buildTodos).reduce((s, x) => s + bLeft(x), 0) + (stalls().length ? 1 : 0) }; // 할 일 계산은 한 화면에 한 번(배치도 bmIssues 와 나눠 씀)
+    NAVB = {
+      key,
+      v: memo("todos", buildTodos).reduce((s, x) => s + bLeft(x), 0) + (stalls().length ? 1 : 0) + recLeft()
+    }; // 할 일 계산은 한 화면에 한 번(배치도 bmIssues 와 나눠 씀)
     return NAVB.v;
   }
-  if (k === "close" || k === "more") return missCount(TODAY) + missCount(addDays(TODAY, -1));
   return 0;
 }
 function go(t) {
@@ -83,7 +84,7 @@ function go(t) {
   tab = t;
   ui.delId = null;
   ui.dec = null;
-  if (t === "close") ui.closeDay = TODAY;
+  if (t === "todo") ui.closeDay = TODAY;
   render();
   window.scrollTo(0, 0);
 }
@@ -194,6 +195,7 @@ function defaults(type) {
 function openInput(type, opt = {}) {
   if (ROOKIE && !ROOKIE_Q.includes(type)) return toast(rookieNo());
   if (type === "돈군백신" && !opt.edit) return A.pvOpen("", opt); // 방별 백신 화면(48c)
+  if (type === "재고" && !opt.edit) return openStock(opt); // 재고 입출고 표(48d)
   ui.prev = tab === "input" ? ui.prev : tab;
   closeSheet();
   ui.in = {
@@ -404,17 +406,15 @@ function soon(title, stage, lines) {
 }
 function vMore() {
   const items = [
-    ["drug", "약품·재고", "품목, 적정 재고, 정액 주문", ""],
+    ["drug", "약품·재고", "입고·사용·부족 · 백신 · 사료", ""],
     ["stats", "성적", "기간별 성적과 차트", ""],
     ["board", "현황판 (TV)", "내일 할 일 · 담당 · 회의 메모", ""],
     ["tl", "타임라인", "모든 기록을 시간순으로", ""],
-    ["close", "마감", "매일 기록 마감, 0과 누락 구분", ""],
     ["settings", "설정", "언어, 가이드, 계정·목록·기준(대표)", ""]
   ];
   const rookie = `<button class="mitem" type="button" data-a="rookieOn"><span class="ic" style="background:var(--accent-soft);color:var(--accent)">🔰</span><span><b>${t("신입 직원용 화면")}</b><small>${t("꼭 필요한 기능만 보이는 쉬운 화면")}</small></span><span>›</span></button>`;
   const breed = `<button class="mitem" type="button" data-a="tab" data-v="breed"><span class="ic" style="background:var(--accent-soft);color:var(--accent)"></span><span><b>${t("번식")}</b><small>${t("교배 → 임신 → 분만 → 이유 사이클 한 화면")}</small></span><span>›</span></button>`;
-  const vax = `<button class="mitem" type="button" data-a="vxOpen" data-v=""><span class="ic" style="background:var(--accent-soft);color:var(--accent)">💉</span><span><b>${t("백신 재고")}</b><small>${t("남은 병 수 · 사용 입력 · 한 달에 한 번 실사")}</small></span></button>`;
-  return `<div class="pagehd"><h2>${t("더보기")}</h2></div><div class="more">${items.map(([k, ti, d, s]) => `${k === "stats" ? vax + breed : ""}<button class="mitem" type="button" data-a="tab" data-v="${k}"><span class="ic" style="background:var(--accent-soft);color:var(--accent)"><svg viewBox="0 0 24 24" style="width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round">${ICONS[k]}</svg></span><span><b>${esc(navLabel(k))}</b><small>${t(d)}</small></span>${s ? `<span class="soon">${s}</span>` : k === "close" && navBadge("close") ? `<span class="badge" style="position:static;background:var(--red);color:var(--surface);border-radius:999px;padding:1px 8px;font-size:12px;font-weight:700">${navBadge("close")}</span>` : "<span>›</span>"}</button>`).join("")}${rookie}</div>`;
+  return `<div class="pagehd"><h2>${t("더보기")}</h2></div><div class="more">${items.map(([k, ti, d, s]) => `${k === "stats" ? breed : ""}<button class="mitem" type="button" data-a="tab" data-v="${k}"><span class="ic" style="background:var(--accent-soft);color:var(--accent)"><svg viewBox="0 0 24 24" style="width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round">${ICONS[k]}</svg></span><span><b>${esc(navLabel(k))}</b><small>${t(d)}</small></span>${s ? `<span class="soon">${s}</span>` : "<span>›</span>"}</button>`).join("")}${rookie}</div>`;
 }
 
 /* ================= 설정 ================= */

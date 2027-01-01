@@ -1,10 +1,12 @@
 /* ================= 동작 ================= */
 const A = {
   goClose: v => {
-    tab = "close";
+    closeSheet();
+    go("todo");
     ui.closeDay = v;
     render();
-    window.scrollTo(0, 0);
+    const b = $("#closeBox");
+    if (b) b.scrollIntoView();
   },
   soView: v => {
     Object.assign(ui, { soView: v, sowQ: "", sf: "전체", sowLoc: "전체" });

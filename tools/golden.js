@@ -5,7 +5,7 @@
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path");
 const [mode, file] = process.argv.slice(2), ROOT = path.join(__dirname, ".."), PAGE = path.join(ROOT, process.env.PAGE || "test/index.html");
 const GATE = fs.readFileSync(PAGE, "utf8").match(/const GATE\s*=\s*"([0-9a-f]{64})"/)[1];
-const VIEWS = "home todo sows batch drug stats board tl close settings more input sow morning count cal feedset feedchk gfeed gestset barnmap bcsmap breed".split(" ");
+const VIEWS = "home todo sows batch drug stats board tl settings more input sow morning count cal feedset feedchk gfeed gestset barnmap bcsmap breed".split(" ");
 const SETP = "main accounts backup binit bmshow bulk criteria dash guide hus labels lists reset skin statset supply sync todorank".split(" ");
 async function open(b, vp, page) {
   const p = await b.newPage({ viewport: vp }); const errs = []; p.on("pageerror", e => errs.push(e.message));

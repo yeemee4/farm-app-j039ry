@@ -61,11 +61,10 @@ function drawView() {
     todo: vTodo,
     sows: vSows,
     batch: vBatch,
-    drug: vDrug,
+    drug: vStockBook,
     stats: vStats,
     board: vDash,
     tl: vTimeline,
-    close: vClose,
     settings: vSettings,
     more: vMore,
     input: vInput,
@@ -152,7 +151,7 @@ function vHome() {
   h += `</div><div>`;
   const todos = buildTodos().filter(x => x.k !== "am" || x.items.every(it => it.issue)), // 아침 점검은 위 칸에 따로 · 점검은 끝났고 이상만 남았으면 여기에도(메뉴 숫자와 같게)
     st = stalls();
-  const leftN = todos.reduce((s, x) => s + (typeof bLeft === "function" ? bLeft(x) : leftOf(x)), 0); // 일 묶음 수
+  const leftN = todos.reduce((s, x) => s + (typeof bLeft === "function" ? bLeft(x) : leftOf(x)), 0) + recLeft(); // 일 묶음 수
   h += `<div class="sec-t">${t("오늘 할 일")} <button type="button" data-a="tab" data-v="todo">${t("남은")} ${leftN} · ${t("전체 보기")} ›</button></div>`;
   const todosS = sortTodos(todos);
   h += todosS.length
@@ -231,6 +230,7 @@ function vTodo() {
   h += must.length
     ? `<div class="todolist">${must.map(todoBtn).join("")}</div>`
     : `<div class="empty">${t("오늘 할 일이 없습니다.")}</div>`;
+  if (!ROOKIE) h += closeBox();
   if (chk.length)
     h += `<div class="sec-t">${t("확인만")} <span>${t("퀘스트에 넣지 않음")}</span></div><div class="todolist tl-chk">${chk.map(todoBtn).join("")}</div>`;
   h += `<div class="sec-t">${t("장기 무변동 개체")} <span>${st.length}</span></div>`;
@@ -399,10 +399,11 @@ function sowCard(s, opts = {}) {
     ${opts.acts || ""}
   </div>`;
 }
-function vClose() {
+// 그날 기록 확인(예전 ‘마감’ 탭 → 할 일 안으로 합침, 대표 2027-01-01 ‘마감이랑 할 일이랑 같잖아’)
+function closeBox() {
   const day = ui.closeDay,
     m = missCount(day);
-  let h = `<div class="pagehd"><h2>${t("마감")}</h2></div><div class="datebar"><button type="button" data-a="cday" data-v="-1" aria-label="-1">‹</button><b>${day === TODAY ? t("오늘") + " · " : ""}${kDate(day)}</b><button type="button" data-a="cday" data-v="1" aria-label="+1" ${day >= TODAY ? "disabled style='opacity:.3'" : ""}>›</button></div>`;
+  let h = `<div class="sec-t" id="closeBox">${t("기록 확인")} <span>${t("적었는지, 없었는지만 누르세요")}</span></div><div class="datebar"><button type="button" data-a="cday" data-v="-1" aria-label="-1">‹</button><b>${day === TODAY ? t("오늘") + " · " : ""}${kDate(day)}</b><button type="button" data-a="cday" data-v="1" aria-label="+1" ${day >= TODAY ? "disabled style='opacity:.3'" : ""}>›</button></div>`;
   h += DAILY.map(q => {
     const s = dayStatus(day, q);
     return `<div class="cl ${s.s === "miss" ? "miss" : ""}"><b>${esc(L(q))}</b><span class="btns">${
@@ -418,6 +419,6 @@ function vClose() {
     h += `<button class="banner" type="button" data-a="input" data-v="폐사" data-date="${day}"><b>${t("판단 대기 폐사")} ${pend}</b><span>${t("조치가 필요한지 정해 주세요")} ›</span></button>`;
   h += m
     ? `<div class="banner"><b>${t("미입력")} ${m}</b><span>${t("‘입력’ 또는 ‘없음’을 눌러 주세요. ‘없음’은 성적에 0으로 들어갑니다.")}</span></div>`
-    : `<div class="banner info"><b>${t("마감 완료")}</b><span>${kDate(day)} ${t("매일 기록이 모두 확인되었습니다.")}</span></div>`;
+    : `<div class="banner info"><b>${t("기록 확인 끝")}</b><span>${kDate(day)} ${t("매일 기록이 모두 확인되었습니다.")}</span></div>`;
   return h;
 }

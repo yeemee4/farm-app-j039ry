@@ -65,54 +65,6 @@ function vBarnBatch(n) {
 }
 
 /* ================= v0.2 · 약품·재고 ================= */
-function vDrug() {
-  const cf = ui.drugCat || "전체";
-  const list = state.items
-    .filter(i => !i.hidden && (cf === "전체" || i.cat === cf))
-    .filter(it => !it.per) // 실제 백신 제품은 위쪽 ‘백신 재고’ 칸(48b)
-    .map(it => ({ it, s: stockOf(it) }))
-    .filter(x => !(x.it.cat === "백신" && x.s.qty === null && vxProds().length)); // 제품을 등록했으면 수량 없는 병종 이름 품목은 숨김
-  const so = semenOrder();
-  let h = `<div class="pagehd" style="justify-content:space-between"><h2>약품·재고</h2><button class="act pri" type="button" data-a="input" data-v="재고">+ 입고·사용·실사</button></div>`;
-  h += `<div class="chips">${["전체", "사료", ...CATS].map(c => `<button type="button" class="chip ${cf === c ? "on" : ""}" data-a="drugCat" data-v="${c}">${c} ${c === "전체" ? state.items.filter(i => !i.hidden).length : c === "사료" ? feedKinds().length : state.items.filter(i => !i.hidden && i.cat === c).length}</button>`).join("")}</div>`;
-  if (so.order && (cf === "전체" || cf === "정액"))
-    h += `<div class="banner"><b>정액 주문</b><span>${semenWhen(so)} × ${state.cfg.semenPerSow}${FARM.semen.unit} = ${so.doses}${FARM.semen.unit} · 재고 ${so.stock}${FARM.semen.unit} → <b>${so.order}${FARM.semen.unit}</b> 오늘 ${FARM.semen.deadline}까지 주문</span></div>`;
-  if (cf === "사료") return h + vFeedBins() + vFeedDev() + vFeedPlan();
-  if (["전체", "백신"].includes(cf))
-    h += `<button class="mitem" type="button" data-a="vxOpen" data-v=""><span class="ic" style="background:var(--accent-soft);color:var(--accent)">💉</span><span><b>${t("백신 재고")} ›</b><small>${
-      vxGroups()
-        .map(g => `${esc(t(g.g))} ${g.btl}${t("병")}`)
-        .join(" · ") || t("등록한 백신이 없습니다.")
-    }</small></span></button>`;
-  h += `<div class="note">처음에는 ‘실사’로 현재 수량을 넣어 시작하세요. 재고는 입고·사용·실사 기록과 접종·투약·교배 기록으로 자동 계산합니다. <b>적정 재고</b>는 관리자가 정하는 값이며, 그보다 적으면 할 일과 현황판에 알립니다.</div>`;
-  h += `<div class="sowgrid">${list
-    .map(({ it, s }) => {
-      const st = stockSt(it, s),
-        pct = Math.min(100, it.par ? ((s.qty || 0) / (it.par * 2)) * 100 : 100),
-        E = ui.itemEdit === it.id;
-      return `<div class="batch"><div class="bt"><b>${esc(it.name)}</b><span class="dstate ${st === "none" ? "ds-none" : st === "bad" ? "ds-wait" : st === "warn" ? "ds-task" : "ds-done"}">${st === "none" ? "미입력" : st === "bad" ? "부족" : st === "warn" ? "주의" : "충분"}</span></div>
-      <div class="sow-meta">${it.cat}${it.withdraw ? ` · 휴약 ${it.withdraw}일` : ""}</div>
-      <div class="sow-sub">${s.qty === null ? "재고 미입력" : s.qty + it.unit + (it.cat === "백신" && supCfg().dose[it.name] ? ` (약 ${Math.floor(s.qty / supCfg().dose[it.name])}병)` : "")} <span class="sow-meta" style="font-weight:500">/ 적정 ${it.par}${it.unit}${s.days !== null ? ` · 약 ${s.days}일분` : ""}</span></div>
-      <div class="prog-bar stockbar"><i style="width:${pct}%;background:${st === "bad" ? "var(--red)" : st === "warn" ? "var(--amber)" : "var(--accent)"}"></i><b style="left:50%"></b></div>
-      ${
-        E
-          ? `<div class="setrow"><span>적정 재고 (관리자)</span><div class="stepper"><button type="button" data-a="parStep" data-k="${it.id}" data-v="-1" aria-label="줄이기">−</button><input type="number" value="${it.par}" readonly aria-label="적정 재고"><button type="button" data-a="parStep" data-k="${it.id}" data-v="1" aria-label="늘리기">+</button></div></div>${it.cat === "항생제" ? `<div class="setrow"><span>휴약기간 (일)</span><div class="stepper"><button type="button" data-a="wdStep" data-k="${it.id}" data-v="-1" aria-label="줄이기">−</button><input type="number" value="${it.withdraw || 0}" readonly aria-label="휴약기간"><button type="button" data-a="wdStep" data-k="${it.id}" data-v="1" aria-label="늘리기">+</button></div></div>` : ""}<div class="acts"><button class="act" type="button" data-a="itemEdit" data-v="">닫기</button><button class="act bad" type="button" data-a="itemHide" data-v="${it.id}">목록에서 숨기기</button></div>`
-          : `<div class="acts"><button class="act" type="button" data-a="input" data-v="재고" data-item="${it.id}">입고·사용</button>${can("admin") ? `<button class="act" type="button" data-a="itemEdit" data-v="${it.id}">설정</button>` : ""}</div>`
-      }</div>`;
-    })
-    .join("")}</div>`;
-  h += ui.newItem
-    ? `<div class="panel"><h3 style="margin:0">품목 추가</h3><div class="f"><label for="niName">품목 이름</label><input type="text" id="niName" placeholder="예: 플로르페니콜 음수제" value="${esc(ui.newItem.name || "")}"></div>
-    <div class="f"><span class="lb">구분</span><div class="chipwrap">${CATS.map(c => `<button type="button" class="chip wrap ${ui.newItem.cat === c ? "on" : ""}" data-a="niCat" data-v="${c}">${c}</button>`).join("")}</div></div>
-    <div class="row2"><div class="f" style="flex:1"><label for="niUnit">단위</label><input type="text" id="niUnit" value="${ui.newItem.unit}" placeholder="병, kg, L"></div><div class="f" style="flex:1"><label for="niPar">적정 재고</label><input type="number" id="niPar" value="10" inputmode="numeric"></div></div>
-    <div class="acts"><button class="act pri" type="button" data-a="niSave">추가</button><button class="act" type="button" data-a="niCancel">취소</button></div></div>`
-    : can("admin")
-      ? `<button class="act" type="button" data-a="niOpen" style="justify-self:start">+ 품목 추가</button>`
-      : "";
-  if (cf === "전체") h += vFeedPanel();
-  return h;
-}
-
 function bvDefault() {
   const I = ui.in,
     b = batches().find(x => x.k === I.fv.batch),
@@ -364,17 +316,7 @@ Object.assign(A, {
   },
   drugCat: v => {
     ui.drugCat = v;
-    render();
-  },
-  itemEdit: v => {
-    ui.itemEdit = v || null;
-    render();
-  },
-  parStep: (v, el) => {
-    const it = itemById(el.dataset.k);
-    it.par = Math.max(0, it.par + Number(v) * (it.par >= 100 ? 50 : it.par >= 20 ? 5 : 1));
-    save();
-    render();
+    keepScroll(render);
   },
   wdStep: (v, el) => {
     const it = itemById(el.dataset.k);

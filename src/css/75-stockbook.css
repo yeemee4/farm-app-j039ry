@@ -1,0 +1,19 @@
+/* 재고 입출고 표 (48d) */
+.sk-w{border:1px solid var(--line);border-radius:14px;background:var(--surface);overflow:hidden}
+.sk{width:100%;border-collapse:collapse;table-layout:fixed;font-size:14px;font-variant-numeric:tabular-nums}
+.sk th{font-size:11.5px;color:var(--muted);font-weight:600;padding:8px 4px;text-align:center}
+.sk th:nth-child(2){width:15%}.sk th:nth-child(3){width:15%}.sk th:nth-child(4){width:136px}
+.sk td{padding:7px 4px;border-top:1px solid var(--line);text-align:center;vertical-align:middle}
+.sk td:first-child{text-align:left;padding-left:10px;word-break:keep-all;overflow-wrap:anywhere}
+.sk td small{display:block;font-size:11.5px;color:var(--muted)}
+.sk td small.sk-day{color:var(--accent);font-weight:700}
+.sk .sk-c td{background:var(--bg);font-weight:700;font-size:12.5px;color:var(--muted);padding:6px 10px}
+.sk-low{color:var(--red);font-size:16px}
+.sk-par{background:none;border:0;padding:8px 2px;min-width:40px;min-height:40px;color:inherit;font:inherit}
+.sk-st{display:flex;align-items:center;justify-content:center;gap:3px}
+.sk-st button{width:40px;height:42px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:20px;font-weight:700;flex:none}
+.sk-st button:disabled{opacity:.3}
+.sk-st input{width:44px;height:42px;padding:0;text-align:center;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font-size:16px;font-weight:700}
+.sk-st input.in{color:var(--accent);border-color:var(--accent)}.sk-st input.out{color:var(--red);border-color:var(--red)}
+#skParN{width:90px}
+#skSave{position:sticky;bottom:calc(76px + env(safe-area-inset-bottom));z-index:3}

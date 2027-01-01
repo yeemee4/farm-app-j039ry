@@ -7,7 +7,7 @@ const ROOT = path.join(__dirname, ".."), GATE = fs.readFileSync(path.join(ROOT, 
   const out = await p.evaluate(() => { const miss = new Set(), t0 = t;
     window.t = s => { if (s != null && typeof s === "string" && /[가-힣]/.test(s) && !TR[s]) miss.add(s); return t0(s) };
     ME = "a1"; state.accounts.find(a => a.id === "a1").lang = "vi";
-    for (const v of ["home","todo","sows","batch","drug","stats","board","tl","close","morning"]) { tab = v; try { render() } catch (e) {} }
+    for (const v of ["home","todo","sows","batch","drug","stats","board","tl","morning"]) { tab = v; try { render() } catch (e) {} }
     ui.drugCat = "사료"; tab = "drug"; render();
     buildTodos().forEach(x => { try { openTodo(x.k) } catch (e) {} });
     const s = state.sows.find(x => statusOf(x).stage === "포유"); ui.sowId = s.id; tab = "sow"; render();

@@ -9,6 +9,8 @@ function closeMiss(day) {
 function closeMiss0(day) {
   return day < (state.startDate || "") ? [] : DAILY.filter(q => dayStatus(day, q).s === "miss");
 }
+// 오늘 기록을 아직 다 안 적었으면 할 일 1개로 셈(마감 시각이 지나면 ‘기록 누락’ 묶음이 대신 셈)
+const recLeft = () => (!ROOKIE && nowHM() < closeBy() && closeMiss(TODAY).length ? 1 : 0);
 function closeTodos() {
   if (REF !== TODAY) return [{ k: "closemiss", t: "기록 누락", items: [], act: null }];
   const items = [];

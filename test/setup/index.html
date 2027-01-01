@@ -1136,6 +1136,25 @@ body.tv .d-vx button{font-size:1.9vh;grid-template-columns:1fr auto 6vw}
 .vx-pic.big{width:96px;height:96px}
 .vx-pic.big.none{display:flex;align-items:center;justify-content:center;text-align:center;font-size:12px;color:var(--muted);border:1px dashed var(--line);border-radius:12px}
 .vx-pic.big img{width:96px;height:96px}
+/* 재고 입출고 표 (48d) */
+.sk-w{border:1px solid var(--line);border-radius:14px;background:var(--surface);overflow:hidden}
+.sk{width:100%;border-collapse:collapse;table-layout:fixed;font-size:14px;font-variant-numeric:tabular-nums}
+.sk th{font-size:11.5px;color:var(--muted);font-weight:600;padding:8px 4px;text-align:center}
+.sk th:nth-child(2){width:15%}.sk th:nth-child(3){width:15%}.sk th:nth-child(4){width:136px}
+.sk td{padding:7px 4px;border-top:1px solid var(--line);text-align:center;vertical-align:middle}
+.sk td:first-child{text-align:left;padding-left:10px;word-break:keep-all;overflow-wrap:anywhere}
+.sk td small{display:block;font-size:11.5px;color:var(--muted)}
+.sk td small.sk-day{color:var(--accent);font-weight:700}
+.sk .sk-c td{background:var(--bg);font-weight:700;font-size:12.5px;color:var(--muted);padding:6px 10px}
+.sk-low{color:var(--red);font-size:16px}
+.sk-par{background:none;border:0;padding:8px 2px;min-width:40px;min-height:40px;color:inherit;font:inherit}
+.sk-st{display:flex;align-items:center;justify-content:center;gap:3px}
+.sk-st button{width:40px;height:42px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:20px;font-weight:700;flex:none}
+.sk-st button:disabled{opacity:.3}
+.sk-st input{width:44px;height:42px;padding:0;text-align:center;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font-size:16px;font-weight:700}
+.sk-st input.in{color:var(--accent);border-color:var(--accent)}.sk-st input.out{color:var(--red);border-color:var(--red)}
+#skParN{width:90px}
+#skSave{position:sticky;bottom:calc(76px + env(safe-area-inset-bottom));z-index:3}
 /* ===== v0.5 디자인 테마 (설정 › 디자인 테마 · html[data-skin]) =====
    1 clean  클린 라이트 (삼쩜삼·토스)   2 night 나이트 (알라미)
    3 fresh  프레시 그린 (네이버페이)    4 sport 스포츠 다크 (플랜핏)
@@ -1252,7 +1271,7 @@ const ICON_POLY={"BCS": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0
 const BUILD_TAGS=true;
 const MODE="setup";
 const ENV="test";
-const BUILD_AT="01-01 17:27";
+const BUILD_AT="01-01 17:34";
 /* ================= 농장 설정 (비담농장) =================
    농장마다 다른 값은 모두 여기. 피드백으로 바뀌는 값은 이 파일만 고친다. */
 const APP_VER = "v1.0";
@@ -3113,7 +3132,6 @@ const NAV = [
   ["stats", "성적"],
   ["board", "현황판"],
   ["tl", "타임라인"],
-  ["close", "마감"],
   ["settings", "설정"]
 ];
 const MNAV = ["home", "todo", "sows", "batch", "more"];
@@ -3176,10 +3194,12 @@ function navBadge(k) {
     ].join("|");
     if (NAVB && NAVB.key === key) return NAVB.v;
     // 묶음 단위(bLeft·82)로 셈, 정체 모돈은 1칸 — 예전엔 82 가 이 함수를 덮어써서 바꿨음(2026-12-01 이리로 옮김)
-    NAVB = { key, v: memo("todos", buildTodos).reduce((s, x) => s + bLeft(x), 0) + (stalls().length ? 1 : 0) }; // 할 일 계산은 한 화면에 한 번(배치도 bmIssues 와 나눠 씀)
+    NAVB = {
+      key,
+      v: memo("todos", buildTodos).reduce((s, x) => s + bLeft(x), 0) + (stalls().length ? 1 : 0) + recLeft()
+    }; // 할 일 계산은 한 화면에 한 번(배치도 bmIssues 와 나눠 씀)
     return NAVB.v;
   }
-  if (k === "close" || k === "more") return missCount(TODAY) + missCount(addDays(TODAY, -1));
   return 0;
 }
 function go(t) {
@@ -3188,7 +3208,7 @@ function go(t) {
   tab = t;
   ui.delId = null;
   ui.dec = null;
-  if (t === "close") ui.closeDay = TODAY;
+  if (t === "todo") ui.closeDay = TODAY;
   render();
   window.scrollTo(0, 0);
 }
@@ -3299,6 +3319,7 @@ function defaults(type) {
 function openInput(type, opt = {}) {
   if (ROOKIE && !ROOKIE_Q.includes(type)) return toast(rookieNo());
   if (type === "돈군백신" && !opt.edit) return A.pvOpen("", opt); // 방별 백신 화면(48c)
+  if (type === "재고" && !opt.edit) return openStock(opt); // 재고 입출고 표(48d)
   ui.prev = tab === "input" ? ui.prev : tab;
   closeSheet();
   ui.in = {
@@ -3509,17 +3530,15 @@ function soon(title, stage, lines) {
 }
 function vMore() {
   const items = [
-    ["drug", "약품·재고", "품목, 적정 재고, 정액 주문", ""],
+    ["drug", "약품·재고", "입고·사용·부족 · 백신 · 사료", ""],
     ["stats", "성적", "기간별 성적과 차트", ""],
     ["board", "현황판 (TV)", "내일 할 일 · 담당 · 회의 메모", ""],
     ["tl", "타임라인", "모든 기록을 시간순으로", ""],
-    ["close", "마감", "매일 기록 마감, 0과 누락 구분", ""],
     ["settings", "설정", "언어, 가이드, 계정·목록·기준(대표)", ""]
   ];
   const rookie = `<button class="mitem" type="button" data-a="rookieOn"><span class="ic" style="background:var(--accent-soft);color:var(--accent)">🔰</span><span><b>${t("신입 직원용 화면")}</b><small>${t("꼭 필요한 기능만 보이는 쉬운 화면")}</small></span><span>›</span></button>`;
   const breed = `<button class="mitem" type="button" data-a="tab" data-v="breed"><span class="ic" style="background:var(--accent-soft);color:var(--accent)"></span><span><b>${t("번식")}</b><small>${t("교배 → 임신 → 분만 → 이유 사이클 한 화면")}</small></span><span>›</span></button>`;
-  const vax = `<button class="mitem" type="button" data-a="vxOpen" data-v=""><span class="ic" style="background:var(--accent-soft);color:var(--accent)">💉</span><span><b>${t("백신 재고")}</b><small>${t("남은 병 수 · 사용 입력 · 한 달에 한 번 실사")}</small></span></button>`;
-  return `<div class="pagehd"><h2>${t("더보기")}</h2></div><div class="more">${items.map(([k, ti, d, s]) => `${k === "stats" ? vax + breed : ""}<button class="mitem" type="button" data-a="tab" data-v="${k}"><span class="ic" style="background:var(--accent-soft);color:var(--accent)"><svg viewBox="0 0 24 24" style="width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round">${ICONS[k]}</svg></span><span><b>${esc(navLabel(k))}</b><small>${t(d)}</small></span>${s ? `<span class="soon">${s}</span>` : k === "close" && navBadge("close") ? `<span class="badge" style="position:static;background:var(--red);color:var(--surface);border-radius:999px;padding:1px 8px;font-size:12px;font-weight:700">${navBadge("close")}</span>` : "<span>›</span>"}</button>`).join("")}${rookie}</div>`;
+  return `<div class="pagehd"><h2>${t("더보기")}</h2></div><div class="more">${items.map(([k, ti, d, s]) => `${k === "stats" ? breed : ""}<button class="mitem" type="button" data-a="tab" data-v="${k}"><span class="ic" style="background:var(--accent-soft);color:var(--accent)"><svg viewBox="0 0 24 24" style="width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round">${ICONS[k]}</svg></span><span><b>${esc(navLabel(k))}</b><small>${t(d)}</small></span>${s ? `<span class="soon">${s}</span>` : "<span>›</span>"}</button>`).join("")}${rookie}</div>`;
 }
 
 /* ================= 설정 ================= */
@@ -3560,10 +3579,12 @@ function toast(m) {
 /* ================= 동작 ================= */
 const A = {
   goClose: v => {
-    tab = "close";
+    closeSheet();
+    go("todo");
     ui.closeDay = v;
     render();
-    window.scrollTo(0, 0);
+    const b = $("#closeBox");
+    if (b) b.scrollIntoView();
   },
   soView: v => {
     Object.assign(ui, { soView: v, sowQ: "", sf: "전체", sowLoc: "전체" });
@@ -9509,54 +9530,6 @@ function vBarnBatch(n) {
 }
 
 /* ================= v0.2 · 약품·재고 ================= */
-function vDrug() {
-  const cf = ui.drugCat || "전체";
-  const list = state.items
-    .filter(i => !i.hidden && (cf === "전체" || i.cat === cf))
-    .filter(it => !it.per) // 실제 백신 제품은 위쪽 ‘백신 재고’ 칸(48b)
-    .map(it => ({ it, s: stockOf(it) }))
-    .filter(x => !(x.it.cat === "백신" && x.s.qty === null && vxProds().length)); // 제품을 등록했으면 수량 없는 병종 이름 품목은 숨김
-  const so = semenOrder();
-  let h = `<div class="pagehd" style="justify-content:space-between"><h2>약품·재고</h2><button class="act pri" type="button" data-a="input" data-v="재고">+ 입고·사용·실사</button></div>`;
-  h += `<div class="chips">${["전체", "사료", ...CATS].map(c => `<button type="button" class="chip ${cf === c ? "on" : ""}" data-a="drugCat" data-v="${c}">${c} ${c === "전체" ? state.items.filter(i => !i.hidden).length : c === "사료" ? feedKinds().length : state.items.filter(i => !i.hidden && i.cat === c).length}</button>`).join("")}</div>`;
-  if (so.order && (cf === "전체" || cf === "정액"))
-    h += `<div class="banner"><b>정액 주문</b><span>${semenWhen(so)} × ${state.cfg.semenPerSow}${FARM.semen.unit} = ${so.doses}${FARM.semen.unit} · 재고 ${so.stock}${FARM.semen.unit} → <b>${so.order}${FARM.semen.unit}</b> 오늘 ${FARM.semen.deadline}까지 주문</span></div>`;
-  if (cf === "사료") return h + vFeedBins() + vFeedDev() + vFeedPlan();
-  if (["전체", "백신"].includes(cf))
-    h += `<button class="mitem" type="button" data-a="vxOpen" data-v=""><span class="ic" style="background:var(--accent-soft);color:var(--accent)">💉</span><span><b>${t("백신 재고")} ›</b><small>${
-      vxGroups()
-        .map(g => `${esc(t(g.g))} ${g.btl}${t("병")}`)
-        .join(" · ") || t("등록한 백신이 없습니다.")
-    }</small></span></button>`;
-  h += `<div class="note">처음에는 ‘실사’로 현재 수량을 넣어 시작하세요. 재고는 입고·사용·실사 기록과 접종·투약·교배 기록으로 자동 계산합니다. <b>적정 재고</b>는 관리자가 정하는 값이며, 그보다 적으면 할 일과 현황판에 알립니다.</div>`;
-  h += `<div class="sowgrid">${list
-    .map(({ it, s }) => {
-      const st = stockSt(it, s),
-        pct = Math.min(100, it.par ? ((s.qty || 0) / (it.par * 2)) * 100 : 100),
-        E = ui.itemEdit === it.id;
-      return `<div class="batch"><div class="bt"><b>${esc(it.name)}</b><span class="dstate ${st === "none" ? "ds-none" : st === "bad" ? "ds-wait" : st === "warn" ? "ds-task" : "ds-done"}">${st === "none" ? "미입력" : st === "bad" ? "부족" : st === "warn" ? "주의" : "충분"}</span></div>
-      <div class="sow-meta">${it.cat}${it.withdraw ? ` · 휴약 ${it.withdraw}일` : ""}</div>
-      <div class="sow-sub">${s.qty === null ? "재고 미입력" : s.qty + it.unit + (it.cat === "백신" && supCfg().dose[it.name] ? ` (약 ${Math.floor(s.qty / supCfg().dose[it.name])}병)` : "")} <span class="sow-meta" style="font-weight:500">/ 적정 ${it.par}${it.unit}${s.days !== null ? ` · 약 ${s.days}일분` : ""}</span></div>
-      <div class="prog-bar stockbar"><i style="width:${pct}%;background:${st === "bad" ? "var(--red)" : st === "warn" ? "var(--amber)" : "var(--accent)"}"></i><b style="left:50%"></b></div>
-      ${
-        E
-          ? `<div class="setrow"><span>적정 재고 (관리자)</span><div class="stepper"><button type="button" data-a="parStep" data-k="${it.id}" data-v="-1" aria-label="줄이기">−</button><input type="number" value="${it.par}" readonly aria-label="적정 재고"><button type="button" data-a="parStep" data-k="${it.id}" data-v="1" aria-label="늘리기">+</button></div></div>${it.cat === "항생제" ? `<div class="setrow"><span>휴약기간 (일)</span><div class="stepper"><button type="button" data-a="wdStep" data-k="${it.id}" data-v="-1" aria-label="줄이기">−</button><input type="number" value="${it.withdraw || 0}" readonly aria-label="휴약기간"><button type="button" data-a="wdStep" data-k="${it.id}" data-v="1" aria-label="늘리기">+</button></div></div>` : ""}<div class="acts"><button class="act" type="button" data-a="itemEdit" data-v="">닫기</button><button class="act bad" type="button" data-a="itemHide" data-v="${it.id}">목록에서 숨기기</button></div>`
-          : `<div class="acts"><button class="act" type="button" data-a="input" data-v="재고" data-item="${it.id}">입고·사용</button>${can("admin") ? `<button class="act" type="button" data-a="itemEdit" data-v="${it.id}">설정</button>` : ""}</div>`
-      }</div>`;
-    })
-    .join("")}</div>`;
-  h += ui.newItem
-    ? `<div class="panel"><h3 style="margin:0">품목 추가</h3><div class="f"><label for="niName">품목 이름</label><input type="text" id="niName" placeholder="예: 플로르페니콜 음수제" value="${esc(ui.newItem.name || "")}"></div>
-    <div class="f"><span class="lb">구분</span><div class="chipwrap">${CATS.map(c => `<button type="button" class="chip wrap ${ui.newItem.cat === c ? "on" : ""}" data-a="niCat" data-v="${c}">${c}</button>`).join("")}</div></div>
-    <div class="row2"><div class="f" style="flex:1"><label for="niUnit">단위</label><input type="text" id="niUnit" value="${ui.newItem.unit}" placeholder="병, kg, L"></div><div class="f" style="flex:1"><label for="niPar">적정 재고</label><input type="number" id="niPar" value="10" inputmode="numeric"></div></div>
-    <div class="acts"><button class="act pri" type="button" data-a="niSave">추가</button><button class="act" type="button" data-a="niCancel">취소</button></div></div>`
-    : can("admin")
-      ? `<button class="act" type="button" data-a="niOpen" style="justify-self:start">+ 품목 추가</button>`
-      : "";
-  if (cf === "전체") h += vFeedPanel();
-  return h;
-}
-
 function bvDefault() {
   const I = ui.in,
     b = batches().find(x => x.k === I.fv.batch),
@@ -9808,17 +9781,7 @@ Object.assign(A, {
   },
   drugCat: v => {
     ui.drugCat = v;
-    render();
-  },
-  itemEdit: v => {
-    ui.itemEdit = v || null;
-    render();
-  },
-  parStep: (v, el) => {
-    const it = itemById(el.dataset.k);
-    it.par = Math.max(0, it.par + Number(v) * (it.par >= 100 ? 50 : it.par >= 20 ? 5 : 1));
-    save();
-    render();
+    keepScroll(render);
   },
   wdStep: (v, el) => {
     const it = itemById(el.dataset.k);
@@ -10281,6 +10244,169 @@ Object.assign(A, {
     W.batch = null;
     keepScroll(render);
     undoToast(`${t(W.b)} ${pens.join("·")}${t("방")} ${W.vax.map(t).join(", ")} ${t("저장했습니다")}`, ids);
+  }
+});
+/* ================= 약품·재고 = 재고 입출고 표 하나 (대표 2027-01-01 ‘중복되는 탭이 많다’: 약품·재고 카드 목록·백신 재고 메뉴를 여기로 합침) =================
+   한 표에서 그날 들어온 것(＋)·쓴 것(−)을 바로 넣고, 지금 수량과 부족분(적정 재고 − 지금)을 봄. 백신 제품도 같이 나옴(넣기는 대표만)
+   저장 = ‘재고’ 기록: ＋ 입고 · − 사용 · 수량을 한 번도 안 넣은 품목은 실사(지금 있는 수량). ‘재고’ 입력을 여는 버튼이 여기로 옴(openInput 30) */
+const skP = () => (ui.sk = ui.sk || { d: {}, date: TODAY }); // d = 아직 저장 안 한 ＋− {품목 id: 수}
+const skCan = it => !it.per || vxAdm();
+const SK_CATS = ["백신", ...CATS.filter(c => c !== "백신")];
+// 표에 나오는 품목: 실제 백신 제품이 있으면 수량 없는 병종 이름 품목은 숨김(약품·재고와 같은 규칙)
+const skItems = () =>
+  state.items
+    .filter(it => !it.hidden)
+    .map(it => ({ it, q: stockOf(it).qty }))
+    .filter(x => x.it.per || !(x.it.cat === "백신" && x.q === null && vxProds().length));
+const skLack = (it, q) => (it.par > 0 && q !== null ? Math.max(0, Math.round((it.par - q) * 10) / 10) : 0);
+function skDay(it, date) {
+  let a = 0,
+    b = 0,
+    c = null;
+  stockRecs(it)
+    .filter(r => r.workDate === date)
+    .forEach(r => {
+      if (r.type === "재고" && r.data.mode === "실사") return (c = r.data.qty);
+      const d = delta(r);
+      if (d > 0) a += d;
+      else b -= d;
+    });
+  return [c !== null ? `${t("실사")} ${c}` : "", a ? `+${a}` : "", b ? `−${b}` : ""].filter(Boolean).join(" ");
+}
+function vStockBook() {
+  const P = skP(),
+    cf = ui.drugCat || "전체",
+    so = semenOrder(),
+    adm = can("admin"),
+    all = skItems(),
+    low = all.filter(x => skLack(x.it, x.q) > 0),
+    cats = SK_CATS.filter(c => all.some(x => x.it.cat === c)),
+    n = Object.keys(P.d).length;
+  let h = `<div class="pagehd"><h2>${t("약품·재고")}</h2></div>
+    <div class="chips">${["전체", "부족", ...cats, "사료"]
+      .map(
+        c =>
+          `<button type="button" class="chip ${cf === c ? "on" : ""}" data-a="drugCat" data-v="${c}">${t(c)}${c === "부족" ? ` ${low.length}` : ""}</button>`
+      )
+      .join("")}</div>`;
+  if (cf === "사료") return h + vFeedBins() + vFeedPanel() + vFeedDev() + vFeedPlan();
+  if (so.order && ["전체", "정액"].includes(cf))
+    h += `<div class="banner"><b>${t("정액 주문")}</b><span>${semenWhen(so)} × ${state.cfg.semenPerSow}${FARM.semen.unit} = ${so.doses}${FARM.semen.unit} · ${t("재고")} ${so.stock}${FARM.semen.unit} → <b>${so.order}${FARM.semen.unit}</b> ${FARM.semen.deadline}${t("까지")}</span></div>`;
+  h += `<div class="row2"><label class="sow-meta" for="skDate">${t("날짜")}</label><input type="date" id="skDate" value="${P.date}" max="${TODAY}"></div>
+    <div class="note">${t("들어온 것은 ＋, 쓴 것은 −를 누르세요. 많으면 ＋나 −를 한 번 누르고 숫자를 고치면 됩니다.")}</div>`;
+  const row = ({ it, q }) => {
+    const v = P.d[it.id],
+      lack = skLack(it, q),
+      day = skDay(it, P.date),
+      nm = it.per ? `<b>${esc(t(it.grp))}</b><small>${esc(it.name)}</small>` : `<b>${esc(t(it.name))}</b>`,
+      u = esc(t(it.unit));
+    return `<tr><td>${nm}${day ? `<small class="sk-day">${day}</small>` : ""}</td>
+      <td>${q === null ? `<span class="sow-meta">${t("모름")}</span>` : `<b>${q}</b><small>${u}</small>`}</td>
+      <td>${adm ? `<button type="button" class="sk-par" data-a="skPar" data-v="${it.id}" aria-label="${t("적정 재고")}">` : ""}${lack ? `<b class="sk-low">${lack}</b>` : it.par > 0 && q !== null ? t("충분") : "–"}${adm ? "</button>" : ""}</td>
+      <td>${
+        skCan(it)
+          ? `<div class="sk-st"><button type="button" data-a="skN" data-v="-1" data-k="${it.id}" aria-label="${t("사용")}" ${q === null ? "disabled" : ""}>−</button><input type="text" inputmode="numeric" data-skn="${it.id}" value="${skTxt(v)}" placeholder="0" class="${v ? (v > 0 ? "in" : "out") : ""}" aria-label="${esc(it.name)} ${t("수량")}"><button type="button" data-a="skN" data-v="1" data-k="${it.id}" aria-label="${t("입고")}">+</button></div>`
+          : `<span class="sow-meta">${t("대표")}</span>`
+      }</td></tr>${
+        ui.itemEdit === it.id
+          ? `<tr><td colspan="4"><div class="setrow"><span>${t("적정 재고")} <small class="sow-meta">${t("이보다 적으면 부족")}</small></span><div class="row2"><input type="number" inputmode="numeric" min="0" id="skParN" value="${it.par || 0}" aria-label="${t("적정 재고")}"><button class="act pri" type="button" data-a="skParSave" data-v="${it.id}">${t("저장")}</button></div></div>${it.cat === "항생제" ? `<div class="setrow"><span>${t("휴약기간 (일)")}</span><div class="stepper"><button type="button" data-a="wdStep" data-k="${it.id}" data-v="-1" aria-label="${t("줄이기")}">−</button><input type="number" value="${it.withdraw || 0}" readonly aria-label="${t("휴약기간 (일)")}"><button type="button" data-a="wdStep" data-k="${it.id}" data-v="1" aria-label="${t("늘리기")}">+</button></div></div>` : ""}<div class="acts"><button class="act bad" type="button" data-a="itemHide" data-v="${it.id}">${t("목록에서 숨기기")}</button></div></td></tr>`
+          : ""
+      }`;
+  };
+  h += `<div class="sk-w"><table class="sk"><thead><tr><th>${t("품목")}</th><th>${t("지금")}</th><th>${t("부족")}</th><th>${t("쓴 것 − / ＋ 들어온 것")}</th></tr></thead><tbody>`;
+  cats
+    .filter(c => ["전체", "부족", c].includes(cf))
+    .forEach(c => {
+      const L = (cf === "부족" ? low : all).filter(x => x.it.cat === c);
+      if (L.length)
+        h += `<tr class="sk-c"><td colspan="4">${t(c)}${c === "백신" ? ` <button type="button" class="linkbtn" data-a="vxOpen" data-v="">${t("유효기한 · 병 사진 · 실사")} ›</button>` : ""}</td></tr>${L.map(row).join("")}`;
+    });
+  h += `</tbody></table></div>`;
+  if (cf === "부족" && !low.length) h += `<div class="empty">${t("부족한 품목이 없습니다.")}</div>`;
+  if (adm) h += `<div class="note">${t("‘부족’ 칸을 누르면 적정 재고를 정하거나 품목을 숨길 수 있습니다.")}</div>`;
+  h += ui.newItem
+    ? `<div class="panel"><h3 style="margin:0">품목 추가</h3><div class="f"><label for="niName">품목 이름</label><input type="text" id="niName" placeholder="예: 플로르페니콜 음수제" value="${esc(ui.newItem.name || "")}"></div>
+    <div class="f"><span class="lb">구분</span><div class="chipwrap">${CATS.map(c => `<button type="button" class="chip wrap ${ui.newItem.cat === c ? "on" : ""}" data-a="niCat" data-v="${c}">${c}</button>`).join("")}</div></div>
+    <div class="row2"><div class="f" style="flex:1"><label for="niUnit">단위</label><input type="text" id="niUnit" value="${ui.newItem.unit}" placeholder="병, kg, L"></div><div class="f" style="flex:1"><label for="niPar">적정 재고</label><input type="number" id="niPar" value="10" inputmode="numeric"></div></div>
+    <div class="acts"><button class="act pri" type="button" data-a="niSave">추가</button><button class="act" type="button" data-a="niCancel">취소</button></div></div>`
+    : can("admin")
+      ? `<button class="act" type="button" data-a="niOpen" style="justify-self:start">+ 품목 추가</button>`
+      : "";
+  return (
+    h + `<button class="save" type="button" id="skSave" data-a="skSave" ${n ? "" : "disabled"}>${skSaveTxt(n)}</button>`
+  );
+}
+function openStock(opt) {
+  const it = opt.item && itemById(opt.item);
+  skP().date = opt.date || TODAY;
+  ui.drugCat = it ? it.cat : "전체";
+  closeSheet();
+  go("drug");
+}
+const skSet = (id, n) => (n ? (skP().d[id] = n) : delete skP().d[id]);
+document.addEventListener("change", e => {
+  const d = e.target.dataset || {};
+  if (e.target.id === "skDate") {
+    skP().date = vxDay(e.target.value) && e.target.value <= TODAY ? e.target.value : TODAY;
+    keepScroll(render);
+  }
+});
+// 숫자 칸: 누르면 비워서 바로 새 수를 쓰고, 나갈 때 누른 부호(＋−)를 그대로 붙임. 화면을 다시 그리지 않아 바로 이어 누른 [저장]이 먹힘
+const skTxt = v => (v ? (v > 0 ? "+" : "−") + Math.abs(v) : "");
+const skSaveTxt = n => (n ? `${n}${t("개 품목")} ${t("저장")}` : t("＋ − 를 눌러 주세요"));
+document.addEventListener("focusin", e => {
+  if (e.target.dataset && e.target.dataset.skn) e.target.value = "";
+});
+document.addEventListener("focusout", e => {
+  const el = e.target,
+    id = el.dataset && el.dataset.skn;
+  if (!id) return;
+  const n = Math.abs(parseFloat(el.value.replace(/[^\d.]/g, "")));
+  if (!isNaN(n)) skSet(id, skP().d[id] < 0 ? -n : n);
+  const v = skP().d[id] || 0,
+    b = $("#skSave"),
+    c = Object.keys(skP().d).length;
+  el.value = skTxt(v);
+  el.className = v ? (v > 0 ? "in" : "out") : "";
+  if (b) {
+    b.disabled = !c;
+    b.textContent = skSaveTxt(c);
+  }
+});
+Object.assign(A, {
+  skN: (v, el) => {
+    const id = el.dataset.k;
+    skSet(id, (skP().d[id] || 0) + Number(v));
+    keepScroll(render);
+  },
+  skPar: v => {
+    if (!can("admin")) return;
+    ui.itemEdit = ui.itemEdit === v ? null : v;
+    keepScroll(render);
+  },
+  skParSave: v => {
+    if (!can("admin")) return;
+    itemById(v).par = Math.max(0, +$("#skParN").value || 0);
+    ui.itemEdit = null;
+    save();
+    keepScroll(render);
+    toast(t("저장했습니다"));
+  },
+  skSave: () => {
+    const P = skP(),
+      L = Object.entries(P.d)
+        .map(([id, n]) => ({ it: itemById(id), n }))
+        .filter(x => x.it && skCan(x.it)),
+      over = L.find(x => x.n < 0 && -x.n > (stockOf(x.it).qty || 0));
+    if (!L.length) return;
+    if (over) return toast(`${over.it.name}: ${t("남은 수량보다 많습니다")} (${stockOf(over.it).qty || 0})`);
+    const ids = L.map(({ it, n }) => {
+      const mode = stockOf(it).qty === null ? "실사" : n > 0 ? "입고" : "사용";
+      return addRecord("재고", P.date, { item: it.id, mode, qty: Math.abs(n) }).id;
+    });
+    P.d = {};
+    keepScroll(render);
+    undoToast(`${L.length}${t("개 품목")} ${t("저장했습니다")}`, ids);
   }
 });
 /* ================= v0.5 · 현황판 대시보드 (16:9 · 칸 켜기/끄기는 대표 설정) ================= */
@@ -13554,7 +13680,52 @@ Object.assign(TR, {
   ],
   "경산돈 교배 대기": ["Nái rạ chờ phối", "ब्याइसकेको माउ · मिलन पर्खँदै", "មេជ្រូកធ្លាប់កើត · រង់ចាំបង្កាត់", "แม่สุกรนาง รอผสม"],
   "시작 전": ["Trước khi bắt đầu", "सुरु हुनुअघि", "មុនពេលចាប់ផ្តើម", "ก่อนเริ่ม"],
-  "그날 하는 일": ["Việc trong ngày", "त्यो दिनको काम", "ការងារថ្ងៃនោះ", "งานของวันนั้น"]
+  "그날 하는 일": ["Việc trong ngày", "त्यो दिनको काम", "ការងារថ្ងៃនោះ", "งานของวันนั้น"],
+  "들어온 것은 ＋, 쓴 것은 −를 누르세요. 많으면 ＋나 −를 한 번 누르고 숫자를 고치면 됩니다.": [
+    "Nhập vào bấm ＋, đã dùng bấm −. Nếu nhiều, bấm ＋ hoặc − một lần rồi sửa số.",
+    "आएको भए ＋, प्रयोग गरेको भए − थिच्नुहोस्। धेरै भए एक पटक ＋ वा − थिचेर अंक बदल्नुहोस्।",
+    "ចូលស្តុកចុច ＋ ប្រើអស់ចុច −។ បើច្រើន ចុច ＋ ឬ − ម្តង រួចកែលេខ។",
+    "รับเข้ากด ＋ ใช้ไปกด − ถ้าจำนวนมาก กด ＋ หรือ − หนึ่งครั้งแล้วแก้ตัวเลข"
+  ],
+  "쓴 것 − / ＋ 들어온 것": ["Dùng − / ＋ Nhập", "प्रयोग − / ＋ आएको", "ប្រើ − / ＋ ចូល", "ใช้ − / ＋ รับเข้า"],
+  충분: ["Đủ", "पर्याप्त", "គ្រប់", "พอ"],
+  "개 품목": [" mặt hàng", " सामान", " មុខ", " รายการ"],
+  "＋ − 를 눌러 주세요": ["Hãy bấm ＋ −", "＋ − थिच्नुहोस्", "សូមចុច ＋ −", "กรุณากด ＋ −"],
+  "부족한 품목이 없습니다.": ["Không có mặt hàng nào thiếu.", "कम भएको सामान छैन।", "គ្មានទំនិញខ្វះទេ។", "ไม่มีรายการที่ขาด"],
+  "남은 수량보다 많습니다": ["Nhiều hơn số còn lại", "बाँकी भन्दा बढी छ", "ច្រើនជាងចំនួននៅសល់", "มากกว่าจำนวนที่เหลือ"],
+  "기록 확인": ["Kiểm tra ghi chép", "अभिलेख जाँच", "ពិនិត្យកំណត់ត្រា", "ตรวจบันทึก"],
+  "적었는지, 없었는지만 누르세요": [
+    "Chỉ bấm đã ghi hay không có",
+    "लेखिएको वा भएन मात्र थिच्नुहोस्",
+    "ចុចតែបានកត់ ឬគ្មាន",
+    "กดแค่ว่าบันทึกแล้วหรือไม่มี"
+  ],
+  "기록 확인 끝": ["Đã kiểm tra xong", "अभिलेख जाँच सकियो", "ពិនិត្យរួចរាល់", "ตรวจบันทึกเสร็จแล้ว"],
+  "입고·사용·부족 · 백신 · 사료": [
+    "Nhập · dùng · thiếu · vắc-xin · cám",
+    "आएको · प्रयोग · कम · खोप · दाना",
+    "ចូល · ប្រើ · ខ្វះ · វ៉ាក់សាំង · ចំណី",
+    "รับเข้า · ใช้ · ขาด · วัคซีน · อาหาร"
+  ],
+  "할 일 → 아래쪽 ‘기록 확인’ → ‹ 를 눌러 어제로 갑니다.": [
+    "Việc cần làm → ‘Kiểm tra ghi chép’ bên dưới → bấm ‹ để về hôm qua.",
+    "काम → तल ‘अभिलेख जाँच’ → ‹ थिचेर हिजो जानुहोस्।",
+    "ការងារ → ‘ពិនិត្យកំណត់ត្រា’ ខាងក្រោម → ចុច ‹ ទៅម្សិលមិញ។",
+    "งาน → ‘ตรวจบันทึก’ ด้านล่าง → กด ‹ ไปเมื่อวาน"
+  ],
+  수량: ["Số lượng", "संख्या", "ចំនួន", "จำนวน"],
+  "적정 재고": ["Tồn kho cần có", "चाहिने मौज्दात", "ស្តុកគួរមាន", "สต็อกที่ควรมี"],
+  정액: ["Tinh", "वीर्य", "ទឹកកាម", "น้ำเชื้อ"],
+  박스: ["hộp", "बाकस", "ប្រអប់", "กล่อง"],
+  팩: ["túi", "प्याक", "កញ្ចប់", "แพ็ค"],
+  "호흡기 항생제": ["Kháng sinh hô hấp", "श्वासप्रश्वास एन्टिबायोटिक", "អង់ទីប៊ីយ៉ូទិកផ្លូវដង្ហើម", "ยาปฏิชีวนะทางเดินหายใจ"],
+  "설사 항생제": ["Kháng sinh tiêu chảy", "पखाला एन्टिबायोटिक", "អង់ទីប៊ីយ៉ូទិករាគ", "ยาปฏิชีวนะท้องร่วง"],
+  생균제: ["Men vi sinh", "प्रोबायोटिक", "ប្រូបាយអូទិក", "โปรไบโอติก"],
+  "축사 소독제": ["Thuốc sát trùng chuồng", "खोर कीटाणुनाशक", "ថ្នាំសម្លាប់មេរោគទ្រុង", "น้ำยาฆ่าเชื้อโรงเรือน"],
+  주사기: ["Ống tiêm", "सिरिन्ज", "ស៊ីរ៉ាំង", "กระบอกฉีดยา"],
+  "주사침(모돈용)": ["Kim tiêm (nái)", "सुई (माउ)", "ម្ជុល (មេជ្រូក)", "เข็ม (แม่สุกร)"],
+  "주사침(자돈용)": ["Kim tiêm (heo con)", "सुई (पाठा)", "ម្ជុល (កូនជ្រូក)", "เข็ม (ลูกสุกร)"],
+  "듀록 정액": ["Tinh Duroc", "ड्युरोक वीर्य", "ទឹកកាមឌូរ៉ុក", "น้ำเชื้อดูร็อค"]
 });
 /* ================= v0.3 · 목록·계정·권한 ================= */
 const SEMENS = ["듀록 정액", "요크셔 정액", "랜드레이스 정액", "자연교배"],
@@ -13858,11 +14029,10 @@ function drawView() {
     todo: vTodo,
     sows: vSows,
     batch: vBatch,
-    drug: vDrug,
+    drug: vStockBook,
     stats: vStats,
     board: vDash,
     tl: vTimeline,
-    close: vClose,
     settings: vSettings,
     more: vMore,
     input: vInput,
@@ -13949,7 +14119,7 @@ function vHome() {
   h += `</div><div>`;
   const todos = buildTodos().filter(x => x.k !== "am" || x.items.every(it => it.issue)), // 아침 점검은 위 칸에 따로 · 점검은 끝났고 이상만 남았으면 여기에도(메뉴 숫자와 같게)
     st = stalls();
-  const leftN = todos.reduce((s, x) => s + (typeof bLeft === "function" ? bLeft(x) : leftOf(x)), 0); // 일 묶음 수
+  const leftN = todos.reduce((s, x) => s + (typeof bLeft === "function" ? bLeft(x) : leftOf(x)), 0) + recLeft(); // 일 묶음 수
   h += `<div class="sec-t">${t("오늘 할 일")} <button type="button" data-a="tab" data-v="todo">${t("남은")} ${leftN} · ${t("전체 보기")} ›</button></div>`;
   const todosS = sortTodos(todos);
   h += todosS.length
@@ -14028,6 +14198,7 @@ function vTodo() {
   h += must.length
     ? `<div class="todolist">${must.map(todoBtn).join("")}</div>`
     : `<div class="empty">${t("오늘 할 일이 없습니다.")}</div>`;
+  if (!ROOKIE) h += closeBox();
   if (chk.length)
     h += `<div class="sec-t">${t("확인만")} <span>${t("퀘스트에 넣지 않음")}</span></div><div class="todolist tl-chk">${chk.map(todoBtn).join("")}</div>`;
   h += `<div class="sec-t">${t("장기 무변동 개체")} <span>${st.length}</span></div>`;
@@ -14196,10 +14367,11 @@ function sowCard(s, opts = {}) {
     ${opts.acts || ""}
   </div>`;
 }
-function vClose() {
+// 그날 기록 확인(예전 ‘마감’ 탭 → 할 일 안으로 합침, 대표 2027-01-01 ‘마감이랑 할 일이랑 같잖아’)
+function closeBox() {
   const day = ui.closeDay,
     m = missCount(day);
-  let h = `<div class="pagehd"><h2>${t("마감")}</h2></div><div class="datebar"><button type="button" data-a="cday" data-v="-1" aria-label="-1">‹</button><b>${day === TODAY ? t("오늘") + " · " : ""}${kDate(day)}</b><button type="button" data-a="cday" data-v="1" aria-label="+1" ${day >= TODAY ? "disabled style='opacity:.3'" : ""}>›</button></div>`;
+  let h = `<div class="sec-t" id="closeBox">${t("기록 확인")} <span>${t("적었는지, 없었는지만 누르세요")}</span></div><div class="datebar"><button type="button" data-a="cday" data-v="-1" aria-label="-1">‹</button><b>${day === TODAY ? t("오늘") + " · " : ""}${kDate(day)}</b><button type="button" data-a="cday" data-v="1" aria-label="+1" ${day >= TODAY ? "disabled style='opacity:.3'" : ""}>›</button></div>`;
   h += DAILY.map(q => {
     const s = dayStatus(day, q);
     return `<div class="cl ${s.s === "miss" ? "miss" : ""}"><b>${esc(L(q))}</b><span class="btns">${
@@ -14215,7 +14387,7 @@ function vClose() {
     h += `<button class="banner" type="button" data-a="input" data-v="폐사" data-date="${day}"><b>${t("판단 대기 폐사")} ${pend}</b><span>${t("조치가 필요한지 정해 주세요")} ›</span></button>`;
   h += m
     ? `<div class="banner"><b>${t("미입력")} ${m}</b><span>${t("‘입력’ 또는 ‘없음’을 눌러 주세요. ‘없음’은 성적에 0으로 들어갑니다.")}</span></div>`
-    : `<div class="banner info"><b>${t("마감 완료")}</b><span>${kDate(day)} ${t("매일 기록이 모두 확인되었습니다.")}</span></div>`;
+    : `<div class="banner info"><b>${t("기록 확인 끝")}</b><span>${kDate(day)} ${t("매일 기록이 모두 확인되었습니다.")}</span></div>`;
   return h;
 }
 /* ================= v0.5 · 모돈 탭: 2칸 카드 · 정렬 · 돈사 필터 ================= */
@@ -15633,7 +15805,7 @@ const GUIDE = [
       "어제 기록을 깜빡했을 때",
       "늦게 입력해도 그날 성적에 들어갑니다.",
       [
-        "더보기 → 마감 → ‹ 를 눌러 어제로 갑니다.",
+        "할 일 → 아래쪽 ‘기록 확인’ → ‹ 를 눌러 어제로 갑니다.",
         "빠진 항목에서 ‘입력’을 누르면 작업일이 어제로 들어갑니다.",
         "정말 없었던 일이면 ‘없음’을 눌러 0으로 마감합니다."
       ]
@@ -17236,6 +17408,8 @@ function closeMiss(day) {
 function closeMiss0(day) {
   return day < (state.startDate || "") ? [] : DAILY.filter(q => dayStatus(day, q).s === "miss");
 }
+// 오늘 기록을 아직 다 안 적었으면 할 일 1개로 셈(마감 시각이 지나면 ‘기록 누락’ 묶음이 대신 셈)
+const recLeft = () => (!ROOKIE && nowHM() < closeBy() && closeMiss(TODAY).length ? 1 : 0);
 function closeTodos() {
   if (REF !== TODAY) return [{ k: "closemiss", t: "기록 누락", items: [], act: null }];
   const items = [];
