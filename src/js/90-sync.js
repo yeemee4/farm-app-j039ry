@@ -408,8 +408,10 @@ async function syPull1(full) {
         } catch (e) {
           ui.keptJoin = -1;
         }
-      state.records = [];
-      state.sows = [];
+      // 아침 점검·할 일 체크·폐사 판단 같은 묶음도 비움: 기록·모돈만 비우면 새 휴대폰·알림 로봇의 예시 값이 서버에 올라감(2027-01-01)
+      SYNC_MUTE = true;
+      makeState("empty", state);
+      SYNC_MUTE = false;
       SY.snap = { rec: {}, sow: {}, key: {} };
     }
     const S = SY.snap,
