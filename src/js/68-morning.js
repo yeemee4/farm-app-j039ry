@@ -1,6 +1,7 @@
 /* ================= v0.4 · 아침 점검 ================= */
 // state.am[날짜][돈사] = {time, temp, bad:[이상 항목], memo, user, at}
-const amDay = d => ((state.am = state.am || {})[d] = state.am[d] || {});
+// 읽기만(빈 날을 만들지 않음): 화면을 여는 것만으로 빈 {} 가 생겨 서버의 직원 점검을 덮어쓰던 것(2027-01-01)
+const amDay = d => (state.am || {})[d] || {};
 function amProg(d = TODAY) {
   const D = (state.am || {})[d] || {};
   return { done: FARM.morning.route.filter(r => D[r.barn]).length, all: FARM.morning.route.length };
@@ -100,7 +101,8 @@ Object.assign(A, {
   },
   amSave: () => {
     const O = ui.am;
-    amDay(TODAY)[O.barn] = {
+    state.am = state.am || {};
+    (state.am[TODAY] = state.am[TODAY] || {})[O.barn] = {
       time: $("#amTime").value || nowHM(),
       temp: $("#amTemp").value,
       water: $("#amWater").value,

@@ -125,6 +125,10 @@ function stallLook(s, b) {
     c = "heat";
     l1 = t("이유");
     l2 = diff(st.since, TODAY) + "";
+  } else if (st.stage === "후보" && !i.gilt) {
+    // 산차만 넣고 번식 기록이 아직 없는 경산돈 = 후보가 아님(대표 2027-01-01)
+    c = "heat";
+    l1 = i.label;
   } else if (st.stage === "후보") {
     c = "gilt";
     l1 = t("후보");
@@ -154,6 +158,9 @@ function stallLook(s, b) {
     const gd = diff(st.mate, TODAY);
     ph = `${t("교배 후")} ${gd}${t("일")}`;
     nx = gd < 21 ? `${t("임신진단")} ${D(21 - gd)}` : `${t("임신진단 시기")}`;
+  } else if (c === "heat" && !st.since) {
+    ph = t("교배 대기");
+    nx = sowNextTxt(s, i)[0]; // 이유 날을 모르는 경산돈: 레규 D−15 처럼 정해진 다음 일
   } else if (c === "heat") {
     const d = diff(st.since, TODAY);
     ph = `${t("이유 후")} ${d}${t("일")}`;
@@ -180,7 +187,8 @@ function stallLook(s, b) {
     ov: g && g.ov,
     live: st.stage === "포유" ? weanGuess(s.id) : null // 지금 키우는 새끼 = 실산 ± 양자 − 포유 중 폐사(이유 기본값과 같은 수)
   };
-  if (lk.c === "heat") lk.ph = `${t("교배 대기")} · ${t("이유")} ${diff(st.since, TODAY)}${t("일")}`;
+  if (lk.c === "heat")
+    lk.ph = st.since ? `${t("교배 대기")} · ${t("이유")} ${diff(st.since, TODAY)}${t("일")}` : t("교배 대기");
   else if (lk.c === "mate") {
     const gd = diff(st.mate, TODAY);
     lk.ph = gd >= CFG.returnCheck[0] ? `${t("진단 대기")} · ${gd}${t("일")}` : `${t("교배 후")} ${gd}${t("일")}`;

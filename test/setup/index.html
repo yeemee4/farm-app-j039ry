@@ -1252,7 +1252,7 @@ const ICON_POLY={"BCS": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0
 const BUILD_TAGS=true;
 const MODE="setup";
 const ENV="test";
-const BUILD_AT="01-01 17:19";
+const BUILD_AT="01-01 17:27";
 /* ================= 농장 설정 (비담농장) =================
    농장마다 다른 값은 모두 여기. 피드백으로 바뀌는 값은 이 파일만 고친다. */
 const APP_VER = "v1.0";
@@ -2554,7 +2554,7 @@ function tdName(it) {
                               : it.s
                                 ? it.s.id + "번"
                                 : it.b
-                                  ? bName(it.b.k) + " " + it.v.p.name
+                                  ? batchAt(it.b) + " " + it.v.p.name
                                   : it.item
                                     ? it.item.name
                                     : it.order
@@ -4138,21 +4138,25 @@ function bVax(b, p) {
   const st =
     done >= need * 0.98
       ? "done"
-      : done > 0
-        ? over
-          ? "part"
-          : "partnow"
-        : over
-          ? "late"
-          : REF >= due
-            ? "due"
-            : diff(REF, due) <= 7
-              ? "soon"
-              : "plan";
+      : !done && state.vaxFrom && addDays(due, 6) < state.vaxFrom
+        ? "skip" // 백신을 새로 시작한 날(대표 2027-01-01) 전에 끝난 차례는 누락으로 안 봄
+        : done > 0
+          ? over
+            ? "part"
+            : "partnow"
+          : over
+            ? "late"
+            : REF >= due
+              ? "due"
+              : diff(REF, due) <= 7
+                ? "soon"
+                : "plan";
   return { p, due, need, done, recs, st };
 }
 const liveBatches = () =>
   batches().filter(b => bAge(b) >= 0 && bAge(b) < shipAge() && (!state.batchCut || b.k >= state.batchCut));
+// 백신 할 일·달력의 이름: 방을 알면 ‘자돈사 1·2방’, 모르면 돈사 (대표 2027-01-01 ‘W44 돈군은 의미가 없다’)
+const batchAt = b => batchPens(b.k) || esc(t(stagePlan(bAge(b))));
 const VST = {
   done: ["done", "완료"],
   part: ["late", "일부 · 기한 지남"],
@@ -4160,7 +4164,8 @@ const VST = {
   late: ["late", "누락"],
   due: ["due", "이번 주"],
   soon: ["soon", "다음 주"],
-  plan: ["", "예정"]
+  plan: ["", "예정"],
+  skip: ["skip", "시작 전"]
 };
 
 /* ================= v0.2 · 재고 ================= */
@@ -5001,6 +5006,10 @@ function stallLook(s, b) {
     c = "heat";
     l1 = t("이유");
     l2 = diff(st.since, TODAY) + "";
+  } else if (st.stage === "후보" && !i.gilt) {
+    // 산차만 넣고 번식 기록이 아직 없는 경산돈 = 후보가 아님(대표 2027-01-01)
+    c = "heat";
+    l1 = i.label;
   } else if (st.stage === "후보") {
     c = "gilt";
     l1 = t("후보");
@@ -5030,6 +5039,9 @@ function stallLook(s, b) {
     const gd = diff(st.mate, TODAY);
     ph = `${t("교배 후")} ${gd}${t("일")}`;
     nx = gd < 21 ? `${t("임신진단")} ${D(21 - gd)}` : `${t("임신진단 시기")}`;
+  } else if (c === "heat" && !st.since) {
+    ph = t("교배 대기");
+    nx = sowNextTxt(s, i)[0]; // 이유 날을 모르는 경산돈: 레규 D−15 처럼 정해진 다음 일
   } else if (c === "heat") {
     const d = diff(st.since, TODAY);
     ph = `${t("이유 후")} ${d}${t("일")}`;
@@ -5056,7 +5068,8 @@ function stallLook(s, b) {
     ov: g && g.ov,
     live: st.stage === "포유" ? weanGuess(s.id) : null // 지금 키우는 새끼 = 실산 ± 양자 − 포유 중 폐사(이유 기본값과 같은 수)
   };
-  if (lk.c === "heat") lk.ph = `${t("교배 대기")} · ${t("이유")} ${diff(st.since, TODAY)}${t("일")}`;
+  if (lk.c === "heat")
+    lk.ph = st.since ? `${t("교배 대기")} · ${t("이유")} ${diff(st.since, TODAY)}${t("일")}` : t("교배 대기");
   else if (lk.c === "mate") {
     const gd = diff(st.mate, TODAY);
     lk.ph = gd >= CFG.returnCheck[0] ? `${t("진단 대기")} · ${gd}${t("일")}` : `${t("교배 후")} ${gd}${t("일")}`;
@@ -9182,12 +9195,11 @@ function lastBCS0(L, before) {
   return r ? { score: r.data.score, d: r.workDate } : null;
 }
 function barnTemp(barn, d) {
-  const a = (state.am || {})[d];
-  const v = a && a[barn] && parseFloat(a[barn].temp);
-  if (!isNaN(v)) return v;
-  if (d === TODAY && typeof wxDay === "function") {
-    const w = wxDay(0);
-    if (w) return null;
+  // 그날 온도를 안 적었으면 3일 안에 마지막으로 잰 온도를 씀 — 안 적은 날마다 추위 추가분이 빠져 ‘줄이라’고 나오던 것(2027-01-01)
+  for (let i = 0; i <= 3; i++) {
+    const a = (state.am || {})[addDays(d, -i)],
+      v = a && a[barn] ? parseFloat(a[barn].temp) : NaN;
+    if (!isNaN(v)) return v;
   }
   return null;
 }
@@ -9202,7 +9214,7 @@ function gestFeed(s, d = TODAY) {
     gd = null;
   if (st.stage === "후보") {
     base = C.gilt;
-    phase = "후보돈";
+    phase = i.gilt ? "후보돈" : "경산돈 교배 대기"; // 산차만 넣고 번식 기록이 아직 없는 경산돈(양은 공태와 같음)
   } else if (st.stage === "이유" || st.stage === "재교배") {
     base = C.flush;
     phase = st.stage === "이유" ? "이유 후 교배 전" : "재발·공태";
@@ -9449,7 +9461,7 @@ function batchCard(b) {
   const age = bAge(b),
     vs = state.cfg.prog.map(p => bVax(b, p)),
     lastDone = [...vs].reverse().find(v => v.st === "done"),
-    next = vs.find(v => v.st !== "done"),
+    next = vs.find(v => v.st !== "done" && v.st !== "skip"),
     bad = vs.some(v => v.st === "late" || v.st === "part");
   return `<div class="batch ${bad ? "bad" : ""}"><div class="bt"><b>${bName(b.k)} <small class="ago">· ${bAgo(b.k)}</small></b><span class="stage ${age < state.cfg.stage[0][1] ? "c-lac" : "c-preg"}">${t(stagePlan(age))}</span></div>
       <div class="sow-meta">${kDate(b.k)} ${t("주 분만")} · ${b.manual ? `${t("초기 등록")} ${b.litters || "-"}${t("복")}` : `${b.f.length}${t("복")}`} · ${age}${t("주령")} · ${t("약")} ${bHeads(b, age).toLocaleString()}${t("두")}</div>
@@ -13539,7 +13551,10 @@ Object.assign(TR, {
     "खाली खोर थिचेर माउ हाल्नुहोस्",
     "ចុចទ្រុងទទេ ដើម្បីបញ្ចូលមេជ្រូក",
     "แตะช่องว่างเพื่อบันทึกแม่สุกร"
-  ]
+  ],
+  "경산돈 교배 대기": ["Nái rạ chờ phối", "ब्याइसकेको माउ · मिलन पर्खँदै", "មេជ្រូកធ្លាប់កើត · រង់ចាំបង្កាត់", "แม่สุกรนาง รอผสม"],
+  "시작 전": ["Trước khi bắt đầu", "सुरु हुनुअघि", "មុនពេលចាប់ផ្តើម", "ก่อนเริ่ม"],
+  "그날 하는 일": ["Việc trong ngày", "त्यो दिनको काम", "ការងារថ្ងៃនោះ", "งานของวันนั้น"]
 });
 /* ================= v0.3 · 목록·계정·권한 ================= */
 const SEMENS = ["듀록 정액", "요크셔 정액", "랜드레이스 정액", "자연교배"],
@@ -13932,7 +13947,7 @@ function vHome() {
     .join("")}</div>`;
   h += `<div class="note">${t("빨간 테두리: 오늘 아직 입력하지 않은 매일 기록 · 파란 0: ‘오늘 없음’으로 확인함")}</div>`;
   h += `</div><div>`;
-  const todos = buildTodos().filter(x => x.k !== "am"),
+  const todos = buildTodos().filter(x => x.k !== "am" || x.items.every(it => it.issue)), // 아침 점검은 위 칸에 따로 · 점검은 끝났고 이상만 남았으면 여기에도(메뉴 숫자와 같게)
     st = stalls();
   const leftN = todos.reduce((s, x) => s + (typeof bLeft === "function" ? bLeft(x) : leftOf(x)), 0); // 일 묶음 수
   h += `<div class="sec-t">${t("오늘 할 일")} <button type="button" data-a="tab" data-v="todo">${t("남은")} ${leftN} · ${t("전체 보기")} ›</button></div>`;
@@ -13968,7 +13983,7 @@ function itemShort(it) {
           : it.ho
             ? it.ho.text
             : it.am
-              ? t(it.am.barn)
+              ? t(it.am.barn) + (it.issue ? ` (${it.label})` : "")
               : it.fc
                 ? bName(it.fc.b.k).replace(" 돈군", "") + " " + it.fc.p.feed
                 : it.feed
@@ -13982,7 +13997,7 @@ function itemShort(it) {
                         : it.s
                           ? it.s.id
                           : it.b
-                            ? bName(it.b.k).replace(" 돈군", "") + " " + it.v.p.name
+                            ? batchAt(it.b) + " " + it.v.p.name
                             : it.item
                               ? it.item.name
                               : it.order
@@ -14047,7 +14062,7 @@ function openTodo(k) {
           ? ""
           : `<div class="tdck"><label class="ckbox"><input type="checkbox" data-tdk="${key}" data-tdt="${esc(x.t)}" data-tdtarget="${esc(tdName(it))}" ${it.s ? `data-tdsow="${it.s.id}"` : ""} ${log ? "checked" : ""}><span>${log ? `${t("완료")} · ${esc(log.user)} ${kTime(log.at)}` : t("조치 완료 체크")}</span></label><input type="text" data-tdm="${key}" placeholder="${t("조치 내용 (예: 재발 없음, 수의사 확인)")}" value="${esc(log ? log.memo : ui.memo[key] || "")}" aria-label="${t("내용")}"></div>`;
       if (it.b)
-        return `<div class="sow ${log ? "done" : ""}"><div class="sow-top"><b>${bName(it.b.k)} · ${it.v.p.name}</b><span class="dd" style="color:${it.sev === "bad" ? "var(--red)" : "var(--amber)"}">${VST[it.v.st][1]}</span></div><div class="sow-meta">${bAge(it.b)}w · ${t(stagePlan(bAge(it.b)))} · ${it.v.done}/${it.v.need}${t("두")}</div><div class="prog-bar"><i style="width:${Math.min(100, (it.v.done / it.v.need) * 100)}%"></i></div><div class="acts"><button class="act pri" type="button" data-a="input" data-v="돈군백신" data-batch="${it.b.k}" data-vax="${it.v.p.name}">${t("접종 기록")}</button></div>${ck}</div>`;
+        return `<div class="sow ${log ? "done" : ""}"><div class="sow-top"><b>${batchAt(it.b)} · ${it.v.p.name}</b><span class="dd" style="color:${it.sev === "bad" ? "var(--red)" : "var(--amber)"}">${VST[it.v.st][1]}</span></div><div class="sow-meta">${bAge(it.b)}w · ${t(stagePlan(bAge(it.b)))} · ${it.v.done}/${it.v.need}${t("두")}</div><div class="prog-bar"><i style="width:${Math.min(100, (it.v.done / it.v.need) * 100)}%"></i></div><div class="acts"><button class="act pri" type="button" data-a="input" data-v="돈군백신" data-batch="${it.b.k}" data-vax="${it.v.p.name}">${t("접종 기록")}</button></div>${ck}</div>`;
       if (it.item)
         return `<div class="sow ${log ? "done" : ""}"><div class="sow-top"><b>${esc(it.item.name)}</b><span class="dstate ds-wait">${t("재고 부족")}</span></div><div class="sow-meta">${t(it.item.cat)} · ${it.label}</div><div class="acts"><button class="act pri" type="button" data-a="input" data-v="재고" data-item="${it.item.id}">${t("입고 기록")}</button></div>${ck}</div>`;
       if (it.vcnt)
@@ -15813,7 +15828,8 @@ function vHusbandry() {
 }
 /* ================= v0.4 · 아침 점검 ================= */
 // state.am[날짜][돈사] = {time, temp, bad:[이상 항목], memo, user, at}
-const amDay = d => ((state.am = state.am || {})[d] = state.am[d] || {});
+// 읽기만(빈 날을 만들지 않음): 화면을 여는 것만으로 빈 {} 가 생겨 서버의 직원 점검을 덮어쓰던 것(2027-01-01)
+const amDay = d => (state.am || {})[d] || {};
 function amProg(d = TODAY) {
   const D = (state.am || {})[d] || {};
   return { done: FARM.morning.route.filter(r => D[r.barn]).length, all: FARM.morning.route.length };
@@ -15913,7 +15929,8 @@ Object.assign(A, {
   },
   amSave: () => {
     const O = ui.am;
-    amDay(TODAY)[O.barn] = {
+    state.am = state.am || {};
+    (state.am[TODAY] = state.am[TODAY] || {})[O.barn] = {
       time: $("#amTime").value || nowHM(),
       temp: $("#amTemp").value,
       water: $("#amWater").value,
@@ -16983,14 +17000,14 @@ Object.assign(A, {
 /* ================= v0.5 · 내 할 일 · 인계 메모 · 도태 후보 · 주간 달력 ================= */
 // 18. 내 할 일: 나에게 담당된 묶음만
 function myTodoFilter(todos) {
-  if (!ui.myTodo) return todos;
+  if (!ui.myTodo || can("admin")) return todos; // 대표는 늘 모든 할 일(대표 2027-01-01)
   const m = me() || {};
   return todos.filter(x => (state.assign || {})[TODAY + "|" + x.k] === m.name);
 }
 function myTodoBar() {
   const m = me() || {},
     n = buildTodos().filter(x => (state.assign || {})[TODAY + "|" + x.k] === m.name).length;
-  return `<div class="chips"><button type="button" class="chip ${ui.myTodo ? "" : "on"}" data-a="myTodo" data-v="0">${t("전체")}</button><button type="button" class="chip ${ui.myTodo ? "on" : ""}" data-a="myTodo" data-v="1">${t("내 할 일")} ${n}</button><button type="button" class="chip" data-a="tab" data-v="cal">📅 ${t("주간 달력")}</button></div>`;
+  return `<div class="chips">${can("admin") ? "" : `<button type="button" class="chip ${ui.myTodo ? "" : "on"}" data-a="myTodo" data-v="0">${t("전체")}</button><button type="button" class="chip ${ui.myTodo ? "on" : ""}" data-a="myTodo" data-v="1">${t("내 할 일")} ${n}</button>`}<button type="button" class="chip" data-a="tab" data-v="cal">📅 ${t("주간 달력")}</button></div>`;
 }
 // 19. 인계 메모: 내일(또는 모레) 할 일로 넘김
 function hoTodos() {
@@ -17092,7 +17109,7 @@ function calEvents() {
     state.cfg.prog.forEach(p => {
       const d = bvaxOn(b.k, p),
         v = bVax(b, p);
-      if (d >= w0 && d <= end && v.st !== "done") add(d, "돈군백신", bName(b.k).replace(" 돈군", "") + " " + p.name);
+      if (d >= w0 && d <= end && v.st !== "done" && v.st !== "skip") add(d, "돈군백신", batchAt(b) + " " + p.name);
     })
   );
   liveBatches().forEach(b =>
@@ -17100,6 +17117,15 @@ function calEvents() {
       if (m.on >= w0 && m.on <= end) add(m.on, "돈군 옮기기", `${bName(b.k).replace(" 돈군", "")} → ${m.to}`);
     })
   );
+  // 인계 메모(정액 도착 확인·백신 예정 등) · 요일표의 직접 하는 일(분만틀 세척·소독·기록 정리) (대표 2027-01-01 ‘내일 할 일이 달력에 안 들어간다’)
+  (state.handover || []).forEach(h => {
+    if (h.due >= w0 && h.due <= end && !tdLog(tdKey("handover", h.id))) add(h.due, "인계 메모", h.text);
+  });
+  wkJobs()
+    .filter(j => !j.kinds)
+    .forEach(j => {
+      for (let d = TODAY; d <= end; d = addDays(d, 1)) if (wkD(j.k).includes(wkNo(d))) add(d, j.n, t("그날 하는 일"));
+    });
   hormPlan().forEach(h => {
     if (h.on >= w0 && h.on <= end)
       add(h.on, "호르몬 주사", `${h.name}${h.time ? " " + h.time : ""} ${h.sows.length}두`);
@@ -20553,6 +20579,7 @@ function syDiff() {
           const id = k + SUBK + sub,
             j = JSON.stringify(v[sub]),
             h = fnv(j);
+          if (j === "{}" && S.key[id] === undefined) return; // 아직 안 받은 항목의 빈 껍데기로 서버 기록을 덮지 않음
           seenK[id] = 1;
           if (S.key[id] !== h) {
             S.key[id] = h;

@@ -203,6 +203,7 @@ function syDiff() {
           const id = k + SUBK + sub,
             j = JSON.stringify(v[sub]),
             h = fnv(j);
+          if (j === "{}" && S.key[id] === undefined) return; // 아직 안 받은 항목의 빈 껍데기로 서버 기록을 덮지 않음
           seenK[id] = 1;
           if (S.key[id] !== h) {
             S.key[id] = h;

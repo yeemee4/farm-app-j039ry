@@ -17,7 +17,7 @@ function batchCard(b) {
   const age = bAge(b),
     vs = state.cfg.prog.map(p => bVax(b, p)),
     lastDone = [...vs].reverse().find(v => v.st === "done"),
-    next = vs.find(v => v.st !== "done"),
+    next = vs.find(v => v.st !== "done" && v.st !== "skip"),
     bad = vs.some(v => v.st === "late" || v.st === "part");
   return `<div class="batch ${bad ? "bad" : ""}"><div class="bt"><b>${bName(b.k)} <small class="ago">· ${bAgo(b.k)}</small></b><span class="stage ${age < state.cfg.stage[0][1] ? "c-lac" : "c-preg"}">${t(stagePlan(age))}</span></div>
       <div class="sow-meta">${kDate(b.k)} ${t("주 분만")} · ${b.manual ? `${t("초기 등록")} ${b.litters || "-"}${t("복")}` : `${b.f.length}${t("복")}`} · ${age}${t("주령")} · ${t("약")} ${bHeads(b, age).toLocaleString()}${t("두")}</div>

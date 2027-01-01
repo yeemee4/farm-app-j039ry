@@ -156,21 +156,25 @@ function bVax(b, p) {
   const st =
     done >= need * 0.98
       ? "done"
-      : done > 0
-        ? over
-          ? "part"
-          : "partnow"
-        : over
-          ? "late"
-          : REF >= due
-            ? "due"
-            : diff(REF, due) <= 7
-              ? "soon"
-              : "plan";
+      : !done && state.vaxFrom && addDays(due, 6) < state.vaxFrom
+        ? "skip" // 백신을 새로 시작한 날(대표 2027-01-01) 전에 끝난 차례는 누락으로 안 봄
+        : done > 0
+          ? over
+            ? "part"
+            : "partnow"
+          : over
+            ? "late"
+            : REF >= due
+              ? "due"
+              : diff(REF, due) <= 7
+                ? "soon"
+                : "plan";
   return { p, due, need, done, recs, st };
 }
 const liveBatches = () =>
   batches().filter(b => bAge(b) >= 0 && bAge(b) < shipAge() && (!state.batchCut || b.k >= state.batchCut));
+// 백신 할 일·달력의 이름: 방을 알면 ‘자돈사 1·2방’, 모르면 돈사 (대표 2027-01-01 ‘W44 돈군은 의미가 없다’)
+const batchAt = b => batchPens(b.k) || esc(t(stagePlan(bAge(b))));
 const VST = {
   done: ["done", "완료"],
   part: ["late", "일부 · 기한 지남"],
@@ -178,7 +182,8 @@ const VST = {
   late: ["late", "누락"],
   due: ["due", "이번 주"],
   soon: ["soon", "다음 주"],
-  plan: ["", "예정"]
+  plan: ["", "예정"],
+  skip: ["skip", "시작 전"]
 };
 
 /* ================= v0.2 · 재고 ================= */

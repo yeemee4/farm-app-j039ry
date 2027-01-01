@@ -29,12 +29,11 @@ function lastBCS0(L, before) {
   return r ? { score: r.data.score, d: r.workDate } : null;
 }
 function barnTemp(barn, d) {
-  const a = (state.am || {})[d];
-  const v = a && a[barn] && parseFloat(a[barn].temp);
-  if (!isNaN(v)) return v;
-  if (d === TODAY && typeof wxDay === "function") {
-    const w = wxDay(0);
-    if (w) return null;
+  // 그날 온도를 안 적었으면 3일 안에 마지막으로 잰 온도를 씀 — 안 적은 날마다 추위 추가분이 빠져 ‘줄이라’고 나오던 것(2027-01-01)
+  for (let i = 0; i <= 3; i++) {
+    const a = (state.am || {})[addDays(d, -i)],
+      v = a && a[barn] ? parseFloat(a[barn].temp) : NaN;
+    if (!isNaN(v)) return v;
   }
   return null;
 }
@@ -49,7 +48,7 @@ function gestFeed(s, d = TODAY) {
     gd = null;
   if (st.stage === "후보") {
     base = C.gilt;
-    phase = "후보돈";
+    phase = i.gilt ? "후보돈" : "경산돈 교배 대기"; // 산차만 넣고 번식 기록이 아직 없는 경산돈(양은 공태와 같음)
   } else if (st.stage === "이유" || st.stage === "재교배") {
     base = C.flush;
     phase = st.stage === "이유" ? "이유 후 교배 전" : "재발·공태";

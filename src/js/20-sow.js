@@ -206,7 +206,7 @@ function tdName(it) {
                               : it.s
                                 ? it.s.id + "번"
                                 : it.b
-                                  ? bName(it.b.k) + " " + it.v.p.name
+                                  ? batchAt(it.b) + " " + it.v.p.name
                                   : it.item
                                     ? it.item.name
                                     : it.order

@@ -1,14 +1,14 @@
 /* ================= v0.5 · 내 할 일 · 인계 메모 · 도태 후보 · 주간 달력 ================= */
 // 18. 내 할 일: 나에게 담당된 묶음만
 function myTodoFilter(todos) {
-  if (!ui.myTodo) return todos;
+  if (!ui.myTodo || can("admin")) return todos; // 대표는 늘 모든 할 일(대표 2027-01-01)
   const m = me() || {};
   return todos.filter(x => (state.assign || {})[TODAY + "|" + x.k] === m.name);
 }
 function myTodoBar() {
   const m = me() || {},
     n = buildTodos().filter(x => (state.assign || {})[TODAY + "|" + x.k] === m.name).length;
-  return `<div class="chips"><button type="button" class="chip ${ui.myTodo ? "" : "on"}" data-a="myTodo" data-v="0">${t("전체")}</button><button type="button" class="chip ${ui.myTodo ? "on" : ""}" data-a="myTodo" data-v="1">${t("내 할 일")} ${n}</button><button type="button" class="chip" data-a="tab" data-v="cal">📅 ${t("주간 달력")}</button></div>`;
+  return `<div class="chips">${can("admin") ? "" : `<button type="button" class="chip ${ui.myTodo ? "" : "on"}" data-a="myTodo" data-v="0">${t("전체")}</button><button type="button" class="chip ${ui.myTodo ? "on" : ""}" data-a="myTodo" data-v="1">${t("내 할 일")} ${n}</button>`}<button type="button" class="chip" data-a="tab" data-v="cal">📅 ${t("주간 달력")}</button></div>`;
 }
 // 19. 인계 메모: 내일(또는 모레) 할 일로 넘김
 function hoTodos() {
@@ -110,7 +110,7 @@ function calEvents() {
     state.cfg.prog.forEach(p => {
       const d = bvaxOn(b.k, p),
         v = bVax(b, p);
-      if (d >= w0 && d <= end && v.st !== "done") add(d, "돈군백신", bName(b.k).replace(" 돈군", "") + " " + p.name);
+      if (d >= w0 && d <= end && v.st !== "done" && v.st !== "skip") add(d, "돈군백신", batchAt(b) + " " + p.name);
     })
   );
   liveBatches().forEach(b =>
@@ -118,6 +118,15 @@ function calEvents() {
       if (m.on >= w0 && m.on <= end) add(m.on, "돈군 옮기기", `${bName(b.k).replace(" 돈군", "")} → ${m.to}`);
     })
   );
+  // 인계 메모(정액 도착 확인·백신 예정 등) · 요일표의 직접 하는 일(분만틀 세척·소독·기록 정리) (대표 2027-01-01 ‘내일 할 일이 달력에 안 들어간다’)
+  (state.handover || []).forEach(h => {
+    if (h.due >= w0 && h.due <= end && !tdLog(tdKey("handover", h.id))) add(h.due, "인계 메모", h.text);
+  });
+  wkJobs()
+    .filter(j => !j.kinds)
+    .forEach(j => {
+      for (let d = TODAY; d <= end; d = addDays(d, 1)) if (wkD(j.k).includes(wkNo(d))) add(d, j.n, t("그날 하는 일"));
+    });
   hormPlan().forEach(h => {
     if (h.on >= w0 && h.on <= end)
       add(h.on, "호르몬 주사", `${h.name}${h.time ? " " + h.time : ""} ${h.sows.length}두`);
