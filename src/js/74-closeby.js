@@ -50,16 +50,6 @@ Object.assign(A, {
     save();
     render();
   },
-  // 지난 누락을 한 번에 ‘없음’으로 (대표 2027-01-01 ‘너무 오래된 거는 없음으로’) — 오늘 것은 남김
-  cmZeroAll: () => {
-    const L0 = closeTodos()[0].items.filter(x => x.cm.day < TODAY);
-    if (!L0.length || !confirm(`${t("어제까지 누락을 모두 ‘없음’으로 바꿀까요?")} (${L0.length}${t("건")})`)) return;
-    L0.forEach(x => ((state.zero[x.cm.day] = state.zero[x.cm.day] || {})[x.cm.type] = true));
-    save();
-    closeSheet();
-    render();
-    toast(`${L0.length}${t("건")} ${t("없음")} · ${t("저장했습니다")}`);
-  },
   cmZero: v => {
     const [d, q] = v.split("|");
     (state.zero[d] = state.zero[d] || {})[q] = true;
