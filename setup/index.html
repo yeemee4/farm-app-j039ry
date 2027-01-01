@@ -1291,7 +1291,7 @@ const ICON_IMG={"BCS": "data:image/webp;base64,UklGRmQIAABXRUJQVlA4IFgIAAAQKgCdA
 const BUILD_TAGS=true;
 const MODE="setup";
 const ENV="prod";
-const BUILD_AT="01-01 20:34";
+const BUILD_AT="01-01 20:40";
 /* ================= 농장 설정 (비담농장) =================
    농장마다 다른 값은 모두 여기. 피드백으로 바뀌는 값은 이 파일만 고친다. */
 const APP_VER = "v1.0";
@@ -4261,19 +4261,22 @@ function semenOrder() {
   return { n, on, doses, stock, order: Math.max(0, doses - stock) };
 }
 // ‘1/4(월) 교배 2두’ · 이미 교배할 모돈이면 ‘지금 교배할 2두’
-const semenWhen = so => (so.on > TODAY ? `${kDate(so.on)}부터 교배 예정 ${so.n}두` : `지금 교배할 모돈 포함 ${so.n}두`);
+const semenWhen = so =>
+  so.on > TODAY
+    ? tf("{d}부터 교배 예정 {n}두", { d: kDate(so.on), n: so.n })
+    : tf("지금 교배할 모돈 포함 {n}두", { n: so.n });
 // 정액 주문 마감 시계: 13:00 주의, 15:30 긴급, 16:00 마감
 function semenClock() {
   const n = new Date(),
     hm = pad(n.getHours()) + ":" + pad(n.getMinutes()),
     S = FARM.semen;
   return hm >= S.deadline
-    ? { sev: "bad", txt: `${S.deadline} 마감 지남` }
+    ? { sev: "bad", txt: tf("{t} 마감 지남", { t: S.deadline }) }
     : hm >= S.alerts[1]
-      ? { sev: "bad", txt: `${S.deadline} 마감 임박` }
+      ? { sev: "bad", txt: tf("{t} 마감 임박", { t: S.deadline }) }
       : hm >= S.alerts[0]
-        ? { sev: "warn", txt: `${S.deadline}까지 주문` }
-        : { sev: "ok", txt: `${S.deadline}까지 주문` };
+        ? { sev: "warn", txt: tf("{t}까지 주문", { t: S.deadline }) }
+        : { sev: "ok", txt: tf("{t}까지 주문", { t: S.deadline }) };
 }
 function extraTodos() {
   const bv = [];
@@ -4284,7 +4287,7 @@ function extraTodos() {
         bv.push({
           b,
           v,
-          label: `${bAge(b)}주령 · ${p.name} · ${v.done}/${v.need}두`,
+          label: `${bAge(b)}${t("주령")} · ${tn(p.name)} · ${v.done}/${v.need}${t("두")}`,
           sev: v.st === "late" || v.st === "part" ? "bad" : "warn"
         });
     })
@@ -4295,7 +4298,7 @@ function extraTodos() {
     .filter(x => x.s.qty !== null && x.s.qty < x.it.par)
     .map(x => ({
       item: x.it,
-      label: `${t("재고")} ${x.s.qty}${x.it.unit} / ${t("적정")} ${x.it.par}${x.it.unit}`,
+      label: `${t("재고")} ${x.s.qty}${t(x.it.unit)} / ${t("적정")} ${x.it.par}${t(x.it.unit)}`,
       sev: "bad"
     }));
   const so = semenOrder();
@@ -4309,7 +4312,7 @@ function extraTodos() {
           ? [
               {
                 order: so,
-                label: `${semenClock().txt} · ${semenWhen(so)} × ${state.cfg.semenPerSow}${FARM.semen.unit} = ${so.doses}${FARM.semen.unit} · 재고 ${so.stock}${FARM.semen.unit} → ${so.order}${FARM.semen.unit} 주문`,
+                label: `${semenClock().txt} · ${semenWhen(so)} × ${state.cfg.semenPerSow}${t(FARM.semen.unit)} = ${so.doses}${t(FARM.semen.unit)} · ${t("재고")} ${so.stock}${t(FARM.semen.unit)} → ${so.order}${t(FARM.semen.unit)} ${t("주문")}`,
                 sev: semenClock().sev
               }
             ]
@@ -4468,10 +4471,10 @@ function supplyCard(todos) {
   const x = todaySupplies(todos);
   if (!x.rows.length) return "";
   const nd = [
-    x.sowN ? `${esc(x.S.sowNeedle)} ${x.sowN}${t("개")} (${t("모돈용")})` : "",
-    x.pigN ? `${esc(x.S.pigNeedle)} ${x.pigN}${t("개")} (${t("자돈용")})` : ""
+    x.sowN ? `${esc(tn(x.S.sowNeedle))} ${x.sowN}${t("개")} (${t("모돈용")})` : "",
+    x.pigN ? `${esc(tn(x.S.pigNeedle))} ${x.pigN}${t("개")} (${t("자돈용")})` : ""
   ].filter(Boolean);
-  return `<div class="supply"><b>${t("오늘 준비물")}</b><div class="sup-list">${x.rows.map(r => `<span>${esc(r.p)} <b>${r.bottles}${t("병")}</b> <small>${r.n}${t("두분")}</small></span>`).join("")}</div>${nd.length ? `<div class="sup-nd">${t("주사침")}: ${nd.join(" · ")}</div>` : ""}</div>`;
+  return `<div class="supply"><b>${t("오늘 준비물")}</b><div class="sup-list">${x.rows.map(r => `<span>${esc(tn(r.p))} <b>${r.bottles}${t("병")}</b> <small>${r.n}${t("두분")}</small></span>`).join("")}</div>${nd.length ? `<div class="sup-nd">${t("주사침")}: ${nd.join(" · ")}</div>` : ""}</div>`;
 }
 
 // ---- 대표 설정: 할 일 순서 · 백신·주사침 준비물 ----
@@ -5752,7 +5755,7 @@ function vPenSvg(b, z, act, mark) {
         (mk && mk.txt) ||
         (lb && !two ? `${bName(lb.k).replace(" 돈군", "")} · ` : "") +
           (lb && !two ? penWeeks(b, p.id) + t("주령") : penInfo(b, p.id));
-    g += `<g class="pen ${mk ? mk.cls : low ? "on" : ""}" data-a="${act || "penTap"}" data-v="${esc(b)}|${p.id}" role="button" tabindex="0"><rect x="${M(p.x) + 2}" y="${M(p.y) + 2}" width="${M(p.w) - 4}" height="${M(p.h) - 4}" rx="6"/><text x="${cx}" y="${cy - (two ? 16 : low ? 6 : -6)}" class="pen-no" style="font-size:${Math.round(Math.min(M(p.w), M(p.h)) * 0.32)}px">${p.id}${t("방")}</text>${two ? `<text x="${cx}" y="${cy - 1}" class="pen-in">${esc(bName(lb.k))}</text>` : ""}${low ? `<text x="${cx}" y="${cy + (two ? 13 : 16)}" class="pen-in">${esc(low)}</text>` : ""}</g>`;
+    g += `<g class="pen ${mk ? mk.cls : low ? "on" : ""}" data-a="${act || "penTap"}" data-v="${esc(b)}|${p.id}" role="button" tabindex="0"><rect x="${M(p.x) + 2}" y="${M(p.y) + 2}" width="${M(p.w) - 4}" height="${M(p.h) - 4}" rx="6"/><text x="${cx}" y="${cy - (two ? 16 : low ? 6 : -6)}" class="pen-no" style="font-size:${Math.round(Math.min(M(p.w), M(p.h)) * 0.32)}px">${p.id}${LANG === "ko" ? "방" : ""}</text>${two ? `<text x="${cx}" y="${cy - 1}" class="pen-in">${esc(bName(lb.k))}</text>` : ""}${low ? `<text x="${cx}" y="${cy + (two ? 13 : 16)}" class="pen-in">${esc(low)}</text>` : ""}</g>`;
   });
   return g + bmDoors(L, M, z, 0) + `</svg>`;
 }
@@ -7562,7 +7565,7 @@ function vaxTodos() {
           i,
           lit: key,
           name: v.name,
-          label: `${v.name} · ${t("분만")} ${kDate(i.farrow)} (${d}${t("일령")})`,
+          label: `${tn(v.name)} · ${t("분만")} ${kDate(i.farrow)} (${d}${t("일령")})`,
           sev: REF > addDays(on, 1) ? "bad" : "warn"
         });
       });
@@ -7576,7 +7579,7 @@ function vaxTodos() {
           s,
           i,
           vx: v,
-          label: `${v.name} · ${kDate(on)}${v.note ? " · " + v.note : ""}`,
+          label: `${tn(v.name)} · ${kDate(on)}${v.note ? " · " + t(v.note) : ""}`,
           sev: REF > addDays(on, 3) ? "bad" : "warn"
         });
       });
@@ -7590,7 +7593,7 @@ function vaxTodos() {
           s,
           i,
           vx: v,
-          label: `후보 ${v.name} · 입식 ${v.day}일 (${kDate(on)})`,
+          label: `${t("후보")} ${tn(v.name)} · ${t("입식")} ${v.day}${t("일")} (${kDate(on)})`,
           sev: REF > addDays(on, 3) ? "bad" : "warn"
         });
       });
@@ -7663,7 +7666,7 @@ function feedTodos() {
             const x = T.find(r => r.f === o.f) || { f: o.f, days: null };
             return {
               feed: x,
-              label: `${o.bin ? o.bin.name : t("포대")} · ${o.bin ? o.qty.toLocaleString() + "kg" : o.qtyBags + t("포")} · ${t("도착")} ${kDate(o.arrive)}${o.weekend ? " · " + t("주말 전 주문") : ""}`,
+              label: `${o.bin ? tn(o.bin.name) : t("포대")} · ${o.bin ? o.qty.toLocaleString() + "kg" : o.qtyBags + t("포")} · ${t("도착")} ${kDate(o.arrive)}${o.weekend ? " · " + t("주말 전 주문") : ""}`,
               sev: o.short || o.weekend ? "bad" : "warn"
             };
           });
@@ -7689,7 +7692,7 @@ function feedTodos() {
 }
 function vFeedPanel() {
   const rows = feedTable();
-  return `<div class="sec-t">${t("사료 재고")} <span>${t("추정")}</span></div><div class="panel"><div class="dtbl"><table><thead><tr><th>${t("사료")}</th><th>${t("위치")}</th><th>${t("남은 양")}</th><th>${t("하루")}</th><th>${t("남은 일수")}</th></tr></thead><tbody>${rows.map(x => `<tr><td><b>${esc(x.f)}</b></td><td>${x.bin ? esc(x.bin.name) : t("포대")}</td><td>${x.kg === null ? "—" : x.kg.toLocaleString() + "kg" + (x.bag ? ` · ${Math.floor(x.kg / x.bag.kg)}${t("포")}` : "")}</td><td>${Math.round(x.use)}kg</td><td style="color:${x.days === null ? "var(--muted)" : x.days <= 2 ? "var(--red)" : x.days <= FARM.feed.orderDays ? "var(--amber)" : "var(--ink)"};font-weight:700">${x.days === null ? (x.use ? t("잔량 기록 필요") : "—") : x.days + t("일")}</td></tr>`).join("")}</tbody></table></div><div class="note">${t("남은 양 = 마지막 잔량 + 이후 입고 − 두수×하루 급여량. 빈 잔량(포대 수)을 가끔 입력하면 정확해집니다.")}</div></div>`;
+  return `<div class="sec-t">${t("사료 재고")} <span>${t("추정")}</span></div><div class="panel"><div class="dtbl"><table><thead><tr><th>${t("사료")}</th><th>${t("위치")}</th><th>${t("남은 양")}</th><th>${t("하루")}</th><th>${t("남은 일수")}</th></tr></thead><tbody>${rows.map(x => `<tr><td><b>${esc(tn(x.f))}</b></td><td>${x.bin ? esc(tn(x.bin.name)) : t("포대")}</td><td>${x.kg === null ? "—" : x.kg.toLocaleString() + "kg" + (x.bag ? ` · ${Math.floor(x.kg / x.bag.kg)}${t("포")}` : "")}</td><td>${Math.round(x.use)}kg</td><td style="color:${x.days === null ? "var(--muted)" : x.days <= 2 ? "var(--red)" : x.days <= FARM.feed.orderDays ? "var(--amber)" : "var(--ink)"};font-weight:700">${x.days === null ? (x.use ? t("잔량 기록 필요") : "—") : x.days + t("일")}</td></tr>`).join("")}</tbody></table></div><div class="note">${t("남은 양 = 마지막 잔량 + 이후 입고 − 두수×하루 급여량. 빈 잔량(포대 수)을 가끔 입력하면 정확해집니다.")}</div></div>`;
 }
 /* ================= v0.4 · 날씨 (Open-Meteo · 키 없이 무료) ================= */
 let WX = null,
@@ -8226,7 +8229,7 @@ function fpCard(o) {
   const tk = o.bin && (ui.trucks || []).map((x, n) => ({ x, n, it: x.items.find(i => i.o.f === o.f) })).find(z => z.it),
     rec = o.bin
       ? (tk
-          ? `${tk.n + 1}${t("차")} (${kDate(tk.x.order)} ${t("주문")})에 <b>${tk.it.q.toLocaleString()}kg</b>`
+          ? `${tk.n + 1}${t("차")} (${kDate(tk.x.order)} ${t("주문")})${LANG === "ko" ? "에" : ""} <b>${tk.it.q.toLocaleString()}kg</b>`
           : t("8주 안 주문 없음")) +
         ` · <small>${t("한 번에 최대")} ${(Math.floor(Math.min(o.bin.cap, FARM.feed.freshDays * o.avg4) / 500) * 500) / 1000}t (${o.limit === "cap" ? t("빈 용량") : `${t("신선도")} ${FARM.feed.freshDays}${t("일")}`})</small>${o.small ? ` · <span class="warn">⚠ ${t("빈이 작음")}</span>` : ""}`
       : (() => {
@@ -8234,11 +8237,11 @@ function fpCard(o) {
           return (
             `${t("주당")} <b>${o.bagsWk}${t("포")}</b> ${t("필요")}` +
             (bo
-              ? ` · ${t("포대")} ${bo.n + 1}${t("회")} (${kDate(bo.x.order)} ${t("주문")})에 <b>${bo.it.q}${t("포")}</b>`
+              ? ` · ${t("포대")} ${bo.n + 1}${t("회")} (${kDate(bo.x.order)} ${t("주문")})${LANG === "ko" ? "에" : ""} <b>${bo.it.q}${t("포")}</b>`
               : "")
           );
         })();
-  return `<div class="fp ${late ? "late" : ""}"><div class="fp-1"><b>${esc(o.f)}</b><small>${o.bin ? esc(o.bin.name) : t("포대")}</small><span>${when}</span></div>
+  return `<div class="fp ${late ? "late" : ""}"><div class="fp-1"><b>${esc(tn(o.f))}</b><small>${o.bin ? esc(tn(o.bin.name)) : t("포대")}</small><span>${when}</span></div>
     <div class="fp-2"><span>${t("하루")} <b>${Math.round(o.d0).toLocaleString()}kg</b> → ${t("4주 후")} ${Math.round(d4).toLocaleString()}kg ${ch ? `<i class="${ch > 0 ? "up" : "dn"}">${ch > 0 ? "▲" : "▼"}${Math.abs(ch)}%</i>` : ""}</span>${fpSpark(o.wk)}</div>
     <div class="fp-3">${now ? now + "<br>" : ""}${rec}</div>${arrive}${learnTag(o.f)}</div>`;
 }
@@ -8257,7 +8260,7 @@ function vFeedPlan() {
     h += `<div class="trucks">${TR2.slice(0, 4)
       .map(
         (x, n) =>
-          `<div class="truck ${x.order <= TODAY ? "now" : ""} ${x.under ? "under" : ""}"><div class="tk-1"><b>${n + 1}${t("차")}</b><span>${x.order <= TODAY ? t("오늘 주문") : kDate(x.order) + " " + t("주문")} → ${kDate(x.arrive)} ${t("도착")}</span><em>${(x.tot / 1000).toFixed(1)}t</em></div><div class="tk-bar">${x.items.map(it => `<i style="width:${(it.q / FARM.feed.truckCap) * 100}%" title="${esc(it.o.f)} ${it.q.toLocaleString()}kg">${it.q >= 1000 ? esc(it.o.f) + " " + (it.q / 1000).toFixed(1) : ""}</i>`).join("")}</div><div class="tk-2">${x.items.map(it => `${esc(it.o.f)} ${it.q.toLocaleString()}kg`).join(" + ")}${x.weekend ? ` · <b class="wkn">${t("주말 전 주문")}</b>` : ""}${x.under ? ` · <b class="late">⚠ ${FARM.feed.truckMin / 1000}t ${t("미만")}</b>` : ""}${x.short ? ` · <b class="late">⚠ ${x.short.join(", ")} ${t("도착 전 바닥")}</b>` : ""}</div></div>`
+          `<div class="truck ${x.order <= TODAY ? "now" : ""} ${x.under ? "under" : ""}"><div class="tk-1"><b>${n + 1}${t("차")}</b><span>${x.order <= TODAY ? t("오늘 주문") : kDate(x.order) + " " + t("주문")} → ${kDate(x.arrive)} ${t("도착")}</span><em>${(x.tot / 1000).toFixed(1)}t</em></div><div class="tk-bar">${x.items.map(it => `<i style="width:${(it.q / FARM.feed.truckCap) * 100}%" title="${esc(tn(it.o.f))} ${it.q.toLocaleString()}kg">${it.q >= 1000 ? esc(tn(it.o.f)) + " " + (it.q / 1000).toFixed(1) : ""}</i>`).join("")}</div><div class="tk-2">${x.items.map(it => `${esc(tn(it.o.f))} ${it.q.toLocaleString()}kg`).join(" + ")}${x.weekend ? ` · <b class="wkn">${t("주말 전 주문")}</b>` : ""}${x.under ? ` · <b class="late">⚠ ${FARM.feed.truckMin / 1000}t ${t("미만")}</b>` : ""}${x.short ? ` · <b class="late">⚠ ${x.short.map(tn).join(", ")} ${t("도착 전 바닥")}</b>` : ""}</div></div>`
       )
       .join("")}</div>`;
   h += `<div class="fplist">${B.map(fpCard).join("")}</div>`;
@@ -8269,7 +8272,7 @@ function vFeedPlan() {
       h += `<div class="trucks">${BO.slice(0, 3)
         .map(
           (x, n) =>
-            `<div class="truck ${x.order <= TODAY ? "now" : ""} ${x.under ? "under" : ""}"><div class="tk-1"><b>${t("포대")} ${n + 1}${t("회")}</b><span>${x.order <= TODAY ? t("오늘 주문") : kDate(x.order) + " " + t("주문")} → ${kDate(x.arrive)} ${t("도착")}</span><em>${x.tot}${t("포")}</em></div><div class="tk-bar">${x.items.map(it => `<i style="width:${(it.q / FARM.feed.bagMax) * 100}%" title="${esc(it.o.f)} ${it.q}${t("포")}">${it.q >= 6 ? esc(it.o.f) + " " + it.q : ""}</i>`).join("")}</div><div class="tk-2">${x.items.map(it => `${esc(it.o.f)} ${it.q}${t("포")}`).join(" + ")}${x.weekend ? ` · <b class="wkn">${t("주말 전 주문")}</b>` : ""}${x.under ? ` · <b class="late">⚠ ${FARM.feed.bagMin}${t("포")} ${t("미만")}</b>` : ""}${x.over ? ` · <b class="wkn">${t("최소 주문량 때문에")} ${FARM.feed.bagFresh}${t("일분 넘음")}</b>` : ""}${x.short ? ` · <b class="late">⚠ ${x.short.join(", ")} ${t("도착 전 바닥")}</b>` : ""}</div></div>`
+            `<div class="truck ${x.order <= TODAY ? "now" : ""} ${x.under ? "under" : ""}"><div class="tk-1"><b>${t("포대")} ${n + 1}${t("회")}</b><span>${x.order <= TODAY ? t("오늘 주문") : kDate(x.order) + " " + t("주문")} → ${kDate(x.arrive)} ${t("도착")}</span><em>${x.tot}${t("포")}</em></div><div class="tk-bar">${x.items.map(it => `<i style="width:${(it.q / FARM.feed.bagMax) * 100}%" title="${esc(tn(it.o.f))} ${it.q}${t("포")}">${it.q >= 6 ? esc(tn(it.o.f)) + " " + it.q : ""}</i>`).join("")}</div><div class="tk-2">${x.items.map(it => `${esc(tn(it.o.f))} ${it.q}${t("포")}`).join(" + ")}${x.weekend ? ` · <b class="wkn">${t("주말 전 주문")}</b>` : ""}${x.under ? ` · <b class="late">⚠ ${FARM.feed.bagMin}${t("포")} ${t("미만")}</b>` : ""}${x.over ? ` · <b class="wkn">${t("최소 주문량 때문에")} ${FARM.feed.bagFresh}${t("일분 넘음")}</b>` : ""}${x.short ? ` · <b class="late">⚠ ${x.short.map(tn).join(", ")} ${t("도착 전 바닥")}</b>` : ""}</div></div>`
         )
         .join("")}</div>`;
     h += `<div class="fplist">${G.map(fpCard).join("")}</div>`;
@@ -8591,7 +8594,7 @@ function vFeedBins() {
         f = x.kg == null ? 0 : Math.min(1, x.kg / cap),
         [lL, lR] = binLevels(b, Math.min(x.kg || 0, cap)),
         P = binPx(b);
-      return `<button type="button" class="bin" data-a="binOpen" data-v="${i}"><svg viewBox="0 ${P.B - 238} 120 242" aria-hidden="true">${binSvg(b, "m" + i, lL, lR, binCol(x.days))}</svg><b>${esc(b.name)}</b><small>${esc(b.feed)} · ${binCfg(b).full || binCfg(b).spec}t</small><span>${x.kg == null ? t("기록 필요") : `${(x.kg / 1000).toFixed(1)}t <small>${Math.round(f * 100)}%</small>`}</span><em style="color:${binCol(x.days)}">${x.days == null ? "—" : x.days + t("일분")}</em></button>`;
+      return `<button type="button" class="bin" data-a="binOpen" data-v="${i}"><svg viewBox="0 ${P.B - 238} 120 242" aria-hidden="true">${binSvg(b, "m" + i, lL, lR, binCol(x.days))}</svg><b>${esc(tn(b.name))}</b><small>${esc(tn(b.feed))} · ${binCfg(b).full || binCfg(b).spec}t</small><span>${x.kg == null ? t("기록 필요") : `${(x.kg / 1000).toFixed(1)}t <small>${Math.round(f * 100)}%</small>`}</span><em style="color:${binCol(x.days)}">${x.days == null ? "—" : x.days + t("일분")}</em></button>`;
     })
     .join("")}</div>`;
 }
@@ -8622,7 +8625,7 @@ function openBin(i) {
   const vb =
     k === "both" ? `-46 ${-P.roof - 26} 212 ${P.B + P.roof + 32}` : `-8 ${-P.roof - 26} 136 ${P.B + P.roof + 32}`;
   $("#sheetRoot").innerHTML =
-    `<div class="scrim" data-a="scrim"><div class="sheet binsheet" role="dialog" aria-modal="true" aria-label="${esc(b.name)}"><div class="sh-hd"><h2>${esc(b.name)} · ${esc(b.feed)} <small class="sow-meta">${binCfg(b).spec}${t("톤 규격")} · ${t("가득")} ${(b.cap / 1000).toFixed(1)}t</small></h2><button class="x" type="button" data-a="closeSheet">${t("닫기")}</button></div><div class="sh-bd">
+    `<div class="scrim" data-a="scrim"><div class="sheet binsheet" role="dialog" aria-modal="true" aria-label="${esc(tn(b.name))}"><div class="sh-hd"><h2>${esc(tn(b.name))} · ${esc(tn(b.feed))} <small class="sow-meta">${binCfg(b).spec}${t("톤 규격")} · ${t("가득")} ${(b.cap / 1000).toFixed(1)}t</small></h2><button class="x" type="button" data-a="closeSheet">${t("닫기")}</button></div><div class="sh-bd">
   <div class="note">${k === "both" ? t("왼쪽·오른쪽 손잡이를 각각 끌어 사료 면 높이에 맞추세요. 기울어져 있으면 양쪽을 다르게.") : t("빈 왼쪽 절반·오른쪽 절반을 각각 끌어 사료 면 높이에 맞추세요.")}${x.kg != null ? ` ${t("추정")} ${x.kg.toLocaleString()}kg` : ""}</div>
   <div class="bv-wrap"><svg id="bvSvg" viewBox="${vb}" class="bv-big"></svg>
   <div class="bv-read"><b id="bvKg"></b><span id="bvPct"></span><div class="chipwrap">${[
@@ -8786,7 +8789,7 @@ function binSet() {
       const c = binCfg(b),
         g = binGeo(b),
         e = binDensEst(b);
-      return `<div class="setrow" style="flex-wrap:wrap"><span><b>${esc(b.name)}</b> <small class="sow-meta">${esc(b.feed)} · ${t("지름")} ${+g.D.toFixed(2)}m · ${t("둘레")} ${(Math.PI * g.D).toFixed(2)}m · ${t("가득")} ${(b.cap / 1000).toFixed(1)}t</small></span><div class="chipwrap">${Object.keys(
+      return `<div class="setrow" style="flex-wrap:wrap"><span><b>${esc(tn(b.name))}</b> <small class="sow-meta">${esc(tn(b.feed))} · ${t("지름")} ${+g.D.toFixed(2)}m · ${t("둘레")} ${(Math.PI * g.D).toFixed(2)}m · ${t("가득")} ${(b.cap / 1000).toFixed(1)}t</small></span><div class="chipwrap">${Object.keys(
         BIN_SPECS
       )
         .map(
@@ -8842,7 +8845,7 @@ function fcTodos() {
       t: "사료 잔량 점검",
       items: fcLeft().map(x => ({
         fc2: x,
-        label: `${x.bin ? esc(x.bin.name) : t("포대")} · ${t("오전")} ${feedCheckBy()}${t("까지")}`,
+        label: `${x.bin ? esc(tn(x.bin.name)) : t("포대")} · ${t("오전")} ${feedCheckBy()}${t("까지")}`,
         sev: late ? "bad" : "warn"
       })),
       act: null
@@ -8861,7 +8864,7 @@ function vFeedCheck() {
   const od = feedOrderToday();
   if (!left || od.some(o => o.short))
     h += od.length
-      ? `<div class="panel fc-order"><b>${t("오늘 주문할 사료")}</b>${od.map(o => `<div class="fc-o"><span>${esc(o.f)} <small>${o.bin ? esc(o.bin.name) : t("포대")}</small></span><b>${o.bin ? o.qty.toLocaleString() + "kg" : o.qtyBags + t("포")}</b><small>${t("도착")} ${kDate(o.arrive)}${o.weekend ? ` · <span class="wkn">${t("주말 전 주문")}</span>` : ""}${o.short ? ` · <span class="late">⚠ ${o.short}${t("일 비게 됨")}</span>` : ""}</small></div>`).join("")}${od.filter(o => o.bin).length > 1 ? `<div class="fc-sum">${t("벌크 합계")} ${(od.filter(o => o.bin).reduce((s2, o) => s2 + o.qty, 0) / 1000).toFixed(1)}t · ${t("한 차로 주문")}</div>` : ""}</div>`
+      ? `<div class="panel fc-order"><b>${t("오늘 주문할 사료")}</b>${od.map(o => `<div class="fc-o"><span>${esc(tn(o.f))} <small>${o.bin ? esc(tn(o.bin.name)) : t("포대")}</small></span><b>${o.bin ? o.qty.toLocaleString() + "kg" : o.qtyBags + t("포")}</b><small>${t("도착")} ${kDate(o.arrive)}${o.weekend ? ` · <span class="wkn">${t("주말 전 주문")}</span>` : ""}${o.short ? ` · <span class="late">⚠ ${o.short}${t("일 비게 됨")}</span>` : ""}</small></div>`).join("")}${od.filter(o => o.bin).length > 1 ? `<div class="fc-sum">${t("벌크 합계")} ${(od.filter(o => o.bin).reduce((s2, o) => s2 + o.qty, 0) / 1000).toFixed(1)}t · ${t("한 차로 주문")}</div>` : ""}</div>`
       : `<div class="banner info"><b>${t("오늘 주문 없음")}</b><span>${t("다음 주문은 아래 사료 계획을 보세요")}</span></div>`;
   h += `<div class="sec-t">${t("사료 빈")}</div><div class="bins">${FARM.feed.bins
     .map((b, i) => {
@@ -8869,7 +8872,7 @@ function vFeedCheck() {
         d = fcToday(b.feed),
         [lL, lR] = binLevels(b, Math.min(x.kg || 0, b.cap)),
         P = binPx(b);
-      return `<button type="button" class="bin ${d ? "done" : ""}" data-a="binOpen" data-v="${i}"><svg viewBox="0 ${P.B - 238} 120 242" aria-hidden="true">${binSvg(b, "c" + i, lL, lR, binCol(x.days))}</svg><b>${esc(t(b.name))}</b><span>${x.kg == null ? t("기록 필요") : (Math.min(x.kg, b.cap) / 1000).toFixed(1) + "t"}</span><em class="${d ? "fc-ok" : "fc-no"}">${d ? `✓ ${localTimeOf ? localTimeOf(d.createdAt) : ""}` : t("점검 전")}</em></button>`;
+      return `<button type="button" class="bin ${d ? "done" : ""}" data-a="binOpen" data-v="${i}"><svg viewBox="0 ${P.B - 238} 120 242" aria-hidden="true">${binSvg(b, "c" + i, lL, lR, binCol(x.days))}</svg><b>${esc(tn(b.name))}</b><span>${x.kg == null ? t("기록 필요") : (Math.min(x.kg, b.cap) / 1000).toFixed(1) + "t"}</span><em class="${d ? "fc-ok" : "fc-no"}">${d ? `✓ ${localTimeOf ? localTimeOf(d.createdAt) : ""}` : t("점검 전")}</em></button>`;
     })
     .join("")}</div>`;
   const bags = it.filter(x => x.bag);
@@ -8879,7 +8882,7 @@ function vFeedCheck() {
         const r = T.find(q => q.f === x.k) || {},
           d = fcToday(x.k),
           n = ui.bags[x.k] ?? (r.kg != null ? Math.floor(r.kg / x.bag.kg) : 0);
-        return `<div class="setrow"><span><b>${esc(x.k)}</b> <small class="sow-meta">${x.bag.kg}kg · ${r.use > 0 ? `${t("하루")} ${Math.round(r.use)}kg · ${t("약")} ${Math.floor((n * x.bag.kg) / r.use)}${t("일분")}` : t("지금 안 씀")}${d ? ` · <span style="color:var(--good)">✓ ${t("오늘 기록")}</span>` : ""}</small></span>${fcPhotoBtn(x.k)}<div class="stepper"><button type="button" data-a="fcBag" data-v="${esc(x.k)}" data-k="-1" aria-label="−">−</button><input type="number" value="${n}" readonly aria-label="${esc(x.k)}"><button type="button" data-a="fcBag" data-v="${esc(x.k)}" data-k="1" aria-label="+">+</button></div></div>`;
+        return `<div class="setrow"><span><b>${esc(tn(x.k))}</b> <small class="sow-meta">${x.bag.kg}kg · ${r.use > 0 ? `${t("하루")} ${Math.round(r.use)}kg · ${t("약")} ${Math.floor((n * x.bag.kg) / r.use)}${t("일분")}` : t("지금 안 씀")}${d ? ` · <span style="color:var(--good)">✓ ${t("오늘 기록")}</span>` : ""}</small></span>${fcPhotoBtn(x.k)}<div class="stepper"><button type="button" data-a="fcBag" data-v="${esc(x.k)}" data-k="-1" aria-label="−">−</button><input type="number" value="${n}" readonly aria-label="${esc(tn(x.k))}"><button type="button" data-a="fcBag" data-v="${esc(x.k)}" data-k="1" aria-label="+">+</button></div></div>`;
       })
       .join(
         ""
@@ -9079,10 +9082,10 @@ Object.assign(A, {
 const DEV_T = { warn: -0.1, bad: -0.2, over: 0.15 };
 const FEED_ZONE = { 임신모돈: "교배사·임신사 모돈 (임신·공태)", 포유모돈: "분만사 포유 모돈" };
 function feedZone(f) {
-  if (FEED_ZONE[f]) return FEED_ZONE[f];
+  if (FEED_ZONE[f]) return t(FEED_ZONE[f]);
   const p = FARM.feed.piglet.find(x => x.feed === f);
   return p
-    ? `${p.from}~${p.to > 500 ? "" : p.to - 1}${t("일령")}${p.note ? " · " + p.note.replace(/^[^·]*· ?/, "") : ""}`
+    ? `${p.from}~${p.to > 500 ? "" : p.to - 1}${t("일령")}${p.note ? " · " + t(p.note.replace(/^[^·]*· ?/, "")) : ""}`
     : "";
 }
 function devWin(f, a, b) {
@@ -9154,7 +9157,7 @@ function vFeedDev() {
   const D = feedDevs().filter(x => x.w);
   if (!D.length)
     return `<div class="sec-t">${t("구간별 급여 점검")}</div><div class="empty">${t("사료 잔량을 3일 이상 기록하면 적정량과 비교합니다.")}</div>`;
-  return `<div class="sec-t">${t("구간별 급여 점검")} <span>${t("최근 7일 · 실제 ÷ 적정")}</span></div><div class="fplist">${D.map(x => `<button type="button" class="fp dv ${x.k}" data-a="chDetail" data-v="dev:${esc(x.f)}"><div class="fp-1"><b>${esc(x.f)}</b><small>${esc(feedZone(x.f))}</small><span><b class="dv-${x.k}">${x.r >= 1 ? "+" : ""}${Math.round((x.w.r - 1) * 100)}% · ${t(x.l)}</b></span></div>${devBar(x.w.r)}<div class="fp-3">${t("적정")} ${Math.round(x.w.pred).toLocaleString()}kg → ${t("실제")} <b>${Math.round(x.w.act).toLocaleString()}kg</b> (${kDate(addDays(x.w.end, -7)).replace(/\s*\(.*\)/, "")}~${kDate(x.w.end).replace(/\s*\(.*\)/, "")})${x.w.stale > 2 ? ` · <span class="dv-warn">${x.w.stale}${t("일 전 기록까지")}</span>` : ""}${devTip(x.f, x.k) ? `<br><span class="dv-tip">💡 ${devTip(x.f, x.k)}</span>` : ""}</div></button>`).join("")}</div><div class="note">${t("적정 = 섭취량 기준표 × 두수(학습 보정 없이). 주문은 실제 사용량을 따르므로 적게 먹어도 재고가 쌓이지 않게 맞춰집니다.")}</div>`;
+  return `<div class="sec-t">${t("구간별 급여 점검")} <span>${t("최근 7일 · 실제 ÷ 적정")}</span></div><div class="fplist">${D.map(x => `<button type="button" class="fp dv ${x.k}" data-a="chDetail" data-v="dev:${esc(x.f)}"><div class="fp-1"><b>${esc(tn(x.f))}</b><small>${esc(feedZone(x.f))}</small><span><b class="dv-${x.k}">${x.r >= 1 ? "+" : ""}${Math.round((x.w.r - 1) * 100)}% · ${t(x.l)}</b></span></div>${devBar(x.w.r)}<div class="fp-3">${t("적정")} ${Math.round(x.w.pred).toLocaleString()}kg → ${t("실제")} <b>${Math.round(x.w.act).toLocaleString()}kg</b> (${kDate(addDays(x.w.end, -7)).replace(/\s*\(.*\)/, "")}~${kDate(x.w.end).replace(/\s*\(.*\)/, "")})${x.w.stale > 2 ? ` · <span class="dv-warn">${x.w.stale}${t("일 전 기록까지")}</span>` : ""}${devTip(x.f, x.k) ? `<br><span class="dv-tip">💡 ${devTip(x.f, x.k)}</span>` : ""}</div></button>`).join("")}</div><div class="note">${t("적정 = 섭취량 기준표 × 두수(학습 보정 없이). 주문은 실제 사용량을 따르므로 적게 먹어도 재고가 쌓이지 않게 맞춰집니다.")}</div>`;
 }
 function devTodos() {
   if (REF !== TODAY) return [{ k: "feeddev", t: "사료 급여 점검", items: [], act: null }];
@@ -9974,7 +9977,7 @@ function vaxPanel() {
     g.L.forEach(({ it, q }) => {
       const e = vxExp(it),
         on = E.id === it.id;
-      h += `<div class="vx-row"><div class="setrow">${vxPic(it) ? `<button type="button" class="vx-pic${adm ? "" : " big"}" data-a="vxView" data-v="${it.id}" aria-label="${t("병 사진")}"><img src="${vxPic(it)}" alt=""></button>` : adm ? "" : `<span class="vx-pic big none">${t("사진 아직 없음")}</span>`}<span style="flex:1"><b>${esc(it.name)}</b><br><small class="sow-meta">${t("1병")} ${it.per}${t("두분")} · <span style="color:${vxCol(e.sev)}">${e.txt}</span>${it.note ? `<br><span style="color:var(--amber)">${esc(t(it.note))}</span>` : ""}</small></span><b class="vx-q"${q > 0 ? "" : ` style="color:var(--red)"`}>${q === null ? "—" : q}${t("병")}</b></div>`;
+      h += `<div class="vx-row"><div class="setrow">${vxPic(it) ? `<button type="button" class="vx-pic${adm ? "" : " big"}" data-a="vxView" data-v="${it.id}" aria-label="${t("병 사진")}"><img src="${vxPic(it)}" alt=""></button>` : adm ? "" : `<span class="vx-pic big none">${t("사진 아직 없음")}</span>`}<span style="flex:1"><b>${esc(tn(it.name))}</b>${LANG === "ko" ? "" : ` <small class="sow-meta">(${esc(it.name)})</small>`}<br><small class="sow-meta">${t("1병")} ${it.per}${t("두분")} · <span style="color:${vxCol(e.sev)}">${e.txt}</span>${it.note ? `<br><span style="color:var(--amber)">${esc(t(it.note))}</span>` : ""}</small></span><b class="vx-q"${q > 0 ? "" : ` style="color:var(--red)"`}>${q === null ? "—" : q}${t("병")}</b></div>`;
       if (on)
         h += `<div class="f"><span class="lb">${t(E.mode === "사용" ? "몇 병 썼나요?" : "몇 병 들어왔나요?")}</span>${vxStep(1, `id="vxQty"`)}</div>${E.mode === "입고" ? `<div class="f"><label for="vxExp">${t("유효기한 (선택)")}</label><input type="date" id="vxExp"></div>` : ""}<div class="acts"><button class="act pri" type="button" data-a="vxSave" data-v="${it.id}">${t(E.mode === "사용" ? "사용 저장" : "입고 저장")}</button><button class="act" type="button" data-a="vxOpen" data-v="">${t("취소")}</button></div>`;
       else if (adm)
@@ -10003,7 +10006,7 @@ function vaxCountForm() {
     .flatMap(g => g.L.map(x => x.it))
     .map(it => {
       const q = stockOf(it).qty || 0;
-      return `<div class="setrow"><span><b>${esc(t(it.grp))}</b><br><small class="sow-meta">${esc(it.name)}<br>${t("장부")} ${q}${t("병")}</small></span>${vxStep(q, `data-vxc="${it.id}"`)}</div>`;
+      return `<div class="setrow"><span><b>${esc(t(it.grp))}</b><br><small class="sow-meta">${esc(tn(it.name))}<br>${t("장부")} ${q}${t("병")}</small></span>${vxStep(q, `data-vxc="${it.id}"`)}</div>`;
     })
     .join("")}</div><button class="save" type="button" data-a="vxCount">${t("실사 저장")}</button>`;
 }
@@ -10023,7 +10026,7 @@ Object.assign(A, {
   vxView: v => {
     const it = itemById(v);
     $("#sheetRoot").innerHTML =
-      `<div class="scrim" data-a="scrim"><div class="sheet"><div class="sh-hd"><h2>${esc(it.name)}</h2><button class="x" type="button" data-a="closeSheet">${t("닫기")}</button></div><div class="sh-bd"><b>${esc(t(it.grp))}</b><img src="${vxPic(it)}" alt="" style="width:100%;border-radius:14px"></div></div></div>`;
+      `<div class="scrim" data-a="scrim"><div class="sheet"><div class="sh-hd"><h2>${esc(tn(it.name))}</h2><button class="x" type="button" data-a="closeSheet">${t("닫기")}</button></div><div class="sh-bd"><b>${esc(t(it.grp))}</b><img src="${vxPic(it)}" alt="" style="width:100%;border-radius:14px"></div></div></div>`;
   },
   vxN: (v, el) => {
     const i = el.closest(".stepper").querySelector("input");
@@ -10345,7 +10348,7 @@ function vStockBook() {
     const v = P.d[it.id],
       lack = skLack(it, q),
       day = skDay(it, P.date),
-      nm = it.per ? `<b>${esc(t(it.grp))}</b><small>${esc(it.name)}</small>` : `<b>${esc(t(it.name))}</b>`,
+      nm = it.per ? `<b>${esc(t(it.grp))}</b><small>${esc(tn(it.name))}</small>` : `<b>${esc(t(it.name))}</b>`,
       u = esc(t(it.unit));
     return `<tr><td>${nm}${day ? `<small class="sk-day">${day}</small>` : ""}</td>
       <td>${q === null ? `<span class="sow-meta">${t("모름")}</span>` : `<b>${q}</b><small>${u}</small>`}</td>
@@ -11389,6 +11392,14 @@ function t(s) {
   return (e && e[LI[LANG]]) || s;
 }
 // 숫자·이름이 들어가는 문장: 번역한 뒤 {d}·{loc} 자리를 채움 — tf("이유 후 {d}일째 …", { d: 5 }) (밤 점검 2026-12-05)
+// 사료·빈·백신·처치·물품 이름: 통째 번역이 없으면 아는 낱말만 바꿈 (대표 2027-01-01 ‘한글로 뜨는 게 있다’) — tn("PED 사독 3차"), tn("분만사 빈")
+const TN_RE = /(분만) (\d+)주 전|(\d)차|[가-힣]+/g;
+const tn = s =>
+  LANG === "ko" || s == null || TR[s]
+    ? t(s)
+    : String(s).replace(TN_RE, (m, far, wk, n) =>
+        far ? tf("분만 {n}주 전", { n: wk }) : n ? tf("{n}차", { n }) : t(m)
+      );
 const tf = (s, o) => t(s).replace(/\{(\w+)\}/g, (m, k) => (o && o[k] != null ? o[k] : m));
 /* ================= v0.4 · 추가 번역 (초안 · 현장 확인 전) ================= */
 // 새 문구는 여기에만 추가: "한국어":[베트남어, 네팔어, 캄보디아어, 태국어]
@@ -13786,7 +13797,186 @@ Object.assign(TR, {
   "크게 보기": ["Xem lớn", "ठूलो हेर्ने", "មើលធំ", "ดูใหญ่"],
   "온전한 배치도 보기": ["Xem sơ đồ đầy đủ", "पूरा नक्सा हेर्ने", "មើលប្លង់ពេញ", "ดูผังทั้งหมด"],
   즐겨찾기: ["Mục hay dùng", "मनपर्ने", "ចូលចិត្ត", "รายการโปรด"],
-  "뒤로 버튼 자리": ["Vị trí nút quay lại", "पछाडि बटनको ठाउँ", "ទីតាំងប៊ូតុងត្រឡប់", "ตำแหน่งปุ่มกลับ"]
+  "뒤로 버튼 자리": ["Vị trí nút quay lại", "पछाडि बटनको ठाउँ", "ទីតាំងប៊ូតុងត្រឡប់", "ตำแหน่งปุ่มกลับ"],
+  // 2027-01-01 신입 화면에서 한글로 남던 글자
+  "기록 없음": ["Chưa có ghi chép", "रेकर्ड छैन", "គ្មានកំណត់ត្រា", "ไม่มีบันทึก"],
+  "부터 비어 있음": [" đến nay trống", " देखि खाली", "  មក ទទេ", " เป็นต้นมาว่าง"],
+  "입고됐는지 확인하고 입고를 기록하세요": [
+    "Kiểm tra đã nhập chưa và ghi nhập kho",
+    "दाना आयो कि आएन हेरेर, आएको रेकर्ड गर्नुहोस्",
+    "ពិនិត្យថាបានចូលឬនៅ ហើយកត់ត្រា",
+    "ตรวจว่าเข้าหรือยัง แล้วบันทึกรับเข้า"
+  ],
+  "사용량 학습에서 빠짐": [
+    "Không tính vào học lượng dùng",
+    "खपत हिसाबमा गनिँदैन",
+    "មិនរាប់ក្នុងការរៀនបរិមាណ",
+    "ไม่นับในการเรียนรู้ปริมาณใช้"
+  ],
+  "사료 빈 비었음 · 입고 확인": [
+    "Silo cám trống · kiểm tra nhập",
+    "दाना साइलो खाली · आएको जाँच",
+    "ស៊ីឡូចំណីទទេ · ពិនិត្យការចូល",
+    "ไซโลอาหารว่าง · ตรวจรับเข้า"
+  ],
+  "잔량 다시 보기": ["Xem lại lượng còn", "बाँकी फेरि हेर्ने", "មើលបរិមាណនៅសល់ម្ដងទៀត", "ดูปริมาณคงเหลืออีกครั้ง"],
+  방: [" ô", " कोठा", " បន្ទប់", " ห้อง"],
+  방당: ["mỗi ô", "प्रति कोठा", "ក្នុងមួយបន្ទប់", "ต่อห้อง"],
+  "군사방 (돈군은 군사방 배치도에서)": [
+    "Khu nuôi nhóm (xem ở sơ đồ khu nuôi nhóm)",
+    "समूह कोठा (सुँगुर समूह कोठाको नक्सामा)",
+    "បន្ទប់ក្រុម (មើលក្នុងប្លង់បន្ទប់ក្រុម)",
+    "ห้องรวม (ดูที่ผังห้องรวม)"
+  ],
+  "방 번호는 대표님 그림 순서 · 방 크기(m)는 두수로 짐작한 값입니다.": [
+    "Số ô theo hình của chủ trại · kích thước ô (m) là ước tính theo số con.",
+    "कोठा नम्बर मालिकको चित्र अनुसार · कोठाको नाप (m) सुँगुर सङ्ख्याबाट अनुमान हो।",
+    "លេខបន្ទប់តាមរូបរបស់ម្ចាស់ · ទំហំបន្ទប់ (m) ប៉ាន់ស្មានតាមចំនួនក្បាល។",
+    "เลขห้องตามภาพของเจ้าของ · ขนาดห้อง (m) ประมาณจากจำนวนตัว"
+  ],
+  "빈 바닥": ["Nền trống", "खाली भुइँ", "កម្រាលទទេ", "พื้นว่าง"],
+  빈: ["silo", "साइलो", "ស៊ីឡូ", "ไซโล"],
+  임신모돈: ["Nái chửa", "गर्भिणी माउ", "មេដើម", "แม่อุ้มท้อง"],
+  포유모돈: ["Nái nuôi con", "दूध खुवाउने माउ", "មេបំបៅ", "แม่เลี้ยงลูก"],
+  젖먹이: ["Cám heo con", "साना पाठा दाना", "ចំណីកូនជ្រូក", "อาหารลูกหมู"],
+  육성: ["Cám heo choai", "बढ्दो सुँगुर दाना", "ចំណីជ្រូកលូតលាស់", "อาหารหมูรุ่น"],
+  특호: ["Cám số đặc biệt", "विशेष नम्बर दाना", "ចំណីលេខពិសេស", "อาหารเบอร์พิเศษ"],
+  "1호": ["Cám số 1", "१ नम्बर दाना", "ចំណីលេខ 1", "อาหารเบอร์ 1"],
+  "2호": ["Cám số 2", "२ नम्बर दाना", "ចំណីលេខ 2", "อาหารเบอร์ 2"],
+  "3호": ["Cám số 3", "३ नम्बर दाना", "ចំណីលេខ 3", "อาหารเบอร์ 3"],
+  "특호 포대": ["Bao cám số đặc biệt", "विशेष नम्बर दाना बोरा", "បាវចំណីលេខពិសេស", "กระสอบเบอร์พิเศษ"],
+  "1호 포대": ["Bao cám số 1", "१ नम्बर दाना बोरा", "បាវចំណីលេខ 1", "กระสอบเบอร์ 1"],
+  "2호 포대": ["Bao cám số 2", "२ नम्बर दाना बोरा", "បាវចំណីលេខ 2", "กระสอบเบอร์ 2"],
+  "3호 포대": ["Bao cám số 3", "३ नम्बर दाना बोरा", "បាវចំណីលេខ 3", "กระสอบเบอร์ 3"],
+  "교배사·임신사 모돈 (임신·공태)": [
+    "Nái khu phối, khu chửa (chửa · không chửa)",
+    "प्रजनन र गर्भ खोरका माउ (गर्भिणी · खाली)",
+    "មេនៅរោងបង្កាត់ និងរោងដើម",
+    "แม่ในโรงผสม·โรงอุ้มท้อง"
+  ],
+  "분만사 포유 모돈": ["Nái nuôi con ở khu đẻ", "ब्याउने खोरका दूध खुवाउने माउ", "មេបំបៅនៅរោងសម្រាល", "แม่เลี้ยงลูกในโรงคลอด"],
+  "생후 7~14일 (입질사료)": [
+    "7~14 ngày tuổi (cám tập ăn)",
+    "जन्मेको ७~१४ दिन (खान सिकाउने दाना)",
+    "អាយុ 7~14 ថ្ងៃ (ចំណីហាត់ស៊ី)",
+    "อายุ 7~14 วัน (อาหารเลียราง)"
+  ],
+  "15~28일 이유 직전까지": [
+    "15~28 ngày, đến trước cai sữa",
+    "१५~२८ दिन, छुटाउनुअघिसम्म",
+    "15~28 ថ្ងៃ មុនផ្តាច់ដោះ",
+    "15~28 วัน จนก่อนหย่านม"
+  ],
+  "분만 {n}주 전": ["{n} tuần trước đẻ", "ब्याउनु {n} हप्ता अघि", "{n} សប្តាហ៍មុនសម្រាល", "{n} สัปดาห์ก่อนคลอด"],
+  "{n}차": ["lần {n}", "{n} औं पटक", "លើកទី {n}", "ครั้งที่ {n}"],
+  대장균: ["E. coli", "ई. कोलाई", "E. coli", "อีโคไล"],
+  콜레라: ["Dịch tả heo", "स्वाइन फिभर", "ប៉េស្តជ្រូក", "อหิวาต์สุกร"],
+  돈단독: ["Đóng dấu lợn", "एरिसिपेलास", "ជំងឺក្រហមស្បែក", "ไฟลามทุ่ง"],
+  사독: ["bất hoạt", "निष्क्रिय", "អសកម្ម", "เชื้อตาย"],
+  생독: ["sống", "जीवित", "រស់", "เชื้อเป็น"],
+  흉막: ["viêm phổi màng phổi", "फोक्सो झिल्ली रोग", "រលាកស្រោមសួត", "ปอดและเยื่อหุ้มปอด"],
+  "좌우 이근부 각각": ["Mỗi bên cổ sau tai một mũi", "दुवै कानपछाडि एक-एक", "ម្ខាងម្តងក្រោយត្រចៀក", "หลังหูซ้ายขวาข้างละเข็ม"],
+  가나비강: ["Ganabigang", "गानाबिगाङ", "Ganabigang", "กานาบีกัง"],
+  바이트릴: ["Baiteuril (Baytril)", "बाइट्रिल", "Baytril", "ไบทริล"],
+  단미: ["Cắt đuôi", "पुच्छर काट्ने", "កាត់កន្ទុយ", "ตัดหาง"],
+  포세리스: ["Poserise (Forceris)", "फोसेरिस", "Forceris", "โพเซริส"],
+  콕시듐: ["cầu trùng", "कोक्सिडिया", "កុកស៊ីឌី", "บิด"],
+  철분: ["sắt", "आइरन", "ជាតិដែក", "ธาตุเหล็ก"],
+  거세: ["Thiến", "खसी पार्ने", "ក្រៀវ", "ตอน"],
+  처치: ["xử lý", "उपचार", "ព្យាបាល", "จัดการ"],
+  듀록: ["Duroc", "ड्युरोक", "ឌូរ៉ុក", "ดูร็อค"],
+  포셉탈: ["Receptal (Poseptal)", "फोसेप्टाल", "Receptal", "โพเซ็บทัล"],
+  인치: [" inch", " इन्च", " អ៊ីញ", " นิ้ว"],
+  "{d}부터 교배 예정 {n}두": [
+    "Phối từ {d}: {n} con",
+    "{d} देखि मिलन {n} वटा",
+    "បង្កាត់ពី {d}៖ {n} ក្បាល",
+    "ผสมตั้งแต่ {d}: {n} ตัว"
+  ],
+  "지금 교배할 모돈 포함 {n}두": [
+    "{n} con, gồm nái phối ngay",
+    "अहिले मिलन गर्ने सहित {n} वटा",
+    "{n} ក្បាល រួមមេត្រូវបង្កាត់ឥឡូវ",
+    "{n} ตัว รวมแม่ที่ต้องผสมตอนนี้"
+  ],
+  "{t} 마감 지남": ["Quá hạn {t}", "{t} को समय सकियो", "ហួសម៉ោង {t}", "เลยเวลา {t}"],
+  "{t} 마감 임박": ["Sắp hết hạn {t}", "{t} को समय नजिकियो", "ជិតដល់ម៉ោង {t}", "ใกล้หมดเวลา {t}"],
+  "{t}까지 주문": ["Đặt trước {t}", "{t} सम्म अर्डर", "បញ្ជាមុន {t}", "สั่งก่อน {t}"],
+  "기록 정리": ["Chỉnh ghi chép", "रेकर्ड मिलाउने", "រៀបចំកំណត់ត្រា", "จัดบันทึก"],
+  "호르몬 주사 놓는 날": ["Ngày tiêm hormone", "हर्मोन सुई लगाउने दिन", "ថ្ងៃចាក់អ័រម៉ូន", "วันฉีดฮอร์โมน"],
+  "할 일에 나온 약·모돈·시각을 확인하고 놓습니다. 배란 유도 주사를 놓은 모돈은 적힌 시각에 한 번 교배합니다.": [
+    "Kiểm tra thuốc, nái và giờ trong việc cần làm rồi tiêm. Nái đã tiêm kích rụng trứng thì phối một lần đúng giờ ghi.",
+    "गर्ने काममा भएको औषधि, माउ र समय हेरेर लगाउनुहोस्। डिम्ब निकाल्ने सुई लगाएको माउलाई लेखिएको समयमा एक पटक मिलन गराउनुहोस्।",
+    "ពិនិត្យថ្នាំ មេ និងម៉ោងក្នុងកិច្ចការ រួចចាក់។ មេដែលចាក់ជំរុញអូវុល បង្កាត់ម្តងតាមម៉ោងដែលបានសរសេរ។",
+    "ตรวจยา แม่หมู และเวลาในงานแล้วฉีด แม่ที่ฉีดกระตุ้นตกไข่ให้ผสมหนึ่งครั้งตามเวลาที่ระบุ"
+  ],
+  "분만 유도제 놓는 날": ["Ngày tiêm thuốc kích đẻ", "ब्याउने औषधि लगाउने दिन", "ថ្ងៃចាក់ថ្នាំជំរុញសម្រាល", "วันฉีดยาเร่งคลอด"],
+  "임신 113일이 지난 모돈만 목록에 나옵니다. 목록에 없는 모돈은 놓지 않고 자연 분만을 기다립니다. 약과 양은 약 설명서대로 합니다.":
+    [
+      "Chỉ nái chửa quá 113 ngày có trong danh sách. Nái không có trong danh sách thì không tiêm, chờ đẻ tự nhiên. Thuốc và liều theo hướng dẫn.",
+      "गर्भ ११३ दिन नाघेका माउ मात्र सूचीमा आउँछन्। सूचीमा नभएकालाई नलगाउनुहोस्, आफैँ ब्याउन पर्खनुहोस्। औषधि र मात्रा औषधिको निर्देशन अनुसार।",
+      "មានតែមេដើមលើស 113 ថ្ងៃក្នុងបញ្ជី។ មេមិនក្នុងបញ្ជី កុំចាក់ រង់ចាំសម្រាលធម្មជាតិ។ ថ្នាំ និងបរិមាណតាមការណែនាំ។",
+      "เฉพาะแม่อุ้มท้องเกิน 113 วันเท่านั้นที่อยู่ในรายการ แม่ที่ไม่มีในรายการไม่ต้องฉีด รอคลอดเอง ยาและปริมาณตามฉลาก"
+    ],
+  "기록 정리하는 날": ["Ngày chỉnh ghi chép", "रेकर्ड मिलाउने दिन", "ថ្ងៃរៀបចំកំណត់ត្រា", "วันจัดบันทึก"],
+  "빠진 기록을 채우고, 돈사별 두수와 약·사료 재고를 맞춥니다. 내일 이유할 모돈과 분만할 모돈을 확인합니다.": [
+    "Bổ sung ghi chép thiếu, đối chiếu số con từng chuồng và tồn thuốc, cám. Kiểm tra nái cai sữa và nái đẻ ngày mai.",
+    "छुटेको रेकर्ड भर्नुहोस्, खोरअनुसार सुँगुर सङ्ख्या र औषधि·दाना भण्डार मिलाउनुहोस्। भोलि छुटाउने र ब्याउने माउ हेर्नुहोस्।",
+    "បំពេញកំណត់ត្រាដែលខ្វះ ផ្ទៀងចំនួនក្បាលតាមទ្រុង និងស្តុកថ្នាំ ចំណី។ ពិនិត្យមេត្រូវផ្តាច់ដោះ និងសម្រាលថ្ងៃស្អែក។",
+    "เติมบันทึกที่ขาด ตรวจจำนวนหมูแต่ละโรงและสต็อกยา·อาหาร ตรวจแม่ที่จะหย่านมและคลอดพรุ่งนี้"
+  ],
+  "정시 교배 (레규 동기화 그룹)": [
+    "Phối đúng giờ (nhóm Regumate)",
+    "तोकिएको समयमा मिलन (रेगु समूह)",
+    "បង្កាត់តាមម៉ោង (ក្រុម Regumate)",
+    "ผสมตามเวลา (กลุ่มเรกูเมท)"
+  ],
+  "교배 대상": ["Nái cần phối", "मिलन गराउने माउ", "មេត្រូវបង្កាត់", "แม่ที่ต้องผสม"],
+  "재발·임신 확인": ["Kiểm tra động dục lại · chửa", "फेरि गर्मी · गर्भ जाँच", "ពិនិត្យរកឡើងវិញ · ដើម", "ตรวจกลับสัด · ท้อง"],
+  "정액 주문": ["Đặt tinh", "वीर्य अर्डर", "បញ្ជាទឹកកាម", "สั่งน้ำเชื้อ"],
+  "사료 변경": ["Đổi cám", "दाना फेर्ने", "ប្តូរចំណី", "เปลี่ยนอาหาร"],
+  재교배: ["Phối lại", "फेरि मिलन", "បង្កាត់ឡើងវិញ", "ผสมใหม่"],
+  "임신 진단": ["Khám thai", "गर्भ जाँच", "ពិនិត្យដើម", "ตรวจท้อง"],
+  "급여량 변경": ["Đổi lượng cám", "दाना मात्रा फेर्ने", "ប្តូរបរិមាណចំណី", "เปลี่ยนปริมาณอาหาร"],
+  "복별 처치": ["Xử lý theo ổ", "झोलअनुसार उपचार", "ព្យាបាលតាមសំបុក", "จัดการรายครอก"],
+  단콜: ["Dankol", "दानकोल", "Dankol", "ดันคอล"],
+  "HE(단콜)": ["HE (Dankol)", "HE (दानकोल)", "HE (Dankol)", "HE (ดันคอล)"],
+  // 고유명사(제품 이름)는 뜻이 아니라 한국어 발음대로 (대표 2027-01-01)
+  "인겔백 써코플렉스": ["Ingelvac Circoflex", "इङ्गेलब्याक सर्कोफ्लेक्स", "Ingelvac Circoflex", "อินเกลแบก เซอร์โคเฟล็กซ์"],
+  "인겔백 마이코플렉스": ["Ingelvac Mycoflex", "इङ्गेलब्याक माइकोफ्लेक्स", "Ingelvac Mycoflex", "อินเกลแบก ไมโคเฟล็กซ์"],
+  히프라수이셍: ["Hiprasuiseng", "हिप्रासुइसेङ", "Hiprasuiseng", "ฮิปราซูอีเซ็ง"],
+  "수이샷 돈열마커단독": [
+    "Suishot Donyeol-Marker-Dandok",
+    "सुइस्यात दोनयल-मार्कर-दानदोक",
+    "Suishot Donyeol-Marker-Dandok",
+    "ซุยช็อต ดนยอลมาร์เกอร์ดันดก"
+  ],
+  "프로백 돼지열병 생마커·단독": [
+    "Provac Dwaeji-yeolbyeong Saeng-Marker·Dandok",
+    "प्रोब्याक द्वेजी-यलब्योङ सेङ-मार्कर·दानदोक",
+    "Provac Dwaeji-yeolbyeong Saeng-Marker·Dandok",
+    "โพรแบก ทเวจียอลบยอง แซงมาร์เกอร์·ดันดก"
+  ],
+  "녹십자 돼지 파보진": [
+    "Noksipja Dwaeji Parvojin",
+    "नोकसिप्जा द्वेजी पाबोजिन",
+    "Noksipja Dwaeji Parvojin",
+    "นกชิบจา ทเวจี พาโบจิน"
+  ],
+  "코미팜 프로백 돼지파보": [
+    "Komipharm Provac Dwaeji-Parvo",
+    "कोमिफाम प्रोब्याक द्वेजी-पाबो",
+    "Komipharm Provac Dwaeji-Parvo",
+    "โคมีพาม โพรแบก ทเวจีพาโบ"
+  ],
+  "피이디-엑스": ["PED-X", "पीईडी-एक्स", "PED-X", "พีอีดี-เอ็กซ์"],
+  "힘백 에프엠디": ["Himvac FMD", "हिमब्याक एफएमडी", "Himvac FMD", "ฮิมแบก เอฟเอ็มดี"],
+  "인겔백 피알알에스 생독": [
+    "Ingelvac PRRS Saengdok",
+    "इङ्गेलब्याक पीआरआरएस सेङदोक",
+    "Ingelvac PRRS Saengdok",
+    "อินเกลแบก พีอาร์อาร์เอส แซงดก"
+  ]
 });
 /* ================= v0.3 · 목록·계정·권한 ================= */
 const SEMENS = ["듀록 정액", "요크셔 정액", "랜드레이스 정액", "자연교배"],
@@ -13938,7 +14128,7 @@ function summary(r) {
     case "폐사":
       return `${t(d.barn)} ${t(d.stage)} ${t("폐사")} ${d.n}${t("두")} · ${t(d.cause)}${d.sow ? ` · ${d.sow}${t("의 복")}` : ""}${headLedger().who[r.id] ? ` → ${bName(headLedger().who[r.id])}` : ""}`;
     case "교배":
-      return `${d.sow} ${t("교배")} (${t(d.round)}) · ${d.semen}`;
+      return `${d.sow} ${t("교배")} (${t(d.round)}) · ${tn(d.semen)}`;
     case "임신확인":
       return `${d.sow} ${t(d.result)}`;
     case "분만":
@@ -13946,7 +14136,7 @@ function summary(r) {
     case "이유":
       return `${d.sow} ${t("이유")} ${d.n}${t("두")} · ${d.days}${t("일")}`;
     case "백신":
-      return `${d.sow} ${t(d.kind)} · ${d.name}${d.memo ? ` · ${d.memo}` : ""}`;
+      return `${d.sow} ${t(d.kind)} · ${tn(d.name)}${d.memo ? ` · ${d.memo}` : ""}`;
     case "양자":
       return `${t("양자")} ${d.sow} → ${d.to} ${d.n}${t("두")}`;
     case "실사":
@@ -13956,9 +14146,9 @@ function summary(r) {
     case "출하":
       return `${t(d.barn)} ${t("출하")} ${d.n}${t("두")} · ${d.kg}kg · ${d.dest}`;
     case "사료":
-      return `${d.kind} ${t(d.mode)} ${Number(d.kg).toLocaleString()}kg`;
+      return `${tn(d.kind)} ${t(d.mode)} ${Number(d.kg).toLocaleString()}kg`;
     case "약품":
-      return `${t(d.kind)} · ${t(d.barn)} · ${d.name}${d.qty ? ` ${d.qty}${(state.items.find(i => i.name === d.name) || {}).unit || ""}` : ""}${d.withdraw ? ` · ~${kDate(d.withdraw)}` : ""}`;
+      return `${t(d.kind)} · ${t(d.barn)} · ${tn(d.name)}${d.qty ? ` ${d.qty}${(state.items.find(i => i.name === d.name) || {}).unit || ""}` : ""}${d.withdraw ? ` · ~${kDate(d.withdraw)}` : ""}`;
     case "특이사항":
       return [t(d.barn), d.kind && t(d.kind), d.text].filter(Boolean).join(" · ");
     case "급여":
@@ -13978,11 +14168,12 @@ function summary(r) {
     case "BCS":
       return `${d.sow} BCS ${d.score} (${t(d.when)})${d.memo ? ` · ${d.memo}` : ""}`;
     case "돈군백신":
-      if (d.pens) return `${t(d.barn)} ${d.pens.join("·")}${t("방")} ${d.vax}${d.batch ? ` · ${bName(d.batch)}` : ""}`;
-      return `${bName(d.batch)} ${d.vax} ${d.n}${t("두")}${d.lot ? ` · ${d.lot}` : ""}`;
+      if (d.pens)
+        return `${t(d.barn)} ${d.pens.join("·")}${t("방")} ${tn(d.vax)}${d.batch ? ` · ${bName(d.batch)}` : ""}`;
+      return `${bName(d.batch)} ${tn(d.vax)} ${d.n}${t("두")}${d.lot ? ` · ${d.lot}` : ""}`;
     case "재고": {
       const it = itemById(d.item) || { name: "?", unit: "" };
-      return `${it.name} ${t(d.mode)} ${d.qty}${it.unit}${d.memo ? ` · ${d.memo}` : ""}`;
+      return `${tn(it.name)} ${t(d.mode)} ${d.qty}${t(it.unit)}${d.memo ? ` · ${d.memo}` : ""}`;
     }
   }
   return "";
@@ -14201,17 +14392,17 @@ function vHome() {
 }
 function itemShort(it) {
   if (it.rgm || it.rg) return it.label.split(" · ")[0];
-  if (it.hz) return it.hz.name;
+  if (it.hz) return tn(it.hz.name);
   if (it.vcnt) return t("백신 재고 실사");
   if (it.mv) return `${bName(it.mv.b.k).replace(" 돈군", "")} → ${t(it.mv.to)}`;
   const x = it.emp
-    ? t(it.emp.name.replace(" 빈", ""))
+    ? it.emp.name.replace(" 빈", "")
     : it.fdv
-      ? it.fdv.f
+      ? tn(it.fdv.f)
       : it.fc2
         ? it.fc2.bin
-          ? t(it.fc2.bin.name.replace(" 빈", ""))
-          : it.fc2.k
+          ? tn(it.fc2.bin.name.replace(" 빈", ""))
+          : tn(it.fc2.k)
         : it.cm
           ? kDate(it.cm.day).replace(/\s*\(.*\)/, "") + " " + L(it.cm.type)
           : it.ho
@@ -14219,11 +14410,11 @@ function itemShort(it) {
             : it.am
               ? t(it.am.barn)
               : it.fc
-                ? bName(it.fc.b.k).replace(" 돈군", "") + " " + it.fc.p.feed
+                ? bName(it.fc.b.k).replace(" 돈군", "") + " " + tn(it.fc.p.feed)
                 : it.feed
-                  ? it.feed.f
+                  ? tn(it.feed.f)
                   : it.ann
-                    ? it.ann.name
+                    ? tn(it.ann.name)
                     : it.lit
                       ? it.s.id
                       : it.t
@@ -14231,9 +14422,9 @@ function itemShort(it) {
                         : it.s
                           ? it.s.id
                           : it.b
-                            ? batchAt(it.b) + " " + it.v.p.name
+                            ? batchAt(it.b) + " " + tn(it.v.p.name)
                             : it.item
-                              ? it.item.name
+                              ? tn(it.item.name)
                               : it.order
                                 ? `${t("정액 주문 (교배 하루 전)").split(" (")[0]} ${it.order.order}`
                                 : it.day
@@ -14246,7 +14437,7 @@ function todoBtn(x) {
     fin = left === 0;
   const who = assignOf(TODAY, x.k);
   const names =
-    (who ? `${t("담당")} ${who} · ` : "") +
+    (who ? `${t("담당")} ${t(who)} · ` : "") +
     x.items.map(itemShort).slice(0, 5).join(", ") +
     (x.items.length > 5 ? " …" : "");
   return `<button class="todo ${fin ? "alldone" : ""}" type="button" data-a="todo" data-v="${x.k}"><span class="bar" style="background:${fin ? "var(--accent)" : x.sev === "bad" ? "var(--red)" : x.sev === "warn" ? "var(--amber)" : "var(--accent)"}"></span><span><b>${t(x.t)}</b><i class="tq" style="width:${x.items.length ? ((x.items.length - left) / x.items.length) * 100 : 0}%"></i><small>${fin ? t("모두 완료") + " · " : ""}${esc(names)}</small></span><span class="n" style="color:${fin ? "var(--accent)" : x.sev === "bad" ? "var(--red)" : x.sev === "warn" ? "var(--amber)" : "var(--ink)"}">${fin ? "✓" : left}<small>/${x.items.length}</small></span></button>`;
@@ -14296,15 +14487,15 @@ function openTodo(k) {
       const ck =
         x.k === "pending"
           ? ""
-          : `<div class="tdck"><label class="ckbox"><input type="checkbox" data-tdk="${key}" data-tdt="${esc(x.t)}" data-tdtarget="${esc(tdName(it))}" ${it.s ? `data-tdsow="${it.s.id}"` : ""} ${log ? "checked" : ""}><span>${log ? `${t("완료")} · ${esc(log.user)} ${kTime(log.at)}` : t("조치 완료 체크")}</span></label><input type="text" data-tdm="${key}" placeholder="${t("조치 내용 (예: 재발 없음, 수의사 확인)")}" value="${esc(log ? log.memo : ui.memo[key] || "")}" aria-label="${t("내용")}">${!log && dfCan(k) ? dfBtn(dfKey(k, it), "미루기") : ""}</div>`;
+          : `<div class="tdck"><label class="ckbox"><input type="checkbox" data-tdk="${key}" data-tdt="${esc(x.t)}" data-tdtarget="${esc(tdName(it))}" ${it.s ? `data-tdsow="${it.s.id}"` : ""} ${log ? "checked" : ""}><span>${log ? `${t("완료")} · ${esc(t(log.user))} ${kTime(log.at)}` : t("조치 완료 체크")}</span></label><input type="text" data-tdm="${key}" placeholder="${t("조치 내용 (예: 재발 없음, 수의사 확인)")}" value="${esc(log ? log.memo : ui.memo[key] || "")}" aria-label="${t("내용")}">${!log && dfCan(k) ? dfBtn(dfKey(k, it), "미루기") : ""}</div>`;
       if (it.b)
-        return `<div class="sow ${log ? "done" : ""}"><div class="sow-top"><b>${batchAt(it.b)} · ${it.v.p.name}</b><span class="dd" style="color:${it.sev === "bad" ? "var(--red)" : "var(--amber)"}">${VST[it.v.st][1]}</span></div><div class="sow-meta">${bAge(it.b)}w · ${t(stagePlan(bAge(it.b)))} · ${it.v.done}/${it.v.need}${t("두")}</div><div class="prog-bar"><i style="width:${Math.min(100, (it.v.done / it.v.need) * 100)}%"></i></div><div class="acts"><button class="act pri" type="button" data-a="input" data-v="돈군백신" data-batch="${it.b.k}" data-vax="${it.v.p.name}">${t("접종 기록")}</button></div>${ck}</div>`;
+        return `<div class="sow ${log ? "done" : ""}"><div class="sow-top"><b>${batchAt(it.b)} · ${tn(it.v.p.name)}</b><span class="dd" style="color:${it.sev === "bad" ? "var(--red)" : "var(--amber)"}">${VST[it.v.st][1]}</span></div><div class="sow-meta">${bAge(it.b)}w · ${t(stagePlan(bAge(it.b)))} · ${it.v.done}/${it.v.need}${t("두")}</div><div class="prog-bar"><i style="width:${Math.min(100, (it.v.done / it.v.need) * 100)}%"></i></div><div class="acts"><button class="act pri" type="button" data-a="input" data-v="돈군백신" data-batch="${it.b.k}" data-vax="${it.v.p.name}">${t("접종 기록")}</button></div>${ck}</div>`;
       if (it.item)
-        return `<div class="sow ${log ? "done" : ""}"><div class="sow-top"><b>${esc(it.item.name)}</b><span class="dstate ds-wait">${t("재고 부족")}</span></div><div class="sow-meta">${t(it.item.cat)} · ${it.label}</div><div class="acts"><button class="act pri" type="button" data-a="input" data-v="재고" data-item="${it.item.id}">${t("입고 기록")}</button></div>${ck}</div>`;
+        return `<div class="sow ${log ? "done" : ""}"><div class="sow-top"><b>${esc(tn(it.item.name))}</b><span class="dstate ds-wait">${t("재고 부족")}</span></div><div class="sow-meta">${t(it.item.cat)} · ${it.label}</div><div class="acts"><button class="act pri" type="button" data-a="input" data-v="재고" data-item="${it.item.id}">${t("입고 기록")}</button></div>${ck}</div>`;
       if (it.vcnt)
         return `<div class="sow"><div class="sow-top"><b>${t("백신 재고 실사")}</b><span class="dd">${esc(it.label)}</span></div><div class="acts"><button class="act pri" type="button" data-a="vxOpen" data-v="count">${t("실사하기")}</button></div></div>`;
       if (it.hz)
-        return `<div class="sow ${log ? "done" : ""}"><div class="sow-top"><b>💉 ${esc(it.hz.name)}</b><span class="dd">${it.hz.sows.length}${t("두")}</span></div><div class="sow-meta">${esc(it.label)}</div><div class="sow-meta">${it.hz.sows.map(esc).join(", ")}</div>${ck}</div>`;
+        return `<div class="sow ${log ? "done" : ""}"><div class="sow-top"><b>💉 ${esc(tn(it.hz.name))}</b><span class="dd">${it.hz.sows.length}${t("두")}</span></div><div class="sow-meta">${esc(it.label)}</div><div class="sow-meta">${it.hz.sows.map(esc).join(", ")}</div>${ck}</div>`;
       if (it.mv)
         return `<div class="sow ${log ? "done" : ""}"><div class="sow-top"><b>${bName(it.mv.b.k)} · ${t(it.mv.from)} → ${t(it.mv.to)}</b></div><div class="sow-meta">${esc(it.label)}</div><div class="acts"><button class="act pri" type="button" data-a="mvIn" data-v="${esc(it.mv.key)}">${t("이동 기록")}</button></div>${ck}</div>`;
       if (it.rgm)
@@ -14314,21 +14505,21 @@ function openTodo(k) {
       if (it.emp)
         return `<div class="sow ${log ? "done" : ""}"><div class="sow-top"><b>${esc(it.emp.name)}</b><span class="dd" style="color:var(--red)">${t("비었음")} ${it.emp.days}${t("일째")}</span></div><div class="sow-meta">${it.label}</div><div class="acts"><button class="act pri" type="button" data-a="empIn" data-v="${esc(it.emp.f)}">${t("입고 기록")}</button><button class="act" type="button" data-a="tab" data-v="feedchk">${t("잔량 다시 보기")}</button></div>${ck}</div>`;
       if (it.feed)
-        return `<div class="sow ${log ? "done" : ""}"><div class="sow-top"><b>${esc(it.feed.f)}</b><span class="dd" style="color:${it.sev === "bad" ? "var(--red)" : "var(--amber)"}">${it.feed.days}${t("일분")}</span></div><div class="sow-meta">${it.label}</div><div class="acts"><button class="act pri" type="button" data-a="input" data-v="사료">${t("입고 기록")}</button></div>${ck}</div>`;
+        return `<div class="sow ${log ? "done" : ""}"><div class="sow-top"><b>${esc(tn(it.feed.f))}</b><span class="dd" style="color:${it.sev === "bad" ? "var(--red)" : "var(--amber)"}">${it.feed.days}${t("일분")}</span></div><div class="sow-meta">${it.label}</div><div class="acts"><button class="act pri" type="button" data-a="input" data-v="사료">${t("입고 기록")}</button></div>${ck}</div>`;
       if (it.fc)
-        return `<div class="sow ${log ? "done" : ""}"><div class="sow-top"><b>${bName(it.fc.b.k)} → ${esc(it.fc.p.feed)}</b><span class="dd">${t(stagePlan(bAge(it.fc.b)))}</span></div><div class="sow-meta">${it.label}</div>${ck}</div>`;
+        return `<div class="sow ${log ? "done" : ""}"><div class="sow-top"><b>${bName(it.fc.b.k)} → ${esc(tn(it.fc.p.feed))}</b><span class="dd">${t(stagePlan(bAge(it.fc.b)))}</span></div><div class="sow-meta">${it.label}</div>${ck}</div>`;
       if (it.am)
         return `<div class="sow"><div class="sow-top"><b>${esc(t(it.am.barn))}</b><span class="dd" style="color:${it.sev === "bad" ? "var(--red)" : it.sev === "warn" ? "var(--amber)" : "var(--muted)"}">${t("미점검")}</span></div><div class="sow-meta">${it.label}</div><div class="acts"><button class="act pri" type="button" data-a="tab" data-v="morning">${t("아침 점검")}</button></div></div>`;
       if (it.fdv)
-        return `<div class="sow ${log ? "done" : ""}"><div class="sow-top"><b>${esc(it.fdv.f)}</b><span class="dd dv-${it.fdv.k}">${it.fdv.w.r >= 1 ? "+" : ""}${Math.round((it.fdv.w.r - 1) * 100)}% · ${t(it.fdv.l)}</span></div><div class="sow-meta">${esc(feedZone(it.fdv.f))}</div><div class="sow-meta">💡 ${devTip(it.fdv.f, it.fdv.k)}</div><div class="acts"><button class="act" type="button" data-a="chDetail" data-v="dev:${esc(it.fdv.f)}">${t("근거 보기")} ›</button></div>${ck}</div>`;
+        return `<div class="sow ${log ? "done" : ""}"><div class="sow-top"><b>${esc(tn(it.fdv.f))}</b><span class="dd dv-${it.fdv.k}">${it.fdv.w.r >= 1 ? "+" : ""}${Math.round((it.fdv.w.r - 1) * 100)}% · ${t(it.fdv.l)}</span></div><div class="sow-meta">${esc(feedZone(it.fdv.f))}</div><div class="sow-meta">💡 ${devTip(it.fdv.f, it.fdv.k)}</div><div class="acts"><button class="act" type="button" data-a="chDetail" data-v="dev:${esc(it.fdv.f)}">${t("근거 보기")} ›</button></div>${ck}</div>`;
       if (it.fc2)
-        return `<div class="sow"><div class="sow-top"><b>${esc(it.fc2.bin ? it.fc2.bin.name : it.fc2.k)}</b><span class="dd" style="color:${it.sev === "bad" ? "var(--red)" : "var(--amber)"}">${t("점검 전")}</span></div><div class="sow-meta">${it.label}</div><div class="acts"><button class="act pri" type="button" data-a="tab" data-v="feedchk">${t("사료 잔량 점검")} ›</button></div></div>`;
+        return `<div class="sow"><div class="sow-top"><b>${esc(tn(it.fc2.bin ? it.fc2.bin.name : it.fc2.k))}</b><span class="dd" style="color:${it.sev === "bad" ? "var(--red)" : "var(--amber)"}">${t("점검 전")}</span></div><div class="sow-meta">${it.label}</div><div class="acts"><button class="act pri" type="button" data-a="tab" data-v="feedchk">${t("사료 잔량 점검")} ›</button></div></div>`;
       if (it.cm)
         return `<div class="sow"><div class="sow-top"><b>${esc(L(it.cm.type))}</b><span class="dd" style="color:var(--red)">${kDate(it.cm.day)}</span></div><div class="sow-meta">${it.label}</div><div class="acts"><button class="act pri" type="button" data-a="input" data-v="${it.cm.type}" data-date="${it.cm.day}">${t("입력")}</button><button class="act warn" type="button" data-a="cmZero" data-v="${it.cm.day}|${it.cm.type}">${t("없음")}</button></div></div>`;
       if (it.ho)
         return `<div class="sow ${log ? "done" : ""}"><div class="sow-top"><b>${esc(it.ho.text)}</b></div><div class="sow-meta">${it.label}</div>${ck}</div>`;
       if (it.ann)
-        return `<div class="sow ${log ? "done" : ""}"><div class="sow-top"><b>${esc(it.ann.name)}</b><span class="dd" style="color:${it.sev === "bad" ? "var(--red)" : "var(--amber)"}">${t("연간 일괄")}</span></div><div class="sow-meta">${it.label}</div>${ck}</div>`;
+        return `<div class="sow ${log ? "done" : ""}"><div class="sow-top"><b>${esc(tn(it.ann.name))}</b><span class="dd" style="color:${it.sev === "bad" ? "var(--red)" : "var(--amber)"}">${t("연간 일괄")}</span></div><div class="sow-meta">${it.label}</div>${ck}</div>`;
       if (it.order)
         return `<div class="sow ${log ? "done" : ""}"><div class="sow-top"><b>${itemShort(it)}</b></div><div class="sow-meta">${it.label}</div>${ck}</div>`;
       if (it.pending && it.day)
@@ -14338,7 +14529,7 @@ function openTodo(k) {
       if (it.t)
         return `<div class="sow ${log ? "done" : ""}"><div class="sow-top"><b>${esc(it.t.title)}</b><span class="dd" style="color:${it.sev === "bad" ? "var(--red)" : "var(--muted)"}">${it.label}</span></div><div class="chipwrap">${it.t.acts.map(a => `<span class="chip wrap" style="padding:4px 10px;font-size:12.5px">${esc(t(a))}</span>`).join("")}</div>${it.t.memo ? `<div class="sow-meta">${esc(it.t.memo)}</div>` : ""}${ck}</div>`;
       if (!it.s)
-        return `<div class="sow ${log ? "done" : ""}"><div class="sow-top"><b>${esc(t(it.r.data.barn))}</b><span class="dd">D−${it.d}</span></div><div class="sow-meta">${esc(it.r.data.name)} · ~${kDate(it.r.data.withdraw)}</div>${ck}</div>`;
+        return `<div class="sow ${log ? "done" : ""}"><div class="sow-top"><b>${esc(t(it.r.data.barn))}</b><span class="dd">D−${it.d}</span></div><div class="sow-meta">${esc(tn(it.r.data.name))} · ~${kDate(it.r.data.withdraw)}</div>${ck}</div>`;
       let acts = "";
       if (x.act === "check")
         acts = `<div class="acts"><button class="act pri" type="button" data-a="chk" data-v="임신" data-sow="${it.s.id}">${t("임신")}</button><button class="act warn" type="button" data-a="chk" data-v="재발" data-sow="${it.s.id}">${t("재발")}</button><button class="act bad" type="button" data-a="chk" data-v="공태" data-sow="${it.s.id}">${t("공태")}</button></div>`;
@@ -14499,7 +14690,7 @@ function sowNext(s, i) {
     const due = addDays(i.mate, CFG.gest),
       L = FARM.vax.late
         .filter(v => !sowVaxDone(s.id, v.name, i.mate))
-        .map(v => [`${v.name.split(" (")[0]} ${t("백신")}`, lateOn(due, v)]);
+        .map(v => [`${tn(v.name.split(" (")[0])} ${t("백신")}`, lateOn(due, v)]);
     if (s.loc !== "분만사") L.push(["분만사 입식", moveinOn(due)]);
     return L.filter(x => x[1] >= REF && x[1] < due).sort((a, b) => a[1].localeCompare(b[1]))[0] || ["분만", due];
   }
@@ -16207,7 +16398,7 @@ const litTasks = name =>
     .filter(Boolean);
 function litChips(it, key) {
   const tasks = litTasks(it.name);
-  return `<div class="chipwrap littask" data-k="${esc(key)}">${tasks.map(x => `<button type="button" class="chip wrap on" data-a="litTask" data-v="${esc(x)}">✓ ${esc(x)}</button>`).join("")}</div>`;
+  return `<div class="chipwrap littask" data-k="${esc(key)}">${tasks.map(x => `<button type="button" class="chip wrap on" data-a="litTask" data-v="${esc(x)}">✓ ${esc(tn(x))}</button>`).join("")}</div>`;
 }
 // 12. 돈사별 재고두수 실사
 function barnEst() {
@@ -18982,7 +19173,7 @@ function vSowCard(s) {
       c => {
         const h = c.heats;
         if (!h.length) return "";
-        const f = x => x.sm.map(v => esc(SC_SHORT[v] || v)).join(",");
+        const f = x => x.sm.map(v => esc(tn(SC_SHORT[v] || v))).join(",");
         return half(f(h[0]), h.length > 1 ? f(h[h.length - 1]) : "");
       }
     ],
@@ -19306,7 +19497,7 @@ function emptyFeeds() {
     const since = rd[i].workDate,
       b = feedBin(f);
     out.push({
-      emp: { f, name: b ? b.name : `${f} ${t("포대")}`, since, days: diff(since, TODAY) + 1 },
+      emp: { f, name: tn(b ? b.name : `${f} 포대`), since, days: diff(since, TODAY) + 1 },
       label: `${kDate(since)}${t("부터 비어 있음")} · ${t("입고됐는지 확인하고 입고를 기록하세요")}${diff(since, TODAY) >= 1 ? " · " + t("사용량 학습에서 빠짐") : ""}`,
       sev: "bad"
     });
@@ -21014,11 +21205,15 @@ function notifOn(type, d) {
   return NOTIF_ON.includes(type);
 }
 function syNote(r) {
+  const lang = LANG;
+  LANG = "ko"; // 외국인 직원 휴대폰에서 보내도 대표에게 가는 디스코드 알림은 한국어로
   try {
     if (!r || !r.type || !notifOn(r.type, r.data) || r.workDate < addDays(TODAY, -2)) return null;
     return `[${FARM.name || "비담농장"}] ${L(r.type)} · ${summary(r)} · ${r.user || ""}`;
   } catch (e) {
     return null;
+  } finally {
+    LANG = lang;
   }
 }
 // ---- 보내기 · 받기 ----
