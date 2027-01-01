@@ -340,7 +340,7 @@ FARM.layout = {
       { id: "B", x: 4, y: 0.9, n: 20, cw: 0.6, cd: 2.2, v: 1, from: "top", n1: 21, head: "left" }
     ],
     areas: [
-      { x: 3.1, y: 0, w: 0.9, h: 12.9, l: "가운데 통로", aisle: 1 },
+      { x: 3.1, y: 0, w: 0.9, h: 12.9, l: "통로", aisle: 1 },
       { x: 0, y: 12.9, w: 7.1, h: 0.9, l: "아래 통로", aisle: 1 }
     ],
     doors: [

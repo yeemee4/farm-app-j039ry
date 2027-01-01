@@ -278,11 +278,12 @@ function bmDoors(L, M, z, mini) {
   });
   return g;
 }
-function vBarnSvg(b, z, mini, act) {
-  // act: 칸을 눌렀을 때 동작(기본 stall = 칸 정보 · iniStall = 모돈 추가 위치 고르기 61a)
+function vBarnSvg(b, z, mini, act, mode) {
+  // act: 칸을 눌렀을 때 동작(기본 stall = 칸 정보 · iniStall = 모돈 추가 위치 고르기 61a) · mode: pick = 기록할 모돈 고르기, bcs = BCS 점수
   const L = barnLayout(b);
   if (!L) return "";
-  const NX = act ? [] : nextIn(b),
+  const NX = act || mode ? [] : nextIn(b),
+    due = mode === "bcs" ? new Set(bcsDue().map(x => x.s.id)) : null,
     { S, occ } = barnOcc(b),
     M = v => v * z,
     ext = L.annex ? L.annex.w : 0,
@@ -311,6 +312,12 @@ function vBarnSvg(b, z, mini, act) {
     const o = occ[x.id],
       lk = o ? stallLook(o.s, b) : null,
       sel = ui.moving && o && o.s.id === ui.moving,
+      mk = !o || !mode ? "" : mode === "bcs" ? bcsInfo(o.s, due).cls : pickInfo(o.s).cls,
+      tap = !mode
+        ? `data-a="${act || "stall"}" data-v="${esc(b)}|${x.id}" role="button" tabindex="0"`
+        : o
+          ? `data-a="${mode === "bcs" ? "bcsTap" : "pick"}" data-v="${mode === "bcs" ? `${esc(b)}|${x.id}` : o.s.id}" role="button" tabindex="0"`
+          : "",
       cx = M(x.x + x.w / 2),
       hy = x.head === "down" ? M(x.y + x.h - 0.16) : M(x.y),
       tr = x.v
@@ -318,7 +325,7 @@ function vBarnSvg(b, z, mini, act) {
           ? [M(x.x + x.w - 0.16), M(x.y) + 2, M(0.16), M(x.h) - 4]
           : [M(x.x), M(x.y) + 2, M(0.16), M(x.h) - 4]
         : [M(x.x) + 2, hy, M(x.w) - 4, M(0.16)];
-    g += `<g class="bm-st ${lk ? "c-" + lk.c : "empty"} ${o && o.auto ? "auto" : ""} ${sel ? "sel" : ""}" ${mini ? "" : `data-a="${act || "stall"}" data-v="${esc(b)}|${x.id}" role="button" tabindex="0"`}><rect x="${M(x.x)}" y="${M(x.y)}" width="${M(x.w)}" height="${M(x.h)}"/><rect x="${tr[0]}" y="${tr[1]}" width="${tr[2]}" height="${tr[3]}" class="bm-tr"/>`;
+    g += `<g class="bm-st ${lk ? "c-" + lk.c : "empty"} ${o && o.auto ? "auto" : ""} ${sel ? "sel" : ""} ${mk}" ${mini ? "" : tap}><rect x="${M(x.x)}" y="${M(x.y)}" width="${M(x.w)}" height="${M(x.h)}"/><rect x="${tr[0]}" y="${tr[1]}" width="${tr[2]}" height="${tr[3]}" class="bm-tr"/>`;
     const ni = NX.indexOf(x.id);
     if (ni >= 0)
       g += `<rect x="${M(x.x)}" y="${M(x.y)}" width="${M(x.w)}" height="${M(x.h)}" class="bm-next"/>${mini ? "" : `<text x="${cx}" y="${M(x.y + x.h / 2) + (x.v ? 4 : 22)}" class="bm-nx">${"①②③"[ni]}</text>`}`;
@@ -392,33 +399,27 @@ function doorEnds(b) {
   });
   return E;
 }
-function vBarnList(b, mode) {
+function vBarnList(b) {
   const L = barnLayout(b),
     { occ } = barnOcc(b),
     C = rowColumns(b),
-    NX = mode === "bcs" || mode === "init" ? [] : nextIn(b),
-    DE = doorEnds(b),
-    due = mode === "bcs" && typeof bcsDue === "function" ? new Set(bcsDue().map(x => x.s.id)) : new Set();
-  const mini = `<div class="bl-mini">${vBarnSvg(b, 9, 1)}<div><b>${t("입구")} ${doorsOf(b).length}${t("곳")}</b><span>${DE.top ? `▲ ${t("목록 위쪽 끝")}` : ""}${DE.top && DE.bot ? " · " : ""}${DE.bot ? `▼ ${t("목록 아래쪽 끝")}` : ""}</span>${mode ? "" : NX.length ? `<span class="bl-nxt">${t("다음 입식")}: ${NX.map((x, i) => "①②③"[i] + " " + x).join(" · ")}</span>` : `<span>${Object.keys(occ).length < barnOcc(b).S.length ? t("빈 칸을 누르면 모돈을 입력합니다") : t("빈 칸 없음")}</span>`}<small>${mode ? "" : t("시계 방향 순서 · 입구에서 시작")}</small></div></div>`;
+    NX = nextIn(b),
+    DE = doorEnds(b);
+  const mini = `<div class="bl-mini">${vBarnSvg(b, 9, 1)}<div><b>${t("입구")} ${doorsOf(b).length}${t("곳")}</b><span>${DE.top ? `▲ ${t("목록 위쪽 끝")}` : ""}${DE.top && DE.bot ? " · " : ""}${DE.bot ? `▼ ${t("목록 아래쪽 끝")}` : ""}</span>${NX.length ? `<span class="bl-nxt">${t("다음 입식")}: ${NX.map((x, i) => "①②③"[i] + " " + x).join(" · ")}</span>` : `<span>${Object.keys(occ).length < barnOcc(b).S.length ? t("빈 칸을 누르면 모돈을 입력합니다") : t("빈 칸 없음")}</span>`}<small>${t("시계 방향 순서 · 입구에서 시작")}</small></div></div>`;
   let h =
-    mode === "pick" || mode === "init" // init = 설정 › 초기 입력 › 모돈: 아무 칸이나 눌러 고름(65)
-      ? ""
-      : mode === "bcs"
-        ? `<div class="note bl-how">${t("칸을 누르고 점수를 고르면 바로 저장됩니다. 측정 시점은 모돈 상태로 자동.")}</div>` +
-          mini
-        : `<div class="chips bl-info">${[
-            ["feed", "급여"],
-            ["next", "다음 일정"],
-            ["par", "산차·BCS"]
-          ]
-            .map(
-              ([k, l]) =>
-                `<button type="button" class="chip ${(ui.bmInfo || (typeof bmCfg === "function" ? bmCfg().third : "feed")) === k ? "on" : ""}" data-a="bmInfo" data-v="${k}">${t(l)}</button>`
-            )
-            .join(
-              ""
-            )}</div><div class="note bl-how">${t("칸 읽는 법")}: <b>${t("칸 번호")}</b> · <b>${t("모돈 번호")}</b> · ${t("지금 상태")} · ${t("셋째 줄 = 위에서 고른 정보")} · ⚠ ${t("도태 후보")} · * ${t("급여 수동 조정")} · ${t("넷째 줄 아이콘 = 오늘 할 일")}</div>` +
-          mini;
+    `<div class="chips bl-info">${[
+      ["feed", "급여"],
+      ["next", "다음 일정"],
+      ["par", "산차·BCS"]
+    ]
+      .map(
+        ([k, l]) =>
+          `<button type="button" class="chip ${(ui.bmInfo || (typeof bmCfg === "function" ? bmCfg().third : "feed")) === k ? "on" : ""}" data-a="bmInfo" data-v="${k}">${t(l)}</button>`
+      )
+      .join(
+        ""
+      )}</div><div class="note bl-how">${t("칸 읽는 법")}: <b>${t("칸 번호")}</b> · <b>${t("모돈 번호")}</b> · ${t("지금 상태")} · ${t("셋째 줄 = 위에서 고른 정보")} · ⚠ ${t("도태 후보")} · * ${t("급여 수동 조정")} · ${t("넷째 줄 아이콘 = 오늘 할 일")}</div>` +
+    mini;
   (L.areas || [])
     .filter(a => a.stage)
     .forEach(a => {
@@ -435,16 +436,19 @@ function vBarnList(b, mode) {
             const o = occ[x.id],
               lk = o ? stallLook(o.s, b) : null,
               sel = ui.moving && o && o.s.id === ui.moving;
-            const ni = NX.indexOf(x.id),
-              bc = mode === "bcs" && o ? bcsInfo(o.s, due) : null,
-              pk = mode === "pick" && o ? pickInfo(o.s) : null;
-            return `<button type="button" class="bl-st ${lk ? "c-" + lk.c : "empty"} ${o && o.auto ? "auto" : ""} ${sel ? "sel" : ""} ${ni >= 0 ? "next" : ""} ${bc ? bc.cls : ""} ${pk ? pk.cls : ""}" data-a="${mode === "init" ? "iniStall" : mode === "bcs" ? (o ? "bcsTap" : "") : mode === "pick" ? (o ? "pick" : "") : "stall"}" data-v="${mode === "pick" && o ? o.s.id : esc(b) + "|" + x.id}"><i class="bl-id">${x.id}</i>${o ? `<b>${esc(o.s.id)}${lk.cull ? ' <small class="bl-cull">⚠</small>' : ""}</b><span>${esc(lk.ph)}</span><em>${bc ? bc.txt : pk ? pk.txt : esc(stallVal(lk))}</em>${!mode && lk.iss && lk.iss.length ? `<u class="bl-iss">${lk.iss.map(x => `<i title="${esc(t(x[1]))}">${x[0]}</i>`).join("")}</u>` : ""}` : `<span class="bl-em">${ni >= 0 ? `${"①②③"[ni]} ${t("다음 입식")}` : t("빈 칸")}</span>`}</button>`;
+            const ni = NX.indexOf(x.id);
+            return `<button type="button" class="bl-st ${lk ? "c-" + lk.c : "empty"} ${o && o.auto ? "auto" : ""} ${sel ? "sel" : ""} ${ni >= 0 ? "next" : ""}" data-a="stall" data-v="${esc(b)}|${x.id}"><i class="bl-id">${x.id}</i>${o ? `<b>${esc(o.s.id)}${lk.cull ? ' <small class="bl-cull">⚠</small>' : ""}</b><span>${esc(lk.ph)}</span><em>${esc(stallVal(lk))}</em>${lk.iss && lk.iss.length ? `<u class="bl-iss">${lk.iss.map(x => `<i title="${esc(t(x[1]))}">${x[0]}</i>`).join("")}</u>` : ""}` : `<span class="bl-em">${ni >= 0 ? `${"①②③"[ni]} ${t("다음 입식")}` : t("빈 칸")}</span>`}</button>`;
           }
         ).join("")}</div>`
     ).join("") +
     `</div>`;
   return h;
 }
+// ＋－ 버튼과 실제 배치 그림 (기록할 모돈 고르기·BCS)
+const bmZoomBtns = () =>
+  `<span class="bm-z"><button type="button" class="sbtn" data-a="bmZoom" data-v="-15" aria-label="${t("축소")}">－</button><button type="button" class="sbtn" data-a="bmZoom" data-v="15" aria-label="${t("확대")}">＋</button></span>`;
+const vBarnPic = (b, mode, note) =>
+  `<div class="bm-head"><span>${t(note)}</span>${bmZoomBtns()}</div><div class="bm-wrap">${vBarnSvg(b, fitZ(barnLayout(b)) * (ui.bmK || 1), 0, null, mode)}</div>`;
 // ---- 모돈 기록 입력: 배치도로 고르기 (대상 강조 · 입력함 ✓ · 선택) ----
 let PKX = null;
 function pickCtx() {
@@ -484,8 +488,8 @@ function vPickMap() {
   }
   const b = ui.pkBarn;
   return (
-    `<div class="chips">${B.map(x => `<button type="button" class="chip ${x === b ? "on" : ""}" data-a="pkBarn" data-v="${esc(x)}">${esc(t(x))}${cnt(x) ? ` <b>${cnt(x)}</b>` : ""}</button>`).join("")}</div><div class="note bl-how">${t("진한 칸 = 이 기록 대상 · ✓ 입력함 · 흐린 칸도 누를 수 있음")}</div>` +
-    vBarnList(b, "pick")
+    `<div class="chipwrap bm-barns">${B.map(x => `<button type="button" class="chip ${x === b ? "on" : ""}" data-a="pkBarn" data-v="${esc(x)}">${esc(t(x))}${cnt(x) ? ` <b>${cnt(x)}</b>` : ""}</button>`).join("")}</div>` +
+    vBarnPic(b, "pick", "파란 테두리 = 이 기록 대상 · 흐린 칸도 누를 수 있음")
   );
 }
 // ---- BCS 입력용 배치도 ----
@@ -528,8 +532,8 @@ function vBcsMap() {
     n = recsOf("BCS").filter(r => r.workDate === TODAY).length;
   return (
     `<div class="pagehd"><button class="back" type="button" data-a="bcsList">‹ BCS ${t("목록 입력")}</button><h2>BCS · ${t("배치도")}</h2></div>${bcsHub("bcsmap")}<div class="banner info"><b>${t("오늘 측정")} ${n}${t("두")}</b><span>${t("측정 필요")} ${typeof bcsDue === "function" ? bcsDue().length : 0}${t("두")}</span></div>
-  <div class="chips">${B.map(x => `<button type="button" class="chip ${x === b ? "on" : ""}" data-a="bmBarn" data-v="${esc(x)}">${esc(t(x))}</button>`).join("")}</div>` +
-    vBarnList(b, "bcs")
+  <div class="chipwrap bm-barns">${B.map(x => `<button type="button" class="chip ${x === b ? "on" : ""}" data-a="bmBarn" data-v="${esc(x)}">${esc(t(x))}</button>`).join("")}</div>` +
+    vBarnPic(b, "bcs", "칸을 누르고 점수를 고르면 바로 저장 · 주황 테두리 = 측정 필요 · 초록 테두리 = 오늘 측정")
   );
 }
 function bcsSheet(b, sid) {
@@ -551,14 +555,14 @@ function vBarnMap() {
     n = Object.keys(occ).length,
     auto = Object.values(occ).some(o => o.auto);
   let h = `<div class="pagehd"><button class="back" type="button" data-a="tab" data-v="${FARM.pens[b] && !ROOKIE ? "batch" : "sows"}">‹ ${t(FARM.pens[b] && !ROOKIE ? "돈군" : "모돈")}</button><h2>${t("돈사 배치도")}</h2><button class="act" type="button" data-a="tab" data-v="board" style="margin-left:auto">${t("현황판에서 보기")} ›</button></div>`;
-  h += `<div class="chips">${B.map(x => {
+  h += `<div class="chipwrap bm-barns">${B.map(x => {
     const c = barnOcc(x);
     return `<button type="button" class="chip ${x === b ? "on" : ""}" data-a="bmBarn" data-v="${esc(x)}">${esc(t(x))} ${FARM.pens[x] ? pensOf(x).length + t("방") : Object.keys(c.occ).length + "/" + c.S.length}</button>`;
   }).join("")}</div>`;
   if (FARM.pens[b]) return h + vPenMap(b);
   if (ui.moving)
     h += `<div class="banner warn-b"><b>${t("옮기기")} ${esc(ui.moving)}</b><span>${t("옮길 칸을 누르세요 (다른 돈사는 위 칩으로 바꾼 뒤)")} · <button type="button" class="sbtn" data-a="bmCancel">${t("취소")}</button></span></div>`;
-  h += `<div class="bm-head"><span>${n}${t("두")} / ${S.length}${t("칸")} · ${t("빈 칸")} ${S.length - n}${over ? ` · <b class="dv-bad">${t("칸 부족")} ${over}${t("두")}</b>` : ""}${!L.sure ? ` · <b class="dv-warn">${t("가배치 (돈사 그림 받기 전)")}</b>` : ""}${auto ? ` · <span class="sow-meta">${t("흐린 칸 = 칸 번호 미지정(자동 배치)")}</span>` : ""}</span>${(ui.bmReal ?? true) ? `<span class="bm-z">` : `<span class="bm-z" hidden>`}<button type="button" class="sbtn" data-a="bmZoom" data-v="-15" aria-label="${t("축소")}">－</button><button type="button" class="sbtn" data-a="bmZoom" data-v="15" aria-label="${t("확대")}">＋</button></span></div>`;
+  h += `<div class="bm-head"><span>${n}${t("두")} / ${S.length}${t("칸")} · ${t("빈 칸")} ${S.length - n}${over ? ` · <b class="dv-bad">${t("칸 부족")} ${over}${t("두")}</b>` : ""}${!L.sure ? ` · <b class="dv-warn">${t("가배치 (돈사 그림 받기 전)")}</b>` : ""}${auto ? ` · <span class="sow-meta">${t("흐린 칸 = 칸 번호 미지정(자동 배치)")}</span>` : ""}</span>${(ui.bmReal ?? true) ? bmZoomBtns() : ""}</div>`;
   const real = ui.bmReal ?? true;
   h += `<div class="chips"><button type="button" class="chip ${real ? "" : "on"}" data-a="bmView" data-v="0">${t("칸 목록")}</button><button type="button" class="chip ${real ? "on" : ""}" data-a="bmView" data-v="1">${t("실제 배치")}</button></div>`;
   h += real ? `<div class="bm-wrap">${vBarnSvg(b, z)}</div>` : vBarnList(b);

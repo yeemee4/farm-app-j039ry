@@ -32,3 +32,46 @@ Object.assign(A, {
 addEventListener("resize", () => {
   if (pcMode() === "auto") applySkin();
 });
+// ---- 마우스로 끌어서 밀기 (대표 2027-01-01 ‘브라우저는 드래그가 안 되니’): 컴퓨터에서 휴대폰 화면으로 볼 때도
+//      옆으로 잘린 칩 줄·표·배치도를 손가락처럼 끌 수 있게. 손가락(touch)은 브라우저가 원래 함
+let DRAG = null;
+const dragBox = el => {
+  for (let e = el; e && e !== document.body; e = e.parentElement) {
+    const c = getComputedStyle(e),
+      on = (o, a, b) => /auto|scroll/.test(o) && a > b + 1;
+    if (on(c.overflowX, e.scrollWidth, e.clientWidth)) return e;
+    if (e.classList.contains("bm-wrap") && on(c.overflowY, e.scrollHeight, e.clientHeight)) return e;
+  }
+  return null;
+};
+document.addEventListener("pointerdown", e => {
+  DRAG = null;
+  if (e.pointerType !== "mouse" || e.button || e.target.closest("input,select,textarea,.bv-big")) return;
+  const box = dragBox(e.target);
+  if (box) DRAG = { box, x: e.clientX, y: e.clientY, l: box.scrollLeft, t: box.scrollTop, on: false };
+});
+document.addEventListener("pointermove", e => {
+  if (!DRAG) return;
+  if (!(e.buttons & 1)) return void (DRAG = null);
+  const dx = e.clientX - DRAG.x,
+    dy = e.clientY - DRAG.y;
+  if (!DRAG.on && Math.hypot(dx, dy) < 6) return;
+  DRAG.on = true;
+  DRAG.box.scrollLeft = DRAG.l - dx;
+  DRAG.box.scrollTop = DRAG.t - dy;
+  e.preventDefault();
+});
+document.addEventListener("dragstart", e => DRAG && e.preventDefault());
+document.addEventListener("selectstart", e => DRAG && DRAG.on && e.preventDefault());
+// 끌고 난 뒤 손을 뗄 때 밑에 있던 칸·버튼이 눌리지 않게
+document.addEventListener(
+  "click",
+  e => {
+    if (DRAG && DRAG.on) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+    DRAG = null;
+  },
+  true
+);

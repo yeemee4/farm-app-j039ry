@@ -180,7 +180,7 @@ function vSuWalk() {
     c = suAt(W.b, st);
   if (W.card) return vSuCard();
   let h = `<div class="pagehd"><button class="back" type="button" data-a="suHub">‹ ${t("초기 등록")}</button><h2>${t("돈사 돌며 입력")}</h2></div>
-  <div class="chips">${B.map(x => {
+  <div class="chipwrap bm-barns">${B.map(x => {
     const n = suStalls(x).filter(s => suAt(x, s)).length;
     return `<button type="button" class="chip ${x === W.b ? "on" : ""}" data-a="suBarn" data-v="${esc(x)}">${esc(t(x))} <small>${n}/${suStalls(x).length}</small></button>`;
   }).join("")}</div>`;
