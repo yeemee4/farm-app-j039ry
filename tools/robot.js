@@ -1,10 +1,10 @@
 // 알림 로봇: 보이지 않는 브라우저로 앱을 열어 서버 기록을 받고, 디스코드 알림 계획(alarm§plan)을 새로 만들어 올림
 // 깃허브 자동 실행(.github/workflows/robot.yml)이 매시간 돌림 → 사람이 앱을 안 열어도 알림 계획이 최신
-// ROBOT_URL=<서버 주소> ROBOT_PIN=<로봇 PIN> [ROBOT_NAME=Alert Bot] [PAGE=test/index.html] node tools/robot.js
+// ROBOT_URL=<서버 주소> ROBOT_PIN=<로봇 PIN> [ROBOT_NAME=Discord Bot] [PAGE=test/index.html] node tools/robot.js
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path");
 const PAGE = path.join(__dirname, "..", process.env.PAGE || "test/index.html");
 const { ROBOT_URL: URL, ROBOT_PIN: PIN, ROBOT_NAME } = process.env;
-const NAMES = ROBOT_NAME ? [ROBOT_NAME] : ["Alert Bot", "알림 로봇"];   // 계정 이름을 영어로 바꿔도(대표 2027-01-01) 예전 이름이어도 로그인
+const NAMES = ROBOT_NAME ? [ROBOT_NAME] : ["Discord Bot", "알림 로봇"];   // 계정 이름을 영어로 바꿔도(대표 2027-01-01) 예전 이름이어도 로그인
 if (!URL || !PIN) { console.log("ROBOT_URL·ROBOT_PIN 없음 → 건너뜀"); process.exit(0); }
 const GATE = fs.readFileSync(PAGE, "utf8").match(/const GATE\s*=\s*"([0-9a-f]{64})"/)[1];
 (async () => {
