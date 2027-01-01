@@ -131,10 +131,10 @@ function supplyCard(todos) {
   const x = todaySupplies(todos);
   if (!x.rows.length) return "";
   const nd = [
-    x.sowN ? `${esc(x.S.sowNeedle)} ${x.sowN}${t("개")} (${t("모돈용")})` : "",
-    x.pigN ? `${esc(x.S.pigNeedle)} ${x.pigN}${t("개")} (${t("자돈용")})` : ""
+    x.sowN ? `${esc(tn(x.S.sowNeedle))} ${x.sowN}${t("개")} (${t("모돈용")})` : "",
+    x.pigN ? `${esc(tn(x.S.pigNeedle))} ${x.pigN}${t("개")} (${t("자돈용")})` : ""
   ].filter(Boolean);
-  return `<div class="supply"><b>${t("오늘 준비물")}</b><div class="sup-list">${x.rows.map(r => `<span>${esc(r.p)} <b>${r.bottles}${t("병")}</b> <small>${r.n}${t("두분")}</small></span>`).join("")}</div>${nd.length ? `<div class="sup-nd">${t("주사침")}: ${nd.join(" · ")}</div>` : ""}</div>`;
+  return `<div class="supply"><b>${t("오늘 준비물")}</b><div class="sup-list">${x.rows.map(r => `<span>${esc(tn(r.p))} <b>${r.bottles}${t("병")}</b> <small>${r.n}${t("두분")}</small></span>`).join("")}</div>${nd.length ? `<div class="sup-nd">${t("주사침")}: ${nd.join(" · ")}</div>` : ""}</div>`;
 }
 
 // ---- 대표 설정: 할 일 순서 · 백신·주사침 준비물 ----

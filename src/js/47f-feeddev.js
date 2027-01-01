@@ -4,10 +4,10 @@
 const DEV_T = { warn: -0.1, bad: -0.2, over: 0.15 };
 const FEED_ZONE = { 임신모돈: "교배사·임신사 모돈 (임신·공태)", 포유모돈: "분만사 포유 모돈" };
 function feedZone(f) {
-  if (FEED_ZONE[f]) return FEED_ZONE[f];
+  if (FEED_ZONE[f]) return t(FEED_ZONE[f]);
   const p = FARM.feed.piglet.find(x => x.feed === f);
   return p
-    ? `${p.from}~${p.to > 500 ? "" : p.to - 1}${t("일령")}${p.note ? " · " + p.note.replace(/^[^·]*· ?/, "") : ""}`
+    ? `${p.from}~${p.to > 500 ? "" : p.to - 1}${t("일령")}${p.note ? " · " + t(p.note.replace(/^[^·]*· ?/, "")) : ""}`
     : "";
 }
 function devWin(f, a, b) {
@@ -79,7 +79,7 @@ function vFeedDev() {
   const D = feedDevs().filter(x => x.w);
   if (!D.length)
     return `<div class="sec-t">${t("구간별 급여 점검")}</div><div class="empty">${t("사료 잔량을 3일 이상 기록하면 적정량과 비교합니다.")}</div>`;
-  return `<div class="sec-t">${t("구간별 급여 점검")} <span>${t("최근 7일 · 실제 ÷ 적정")}</span></div><div class="fplist">${D.map(x => `<button type="button" class="fp dv ${x.k}" data-a="chDetail" data-v="dev:${esc(x.f)}"><div class="fp-1"><b>${esc(x.f)}</b><small>${esc(feedZone(x.f))}</small><span><b class="dv-${x.k}">${x.r >= 1 ? "+" : ""}${Math.round((x.w.r - 1) * 100)}% · ${t(x.l)}</b></span></div>${devBar(x.w.r)}<div class="fp-3">${t("적정")} ${Math.round(x.w.pred).toLocaleString()}kg → ${t("실제")} <b>${Math.round(x.w.act).toLocaleString()}kg</b> (${kDate(addDays(x.w.end, -7)).replace(/\s*\(.*\)/, "")}~${kDate(x.w.end).replace(/\s*\(.*\)/, "")})${x.w.stale > 2 ? ` · <span class="dv-warn">${x.w.stale}${t("일 전 기록까지")}</span>` : ""}${devTip(x.f, x.k) ? `<br><span class="dv-tip">💡 ${devTip(x.f, x.k)}</span>` : ""}</div></button>`).join("")}</div><div class="note">${t("적정 = 섭취량 기준표 × 두수(학습 보정 없이). 주문은 실제 사용량을 따르므로 적게 먹어도 재고가 쌓이지 않게 맞춰집니다.")}</div>`;
+  return `<div class="sec-t">${t("구간별 급여 점검")} <span>${t("최근 7일 · 실제 ÷ 적정")}</span></div><div class="fplist">${D.map(x => `<button type="button" class="fp dv ${x.k}" data-a="chDetail" data-v="dev:${esc(x.f)}"><div class="fp-1"><b>${esc(tn(x.f))}</b><small>${esc(feedZone(x.f))}</small><span><b class="dv-${x.k}">${x.r >= 1 ? "+" : ""}${Math.round((x.w.r - 1) * 100)}% · ${t(x.l)}</b></span></div>${devBar(x.w.r)}<div class="fp-3">${t("적정")} ${Math.round(x.w.pred).toLocaleString()}kg → ${t("실제")} <b>${Math.round(x.w.act).toLocaleString()}kg</b> (${kDate(addDays(x.w.end, -7)).replace(/\s*\(.*\)/, "")}~${kDate(x.w.end).replace(/\s*\(.*\)/, "")})${x.w.stale > 2 ? ` · <span class="dv-warn">${x.w.stale}${t("일 전 기록까지")}</span>` : ""}${devTip(x.f, x.k) ? `<br><span class="dv-tip">💡 ${devTip(x.f, x.k)}</span>` : ""}</div></button>`).join("")}</div><div class="note">${t("적정 = 섭취량 기준표 × 두수(학습 보정 없이). 주문은 실제 사용량을 따르므로 적게 먹어도 재고가 쌓이지 않게 맞춰집니다.")}</div>`;
 }
 function devTodos() {
   if (REF !== TODAY) return [{ k: "feeddev", t: "사료 급여 점검", items: [], act: null }];

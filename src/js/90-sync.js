@@ -258,11 +258,15 @@ function notifOn(type, d) {
   return NOTIF_ON.includes(type);
 }
 function syNote(r) {
+  const lang = LANG;
+  LANG = "ko"; // 외국인 직원 휴대폰에서 보내도 대표에게 가는 디스코드 알림은 한국어로
   try {
     if (!r || !r.type || !notifOn(r.type, r.data) || r.workDate < addDays(TODAY, -2)) return null;
     return `[${FARM.name || "비담농장"}] ${L(r.type)} · ${summary(r)} · ${r.user || ""}`;
   } catch (e) {
     return null;
+  } finally {
+    LANG = lang;
   }
 }
 // ---- 보내기 · 받기 ----

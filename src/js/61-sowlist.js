@@ -42,7 +42,7 @@ function sowNext(s, i) {
     const due = addDays(i.mate, CFG.gest),
       L = FARM.vax.late
         .filter(v => !sowVaxDone(s.id, v.name, i.mate))
-        .map(v => [`${v.name.split(" (")[0]} ${t("백신")}`, lateOn(due, v)]);
+        .map(v => [`${tn(v.name.split(" (")[0])} ${t("백신")}`, lateOn(due, v)]);
     if (s.loc !== "분만사") L.push(["분만사 입식", moveinOn(due)]);
     return L.filter(x => x[1] >= REF && x[1] < due).sort((a, b) => a[1].localeCompare(b[1]))[0] || ["분만", due];
   }

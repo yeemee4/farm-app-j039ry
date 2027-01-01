@@ -172,17 +172,17 @@ function vHome() {
 }
 function itemShort(it) {
   if (it.rgm || it.rg) return it.label.split(" · ")[0];
-  if (it.hz) return it.hz.name;
+  if (it.hz) return tn(it.hz.name);
   if (it.vcnt) return t("백신 재고 실사");
   if (it.mv) return `${bName(it.mv.b.k).replace(" 돈군", "")} → ${t(it.mv.to)}`;
   const x = it.emp
-    ? t(it.emp.name.replace(" 빈", ""))
+    ? it.emp.name.replace(" 빈", "")
     : it.fdv
-      ? it.fdv.f
+      ? tn(it.fdv.f)
       : it.fc2
         ? it.fc2.bin
-          ? t(it.fc2.bin.name.replace(" 빈", ""))
-          : it.fc2.k
+          ? tn(it.fc2.bin.name.replace(" 빈", ""))
+          : tn(it.fc2.k)
         : it.cm
           ? kDate(it.cm.day).replace(/\s*\(.*\)/, "") + " " + L(it.cm.type)
           : it.ho
@@ -190,11 +190,11 @@ function itemShort(it) {
             : it.am
               ? t(it.am.barn)
               : it.fc
-                ? bName(it.fc.b.k).replace(" 돈군", "") + " " + it.fc.p.feed
+                ? bName(it.fc.b.k).replace(" 돈군", "") + " " + tn(it.fc.p.feed)
                 : it.feed
-                  ? it.feed.f
+                  ? tn(it.feed.f)
                   : it.ann
-                    ? it.ann.name
+                    ? tn(it.ann.name)
                     : it.lit
                       ? it.s.id
                       : it.t
@@ -202,9 +202,9 @@ function itemShort(it) {
                         : it.s
                           ? it.s.id
                           : it.b
-                            ? batchAt(it.b) + " " + it.v.p.name
+                            ? batchAt(it.b) + " " + tn(it.v.p.name)
                             : it.item
-                              ? it.item.name
+                              ? tn(it.item.name)
                               : it.order
                                 ? `${t("정액 주문 (교배 하루 전)").split(" (")[0]} ${it.order.order}`
                                 : it.day
@@ -217,7 +217,7 @@ function todoBtn(x) {
     fin = left === 0;
   const who = assignOf(TODAY, x.k);
   const names =
-    (who ? `${t("담당")} ${who} · ` : "") +
+    (who ? `${t("담당")} ${t(who)} · ` : "") +
     x.items.map(itemShort).slice(0, 5).join(", ") +
     (x.items.length > 5 ? " …" : "");
   return `<button class="todo ${fin ? "alldone" : ""}" type="button" data-a="todo" data-v="${x.k}"><span class="bar" style="background:${fin ? "var(--accent)" : x.sev === "bad" ? "var(--red)" : x.sev === "warn" ? "var(--amber)" : "var(--accent)"}"></span><span><b>${t(x.t)}</b><i class="tq" style="width:${x.items.length ? ((x.items.length - left) / x.items.length) * 100 : 0}%"></i><small>${fin ? t("모두 완료") + " · " : ""}${esc(names)}</small></span><span class="n" style="color:${fin ? "var(--accent)" : x.sev === "bad" ? "var(--red)" : x.sev === "warn" ? "var(--amber)" : "var(--ink)"}">${fin ? "✓" : left}<small>/${x.items.length}</small></span></button>`;
@@ -267,15 +267,15 @@ function openTodo(k) {
       const ck =
         x.k === "pending"
           ? ""
-          : `<div class="tdck"><label class="ckbox"><input type="checkbox" data-tdk="${key}" data-tdt="${esc(x.t)}" data-tdtarget="${esc(tdName(it))}" ${it.s ? `data-tdsow="${it.s.id}"` : ""} ${log ? "checked" : ""}><span>${log ? `${t("완료")} · ${esc(log.user)} ${kTime(log.at)}` : t("조치 완료 체크")}</span></label><input type="text" data-tdm="${key}" placeholder="${t("조치 내용 (예: 재발 없음, 수의사 확인)")}" value="${esc(log ? log.memo : ui.memo[key] || "")}" aria-label="${t("내용")}">${!log && dfCan(k) ? dfBtn(dfKey(k, it), "미루기") : ""}</div>`;
+          : `<div class="tdck"><label class="ckbox"><input type="checkbox" data-tdk="${key}" data-tdt="${esc(x.t)}" data-tdtarget="${esc(tdName(it))}" ${it.s ? `data-tdsow="${it.s.id}"` : ""} ${log ? "checked" : ""}><span>${log ? `${t("완료")} · ${esc(t(log.user))} ${kTime(log.at)}` : t("조치 완료 체크")}</span></label><input type="text" data-tdm="${key}" placeholder="${t("조치 내용 (예: 재발 없음, 수의사 확인)")}" value="${esc(log ? log.memo : ui.memo[key] || "")}" aria-label="${t("내용")}">${!log && dfCan(k) ? dfBtn(dfKey(k, it), "미루기") : ""}</div>`;
       if (it.b)
-        return `<div class="sow ${log ? "done" : ""}"><div class="sow-top"><b>${batchAt(it.b)} · ${it.v.p.name}</b><span class="dd" style="color:${it.sev === "bad" ? "var(--red)" : "var(--amber)"}">${VST[it.v.st][1]}</span></div><div class="sow-meta">${bAge(it.b)}w · ${t(stagePlan(bAge(it.b)))} · ${it.v.done}/${it.v.need}${t("두")}</div><div class="prog-bar"><i style="width:${Math.min(100, (it.v.done / it.v.need) * 100)}%"></i></div><div class="acts"><button class="act pri" type="button" data-a="input" data-v="돈군백신" data-batch="${it.b.k}" data-vax="${it.v.p.name}">${t("접종 기록")}</button></div>${ck}</div>`;
+        return `<div class="sow ${log ? "done" : ""}"><div class="sow-top"><b>${batchAt(it.b)} · ${tn(it.v.p.name)}</b><span class="dd" style="color:${it.sev === "bad" ? "var(--red)" : "var(--amber)"}">${VST[it.v.st][1]}</span></div><div class="sow-meta">${bAge(it.b)}w · ${t(stagePlan(bAge(it.b)))} · ${it.v.done}/${it.v.need}${t("두")}</div><div class="prog-bar"><i style="width:${Math.min(100, (it.v.done / it.v.need) * 100)}%"></i></div><div class="acts"><button class="act pri" type="button" data-a="input" data-v="돈군백신" data-batch="${it.b.k}" data-vax="${it.v.p.name}">${t("접종 기록")}</button></div>${ck}</div>`;
       if (it.item)
-        return `<div class="sow ${log ? "done" : ""}"><div class="sow-top"><b>${esc(it.item.name)}</b><span class="dstate ds-wait">${t("재고 부족")}</span></div><div class="sow-meta">${t(it.item.cat)} · ${it.label}</div><div class="acts"><button class="act pri" type="button" data-a="input" data-v="재고" data-item="${it.item.id}">${t("입고 기록")}</button></div>${ck}</div>`;
+        return `<div class="sow ${log ? "done" : ""}"><div class="sow-top"><b>${esc(tn(it.item.name))}</b><span class="dstate ds-wait">${t("재고 부족")}</span></div><div class="sow-meta">${t(it.item.cat)} · ${it.label}</div><div class="acts"><button class="act pri" type="button" data-a="input" data-v="재고" data-item="${it.item.id}">${t("입고 기록")}</button></div>${ck}</div>`;
       if (it.vcnt)
         return `<div class="sow"><div class="sow-top"><b>${t("백신 재고 실사")}</b><span class="dd">${esc(it.label)}</span></div><div class="acts"><button class="act pri" type="button" data-a="vxOpen" data-v="count">${t("실사하기")}</button></div></div>`;
       if (it.hz)
-        return `<div class="sow ${log ? "done" : ""}"><div class="sow-top"><b>💉 ${esc(it.hz.name)}</b><span class="dd">${it.hz.sows.length}${t("두")}</span></div><div class="sow-meta">${esc(it.label)}</div><div class="sow-meta">${it.hz.sows.map(esc).join(", ")}</div>${ck}</div>`;
+        return `<div class="sow ${log ? "done" : ""}"><div class="sow-top"><b>💉 ${esc(tn(it.hz.name))}</b><span class="dd">${it.hz.sows.length}${t("두")}</span></div><div class="sow-meta">${esc(it.label)}</div><div class="sow-meta">${it.hz.sows.map(esc).join(", ")}</div>${ck}</div>`;
       if (it.mv)
         return `<div class="sow ${log ? "done" : ""}"><div class="sow-top"><b>${bName(it.mv.b.k)} · ${t(it.mv.from)} → ${t(it.mv.to)}</b></div><div class="sow-meta">${esc(it.label)}</div><div class="acts"><button class="act pri" type="button" data-a="mvIn" data-v="${esc(it.mv.key)}">${t("이동 기록")}</button></div>${ck}</div>`;
       if (it.rgm)
@@ -285,21 +285,21 @@ function openTodo(k) {
       if (it.emp)
         return `<div class="sow ${log ? "done" : ""}"><div class="sow-top"><b>${esc(it.emp.name)}</b><span class="dd" style="color:var(--red)">${t("비었음")} ${it.emp.days}${t("일째")}</span></div><div class="sow-meta">${it.label}</div><div class="acts"><button class="act pri" type="button" data-a="empIn" data-v="${esc(it.emp.f)}">${t("입고 기록")}</button><button class="act" type="button" data-a="tab" data-v="feedchk">${t("잔량 다시 보기")}</button></div>${ck}</div>`;
       if (it.feed)
-        return `<div class="sow ${log ? "done" : ""}"><div class="sow-top"><b>${esc(it.feed.f)}</b><span class="dd" style="color:${it.sev === "bad" ? "var(--red)" : "var(--amber)"}">${it.feed.days}${t("일분")}</span></div><div class="sow-meta">${it.label}</div><div class="acts"><button class="act pri" type="button" data-a="input" data-v="사료">${t("입고 기록")}</button></div>${ck}</div>`;
+        return `<div class="sow ${log ? "done" : ""}"><div class="sow-top"><b>${esc(tn(it.feed.f))}</b><span class="dd" style="color:${it.sev === "bad" ? "var(--red)" : "var(--amber)"}">${it.feed.days}${t("일분")}</span></div><div class="sow-meta">${it.label}</div><div class="acts"><button class="act pri" type="button" data-a="input" data-v="사료">${t("입고 기록")}</button></div>${ck}</div>`;
       if (it.fc)
-        return `<div class="sow ${log ? "done" : ""}"><div class="sow-top"><b>${bName(it.fc.b.k)} → ${esc(it.fc.p.feed)}</b><span class="dd">${t(stagePlan(bAge(it.fc.b)))}</span></div><div class="sow-meta">${it.label}</div>${ck}</div>`;
+        return `<div class="sow ${log ? "done" : ""}"><div class="sow-top"><b>${bName(it.fc.b.k)} → ${esc(tn(it.fc.p.feed))}</b><span class="dd">${t(stagePlan(bAge(it.fc.b)))}</span></div><div class="sow-meta">${it.label}</div>${ck}</div>`;
       if (it.am)
         return `<div class="sow"><div class="sow-top"><b>${esc(t(it.am.barn))}</b><span class="dd" style="color:${it.sev === "bad" ? "var(--red)" : it.sev === "warn" ? "var(--amber)" : "var(--muted)"}">${t("미점검")}</span></div><div class="sow-meta">${it.label}</div><div class="acts"><button class="act pri" type="button" data-a="tab" data-v="morning">${t("아침 점검")}</button></div></div>`;
       if (it.fdv)
-        return `<div class="sow ${log ? "done" : ""}"><div class="sow-top"><b>${esc(it.fdv.f)}</b><span class="dd dv-${it.fdv.k}">${it.fdv.w.r >= 1 ? "+" : ""}${Math.round((it.fdv.w.r - 1) * 100)}% · ${t(it.fdv.l)}</span></div><div class="sow-meta">${esc(feedZone(it.fdv.f))}</div><div class="sow-meta">💡 ${devTip(it.fdv.f, it.fdv.k)}</div><div class="acts"><button class="act" type="button" data-a="chDetail" data-v="dev:${esc(it.fdv.f)}">${t("근거 보기")} ›</button></div>${ck}</div>`;
+        return `<div class="sow ${log ? "done" : ""}"><div class="sow-top"><b>${esc(tn(it.fdv.f))}</b><span class="dd dv-${it.fdv.k}">${it.fdv.w.r >= 1 ? "+" : ""}${Math.round((it.fdv.w.r - 1) * 100)}% · ${t(it.fdv.l)}</span></div><div class="sow-meta">${esc(feedZone(it.fdv.f))}</div><div class="sow-meta">💡 ${devTip(it.fdv.f, it.fdv.k)}</div><div class="acts"><button class="act" type="button" data-a="chDetail" data-v="dev:${esc(it.fdv.f)}">${t("근거 보기")} ›</button></div>${ck}</div>`;
       if (it.fc2)
-        return `<div class="sow"><div class="sow-top"><b>${esc(it.fc2.bin ? it.fc2.bin.name : it.fc2.k)}</b><span class="dd" style="color:${it.sev === "bad" ? "var(--red)" : "var(--amber)"}">${t("점검 전")}</span></div><div class="sow-meta">${it.label}</div><div class="acts"><button class="act pri" type="button" data-a="tab" data-v="feedchk">${t("사료 잔량 점검")} ›</button></div></div>`;
+        return `<div class="sow"><div class="sow-top"><b>${esc(tn(it.fc2.bin ? it.fc2.bin.name : it.fc2.k))}</b><span class="dd" style="color:${it.sev === "bad" ? "var(--red)" : "var(--amber)"}">${t("점검 전")}</span></div><div class="sow-meta">${it.label}</div><div class="acts"><button class="act pri" type="button" data-a="tab" data-v="feedchk">${t("사료 잔량 점검")} ›</button></div></div>`;
       if (it.cm)
         return `<div class="sow"><div class="sow-top"><b>${esc(L(it.cm.type))}</b><span class="dd" style="color:var(--red)">${kDate(it.cm.day)}</span></div><div class="sow-meta">${it.label}</div><div class="acts"><button class="act pri" type="button" data-a="input" data-v="${it.cm.type}" data-date="${it.cm.day}">${t("입력")}</button><button class="act warn" type="button" data-a="cmZero" data-v="${it.cm.day}|${it.cm.type}">${t("없음")}</button></div></div>`;
       if (it.ho)
         return `<div class="sow ${log ? "done" : ""}"><div class="sow-top"><b>${esc(it.ho.text)}</b></div><div class="sow-meta">${it.label}</div>${ck}</div>`;
       if (it.ann)
-        return `<div class="sow ${log ? "done" : ""}"><div class="sow-top"><b>${esc(it.ann.name)}</b><span class="dd" style="color:${it.sev === "bad" ? "var(--red)" : "var(--amber)"}">${t("연간 일괄")}</span></div><div class="sow-meta">${it.label}</div>${ck}</div>`;
+        return `<div class="sow ${log ? "done" : ""}"><div class="sow-top"><b>${esc(tn(it.ann.name))}</b><span class="dd" style="color:${it.sev === "bad" ? "var(--red)" : "var(--amber)"}">${t("연간 일괄")}</span></div><div class="sow-meta">${it.label}</div>${ck}</div>`;
       if (it.order)
         return `<div class="sow ${log ? "done" : ""}"><div class="sow-top"><b>${itemShort(it)}</b></div><div class="sow-meta">${it.label}</div>${ck}</div>`;
       if (it.pending && it.day)
@@ -309,7 +309,7 @@ function openTodo(k) {
       if (it.t)
         return `<div class="sow ${log ? "done" : ""}"><div class="sow-top"><b>${esc(it.t.title)}</b><span class="dd" style="color:${it.sev === "bad" ? "var(--red)" : "var(--muted)"}">${it.label}</span></div><div class="chipwrap">${it.t.acts.map(a => `<span class="chip wrap" style="padding:4px 10px;font-size:12.5px">${esc(t(a))}</span>`).join("")}</div>${it.t.memo ? `<div class="sow-meta">${esc(it.t.memo)}</div>` : ""}${ck}</div>`;
       if (!it.s)
-        return `<div class="sow ${log ? "done" : ""}"><div class="sow-top"><b>${esc(t(it.r.data.barn))}</b><span class="dd">D−${it.d}</span></div><div class="sow-meta">${esc(it.r.data.name)} · ~${kDate(it.r.data.withdraw)}</div>${ck}</div>`;
+        return `<div class="sow ${log ? "done" : ""}"><div class="sow-top"><b>${esc(t(it.r.data.barn))}</b><span class="dd">D−${it.d}</span></div><div class="sow-meta">${esc(tn(it.r.data.name))} · ~${kDate(it.r.data.withdraw)}</div>${ck}</div>`;
       let acts = "";
       if (x.act === "check")
         acts = `<div class="acts"><button class="act pri" type="button" data-a="chk" data-v="임신" data-sow="${it.s.id}">${t("임신")}</button><button class="act warn" type="button" data-a="chk" data-v="재발" data-sow="${it.s.id}">${t("재발")}</button><button class="act bad" type="button" data-a="chk" data-v="공태" data-sow="${it.s.id}">${t("공태")}</button></div>`;

@@ -40,7 +40,7 @@ function vaxTodos() {
           i,
           lit: key,
           name: v.name,
-          label: `${v.name} · ${t("분만")} ${kDate(i.farrow)} (${d}${t("일령")})`,
+          label: `${tn(v.name)} · ${t("분만")} ${kDate(i.farrow)} (${d}${t("일령")})`,
           sev: REF > addDays(on, 1) ? "bad" : "warn"
         });
       });
@@ -54,7 +54,7 @@ function vaxTodos() {
           s,
           i,
           vx: v,
-          label: `${v.name} · ${kDate(on)}${v.note ? " · " + v.note : ""}`,
+          label: `${tn(v.name)} · ${kDate(on)}${v.note ? " · " + t(v.note) : ""}`,
           sev: REF > addDays(on, 3) ? "bad" : "warn"
         });
       });
@@ -68,7 +68,7 @@ function vaxTodos() {
           s,
           i,
           vx: v,
-          label: `후보 ${v.name} · 입식 ${v.day}일 (${kDate(on)})`,
+          label: `${t("후보")} ${tn(v.name)} · ${t("입식")} ${v.day}${t("일")} (${kDate(on)})`,
           sev: REF > addDays(on, 3) ? "bad" : "warn"
         });
       });

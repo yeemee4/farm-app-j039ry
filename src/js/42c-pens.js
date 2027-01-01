@@ -52,7 +52,7 @@ function vPenSvg(b, z, act, mark) {
         (mk && mk.txt) ||
         (lb && !two ? `${bName(lb.k).replace(" 돈군", "")} · ` : "") +
           (lb && !two ? penWeeks(b, p.id) + t("주령") : penInfo(b, p.id));
-    g += `<g class="pen ${mk ? mk.cls : low ? "on" : ""}" data-a="${act || "penTap"}" data-v="${esc(b)}|${p.id}" role="button" tabindex="0"><rect x="${M(p.x) + 2}" y="${M(p.y) + 2}" width="${M(p.w) - 4}" height="${M(p.h) - 4}" rx="6"/><text x="${cx}" y="${cy - (two ? 16 : low ? 6 : -6)}" class="pen-no" style="font-size:${Math.round(Math.min(M(p.w), M(p.h)) * 0.32)}px">${p.id}${t("방")}</text>${two ? `<text x="${cx}" y="${cy - 1}" class="pen-in">${esc(bName(lb.k))}</text>` : ""}${low ? `<text x="${cx}" y="${cy + (two ? 13 : 16)}" class="pen-in">${esc(low)}</text>` : ""}</g>`;
+    g += `<g class="pen ${mk ? mk.cls : low ? "on" : ""}" data-a="${act || "penTap"}" data-v="${esc(b)}|${p.id}" role="button" tabindex="0"><rect x="${M(p.x) + 2}" y="${M(p.y) + 2}" width="${M(p.w) - 4}" height="${M(p.h) - 4}" rx="6"/><text x="${cx}" y="${cy - (two ? 16 : low ? 6 : -6)}" class="pen-no" style="font-size:${Math.round(Math.min(M(p.w), M(p.h)) * 0.32)}px">${p.id}${LANG === "ko" ? "방" : ""}</text>${two ? `<text x="${cx}" y="${cy - 1}" class="pen-in">${esc(bName(lb.k))}</text>` : ""}${low ? `<text x="${cx}" y="${cy + (two ? 13 : 16)}" class="pen-in">${esc(low)}</text>` : ""}</g>`;
   });
   return g + bmDoors(L, M, z, 0) + `</svg>`;
 }

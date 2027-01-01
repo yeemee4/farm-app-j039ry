@@ -446,7 +446,7 @@ function fpCard(o) {
   const tk = o.bin && (ui.trucks || []).map((x, n) => ({ x, n, it: x.items.find(i => i.o.f === o.f) })).find(z => z.it),
     rec = o.bin
       ? (tk
-          ? `${tk.n + 1}${t("차")} (${kDate(tk.x.order)} ${t("주문")})에 <b>${tk.it.q.toLocaleString()}kg</b>`
+          ? `${tk.n + 1}${t("차")} (${kDate(tk.x.order)} ${t("주문")})${LANG === "ko" ? "에" : ""} <b>${tk.it.q.toLocaleString()}kg</b>`
           : t("8주 안 주문 없음")) +
         ` · <small>${t("한 번에 최대")} ${(Math.floor(Math.min(o.bin.cap, FARM.feed.freshDays * o.avg4) / 500) * 500) / 1000}t (${o.limit === "cap" ? t("빈 용량") : `${t("신선도")} ${FARM.feed.freshDays}${t("일")}`})</small>${o.small ? ` · <span class="warn">⚠ ${t("빈이 작음")}</span>` : ""}`
       : (() => {
@@ -454,11 +454,11 @@ function fpCard(o) {
           return (
             `${t("주당")} <b>${o.bagsWk}${t("포")}</b> ${t("필요")}` +
             (bo
-              ? ` · ${t("포대")} ${bo.n + 1}${t("회")} (${kDate(bo.x.order)} ${t("주문")})에 <b>${bo.it.q}${t("포")}</b>`
+              ? ` · ${t("포대")} ${bo.n + 1}${t("회")} (${kDate(bo.x.order)} ${t("주문")})${LANG === "ko" ? "에" : ""} <b>${bo.it.q}${t("포")}</b>`
               : "")
           );
         })();
-  return `<div class="fp ${late ? "late" : ""}"><div class="fp-1"><b>${esc(o.f)}</b><small>${o.bin ? esc(o.bin.name) : t("포대")}</small><span>${when}</span></div>
+  return `<div class="fp ${late ? "late" : ""}"><div class="fp-1"><b>${esc(tn(o.f))}</b><small>${o.bin ? esc(tn(o.bin.name)) : t("포대")}</small><span>${when}</span></div>
     <div class="fp-2"><span>${t("하루")} <b>${Math.round(o.d0).toLocaleString()}kg</b> → ${t("4주 후")} ${Math.round(d4).toLocaleString()}kg ${ch ? `<i class="${ch > 0 ? "up" : "dn"}">${ch > 0 ? "▲" : "▼"}${Math.abs(ch)}%</i>` : ""}</span>${fpSpark(o.wk)}</div>
     <div class="fp-3">${now ? now + "<br>" : ""}${rec}</div>${arrive}${learnTag(o.f)}</div>`;
 }
@@ -477,7 +477,7 @@ function vFeedPlan() {
     h += `<div class="trucks">${TR2.slice(0, 4)
       .map(
         (x, n) =>
-          `<div class="truck ${x.order <= TODAY ? "now" : ""} ${x.under ? "under" : ""}"><div class="tk-1"><b>${n + 1}${t("차")}</b><span>${x.order <= TODAY ? t("오늘 주문") : kDate(x.order) + " " + t("주문")} → ${kDate(x.arrive)} ${t("도착")}</span><em>${(x.tot / 1000).toFixed(1)}t</em></div><div class="tk-bar">${x.items.map(it => `<i style="width:${(it.q / FARM.feed.truckCap) * 100}%" title="${esc(it.o.f)} ${it.q.toLocaleString()}kg">${it.q >= 1000 ? esc(it.o.f) + " " + (it.q / 1000).toFixed(1) : ""}</i>`).join("")}</div><div class="tk-2">${x.items.map(it => `${esc(it.o.f)} ${it.q.toLocaleString()}kg`).join(" + ")}${x.weekend ? ` · <b class="wkn">${t("주말 전 주문")}</b>` : ""}${x.under ? ` · <b class="late">⚠ ${FARM.feed.truckMin / 1000}t ${t("미만")}</b>` : ""}${x.short ? ` · <b class="late">⚠ ${x.short.join(", ")} ${t("도착 전 바닥")}</b>` : ""}</div></div>`
+          `<div class="truck ${x.order <= TODAY ? "now" : ""} ${x.under ? "under" : ""}"><div class="tk-1"><b>${n + 1}${t("차")}</b><span>${x.order <= TODAY ? t("오늘 주문") : kDate(x.order) + " " + t("주문")} → ${kDate(x.arrive)} ${t("도착")}</span><em>${(x.tot / 1000).toFixed(1)}t</em></div><div class="tk-bar">${x.items.map(it => `<i style="width:${(it.q / FARM.feed.truckCap) * 100}%" title="${esc(tn(it.o.f))} ${it.q.toLocaleString()}kg">${it.q >= 1000 ? esc(tn(it.o.f)) + " " + (it.q / 1000).toFixed(1) : ""}</i>`).join("")}</div><div class="tk-2">${x.items.map(it => `${esc(tn(it.o.f))} ${it.q.toLocaleString()}kg`).join(" + ")}${x.weekend ? ` · <b class="wkn">${t("주말 전 주문")}</b>` : ""}${x.under ? ` · <b class="late">⚠ ${FARM.feed.truckMin / 1000}t ${t("미만")}</b>` : ""}${x.short ? ` · <b class="late">⚠ ${x.short.map(tn).join(", ")} ${t("도착 전 바닥")}</b>` : ""}</div></div>`
       )
       .join("")}</div>`;
   h += `<div class="fplist">${B.map(fpCard).join("")}</div>`;
@@ -489,7 +489,7 @@ function vFeedPlan() {
       h += `<div class="trucks">${BO.slice(0, 3)
         .map(
           (x, n) =>
-            `<div class="truck ${x.order <= TODAY ? "now" : ""} ${x.under ? "under" : ""}"><div class="tk-1"><b>${t("포대")} ${n + 1}${t("회")}</b><span>${x.order <= TODAY ? t("오늘 주문") : kDate(x.order) + " " + t("주문")} → ${kDate(x.arrive)} ${t("도착")}</span><em>${x.tot}${t("포")}</em></div><div class="tk-bar">${x.items.map(it => `<i style="width:${(it.q / FARM.feed.bagMax) * 100}%" title="${esc(it.o.f)} ${it.q}${t("포")}">${it.q >= 6 ? esc(it.o.f) + " " + it.q : ""}</i>`).join("")}</div><div class="tk-2">${x.items.map(it => `${esc(it.o.f)} ${it.q}${t("포")}`).join(" + ")}${x.weekend ? ` · <b class="wkn">${t("주말 전 주문")}</b>` : ""}${x.under ? ` · <b class="late">⚠ ${FARM.feed.bagMin}${t("포")} ${t("미만")}</b>` : ""}${x.over ? ` · <b class="wkn">${t("최소 주문량 때문에")} ${FARM.feed.bagFresh}${t("일분 넘음")}</b>` : ""}${x.short ? ` · <b class="late">⚠ ${x.short.join(", ")} ${t("도착 전 바닥")}</b>` : ""}</div></div>`
+            `<div class="truck ${x.order <= TODAY ? "now" : ""} ${x.under ? "under" : ""}"><div class="tk-1"><b>${t("포대")} ${n + 1}${t("회")}</b><span>${x.order <= TODAY ? t("오늘 주문") : kDate(x.order) + " " + t("주문")} → ${kDate(x.arrive)} ${t("도착")}</span><em>${x.tot}${t("포")}</em></div><div class="tk-bar">${x.items.map(it => `<i style="width:${(it.q / FARM.feed.bagMax) * 100}%" title="${esc(tn(it.o.f))} ${it.q}${t("포")}">${it.q >= 6 ? esc(tn(it.o.f)) + " " + it.q : ""}</i>`).join("")}</div><div class="tk-2">${x.items.map(it => `${esc(tn(it.o.f))} ${it.q}${t("포")}`).join(" + ")}${x.weekend ? ` · <b class="wkn">${t("주말 전 주문")}</b>` : ""}${x.under ? ` · <b class="late">⚠ ${FARM.feed.bagMin}${t("포")} ${t("미만")}</b>` : ""}${x.over ? ` · <b class="wkn">${t("최소 주문량 때문에")} ${FARM.feed.bagFresh}${t("일분 넘음")}</b>` : ""}${x.short ? ` · <b class="late">⚠ ${x.short.map(tn).join(", ")} ${t("도착 전 바닥")}</b>` : ""}</div></div>`
         )
         .join("")}</div>`;
     h += `<div class="fplist">${G.map(fpCard).join("")}</div>`;

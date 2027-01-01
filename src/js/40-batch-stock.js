@@ -258,19 +258,22 @@ function semenOrder() {
   return { n, on, doses, stock, order: Math.max(0, doses - stock) };
 }
 // ‘1/4(월) 교배 2두’ · 이미 교배할 모돈이면 ‘지금 교배할 2두’
-const semenWhen = so => (so.on > TODAY ? `${kDate(so.on)}부터 교배 예정 ${so.n}두` : `지금 교배할 모돈 포함 ${so.n}두`);
+const semenWhen = so =>
+  so.on > TODAY
+    ? tf("{d}부터 교배 예정 {n}두", { d: kDate(so.on), n: so.n })
+    : tf("지금 교배할 모돈 포함 {n}두", { n: so.n });
 // 정액 주문 마감 시계: 13:00 주의, 15:30 긴급, 16:00 마감
 function semenClock() {
   const n = new Date(),
     hm = pad(n.getHours()) + ":" + pad(n.getMinutes()),
     S = FARM.semen;
   return hm >= S.deadline
-    ? { sev: "bad", txt: `${S.deadline} 마감 지남` }
+    ? { sev: "bad", txt: tf("{t} 마감 지남", { t: S.deadline }) }
     : hm >= S.alerts[1]
-      ? { sev: "bad", txt: `${S.deadline} 마감 임박` }
+      ? { sev: "bad", txt: tf("{t} 마감 임박", { t: S.deadline }) }
       : hm >= S.alerts[0]
-        ? { sev: "warn", txt: `${S.deadline}까지 주문` }
-        : { sev: "ok", txt: `${S.deadline}까지 주문` };
+        ? { sev: "warn", txt: tf("{t}까지 주문", { t: S.deadline }) }
+        : { sev: "ok", txt: tf("{t}까지 주문", { t: S.deadline }) };
 }
 function extraTodos() {
   const bv = [];
@@ -281,7 +284,7 @@ function extraTodos() {
         bv.push({
           b,
           v,
-          label: `${bAge(b)}주령 · ${p.name} · ${v.done}/${v.need}두`,
+          label: `${bAge(b)}${t("주령")} · ${tn(p.name)} · ${v.done}/${v.need}${t("두")}`,
           sev: v.st === "late" || v.st === "part" ? "bad" : "warn"
         });
     })
@@ -292,7 +295,7 @@ function extraTodos() {
     .filter(x => x.s.qty !== null && x.s.qty < x.it.par)
     .map(x => ({
       item: x.it,
-      label: `${t("재고")} ${x.s.qty}${x.it.unit} / ${t("적정")} ${x.it.par}${x.it.unit}`,
+      label: `${t("재고")} ${x.s.qty}${t(x.it.unit)} / ${t("적정")} ${x.it.par}${t(x.it.unit)}`,
       sev: "bad"
     }));
   const so = semenOrder();
@@ -306,7 +309,7 @@ function extraTodos() {
           ? [
               {
                 order: so,
-                label: `${semenClock().txt} · ${semenWhen(so)} × ${state.cfg.semenPerSow}${FARM.semen.unit} = ${so.doses}${FARM.semen.unit} · 재고 ${so.stock}${FARM.semen.unit} → ${so.order}${FARM.semen.unit} 주문`,
+                label: `${semenClock().txt} · ${semenWhen(so)} × ${state.cfg.semenPerSow}${t(FARM.semen.unit)} = ${so.doses}${t(FARM.semen.unit)} · ${t("재고")} ${so.stock}${t(FARM.semen.unit)} → ${so.order}${t(FARM.semen.unit)} ${t("주문")}`,
                 sev: semenClock().sev
               }
             ]

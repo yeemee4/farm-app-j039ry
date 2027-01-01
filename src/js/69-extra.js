@@ -26,7 +26,7 @@ const litTasks = name =>
     .filter(Boolean);
 function litChips(it, key) {
   const tasks = litTasks(it.name);
-  return `<div class="chipwrap littask" data-k="${esc(key)}">${tasks.map(x => `<button type="button" class="chip wrap on" data-a="litTask" data-v="${esc(x)}">✓ ${esc(x)}</button>`).join("")}</div>`;
+  return `<div class="chipwrap littask" data-k="${esc(key)}">${tasks.map(x => `<button type="button" class="chip wrap on" data-a="litTask" data-v="${esc(x)}">✓ ${esc(tn(x))}</button>`).join("")}</div>`;
 }
 // 12. 돈사별 재고두수 실사
 function barnEst() {

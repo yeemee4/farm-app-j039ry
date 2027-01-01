@@ -219,7 +219,7 @@ function vFeedBins() {
         f = x.kg == null ? 0 : Math.min(1, x.kg / cap),
         [lL, lR] = binLevels(b, Math.min(x.kg || 0, cap)),
         P = binPx(b);
-      return `<button type="button" class="bin" data-a="binOpen" data-v="${i}"><svg viewBox="0 ${P.B - 238} 120 242" aria-hidden="true">${binSvg(b, "m" + i, lL, lR, binCol(x.days))}</svg><b>${esc(b.name)}</b><small>${esc(b.feed)} · ${binCfg(b).full || binCfg(b).spec}t</small><span>${x.kg == null ? t("기록 필요") : `${(x.kg / 1000).toFixed(1)}t <small>${Math.round(f * 100)}%</small>`}</span><em style="color:${binCol(x.days)}">${x.days == null ? "—" : x.days + t("일분")}</em></button>`;
+      return `<button type="button" class="bin" data-a="binOpen" data-v="${i}"><svg viewBox="0 ${P.B - 238} 120 242" aria-hidden="true">${binSvg(b, "m" + i, lL, lR, binCol(x.days))}</svg><b>${esc(tn(b.name))}</b><small>${esc(tn(b.feed))} · ${binCfg(b).full || binCfg(b).spec}t</small><span>${x.kg == null ? t("기록 필요") : `${(x.kg / 1000).toFixed(1)}t <small>${Math.round(f * 100)}%</small>`}</span><em style="color:${binCol(x.days)}">${x.days == null ? "—" : x.days + t("일분")}</em></button>`;
     })
     .join("")}</div>`;
 }
@@ -250,7 +250,7 @@ function openBin(i) {
   const vb =
     k === "both" ? `-46 ${-P.roof - 26} 212 ${P.B + P.roof + 32}` : `-8 ${-P.roof - 26} 136 ${P.B + P.roof + 32}`;
   $("#sheetRoot").innerHTML =
-    `<div class="scrim" data-a="scrim"><div class="sheet binsheet" role="dialog" aria-modal="true" aria-label="${esc(b.name)}"><div class="sh-hd"><h2>${esc(b.name)} · ${esc(b.feed)} <small class="sow-meta">${binCfg(b).spec}${t("톤 규격")} · ${t("가득")} ${(b.cap / 1000).toFixed(1)}t</small></h2><button class="x" type="button" data-a="closeSheet">${t("닫기")}</button></div><div class="sh-bd">
+    `<div class="scrim" data-a="scrim"><div class="sheet binsheet" role="dialog" aria-modal="true" aria-label="${esc(tn(b.name))}"><div class="sh-hd"><h2>${esc(tn(b.name))} · ${esc(tn(b.feed))} <small class="sow-meta">${binCfg(b).spec}${t("톤 규격")} · ${t("가득")} ${(b.cap / 1000).toFixed(1)}t</small></h2><button class="x" type="button" data-a="closeSheet">${t("닫기")}</button></div><div class="sh-bd">
   <div class="note">${k === "both" ? t("왼쪽·오른쪽 손잡이를 각각 끌어 사료 면 높이에 맞추세요. 기울어져 있으면 양쪽을 다르게.") : t("빈 왼쪽 절반·오른쪽 절반을 각각 끌어 사료 면 높이에 맞추세요.")}${x.kg != null ? ` ${t("추정")} ${x.kg.toLocaleString()}kg` : ""}</div>
   <div class="bv-wrap"><svg id="bvSvg" viewBox="${vb}" class="bv-big"></svg>
   <div class="bv-read"><b id="bvKg"></b><span id="bvPct"></span><div class="chipwrap">${[
@@ -414,7 +414,7 @@ function binSet() {
       const c = binCfg(b),
         g = binGeo(b),
         e = binDensEst(b);
-      return `<div class="setrow" style="flex-wrap:wrap"><span><b>${esc(b.name)}</b> <small class="sow-meta">${esc(b.feed)} · ${t("지름")} ${+g.D.toFixed(2)}m · ${t("둘레")} ${(Math.PI * g.D).toFixed(2)}m · ${t("가득")} ${(b.cap / 1000).toFixed(1)}t</small></span><div class="chipwrap">${Object.keys(
+      return `<div class="setrow" style="flex-wrap:wrap"><span><b>${esc(tn(b.name))}</b> <small class="sow-meta">${esc(tn(b.feed))} · ${t("지름")} ${+g.D.toFixed(2)}m · ${t("둘레")} ${(Math.PI * g.D).toFixed(2)}m · ${t("가득")} ${(b.cap / 1000).toFixed(1)}t</small></span><div class="chipwrap">${Object.keys(
         BIN_SPECS
       )
         .map(

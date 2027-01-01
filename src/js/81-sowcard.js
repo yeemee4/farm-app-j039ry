@@ -86,7 +86,7 @@ function vSowCard(s) {
       c => {
         const h = c.heats;
         if (!h.length) return "";
-        const f = x => x.sm.map(v => esc(SC_SHORT[v] || v)).join(",");
+        const f = x => x.sm.map(v => esc(tn(SC_SHORT[v] || v))).join(",");
         return half(f(h[0]), h.length > 1 ? f(h[h.length - 1]) : "");
       }
     ],

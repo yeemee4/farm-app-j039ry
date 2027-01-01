@@ -36,7 +36,7 @@ function feedTodos() {
             const x = T.find(r => r.f === o.f) || { f: o.f, days: null };
             return {
               feed: x,
-              label: `${o.bin ? o.bin.name : t("포대")} · ${o.bin ? o.qty.toLocaleString() + "kg" : o.qtyBags + t("포")} · ${t("도착")} ${kDate(o.arrive)}${o.weekend ? " · " + t("주말 전 주문") : ""}`,
+              label: `${o.bin ? tn(o.bin.name) : t("포대")} · ${o.bin ? o.qty.toLocaleString() + "kg" : o.qtyBags + t("포")} · ${t("도착")} ${kDate(o.arrive)}${o.weekend ? " · " + t("주말 전 주문") : ""}`,
               sev: o.short || o.weekend ? "bad" : "warn"
             };
           });
@@ -62,5 +62,5 @@ function feedTodos() {
 }
 function vFeedPanel() {
   const rows = feedTable();
-  return `<div class="sec-t">${t("사료 재고")} <span>${t("추정")}</span></div><div class="panel"><div class="dtbl"><table><thead><tr><th>${t("사료")}</th><th>${t("위치")}</th><th>${t("남은 양")}</th><th>${t("하루")}</th><th>${t("남은 일수")}</th></tr></thead><tbody>${rows.map(x => `<tr><td><b>${esc(x.f)}</b></td><td>${x.bin ? esc(x.bin.name) : t("포대")}</td><td>${x.kg === null ? "—" : x.kg.toLocaleString() + "kg" + (x.bag ? ` · ${Math.floor(x.kg / x.bag.kg)}${t("포")}` : "")}</td><td>${Math.round(x.use)}kg</td><td style="color:${x.days === null ? "var(--muted)" : x.days <= 2 ? "var(--red)" : x.days <= FARM.feed.orderDays ? "var(--amber)" : "var(--ink)"};font-weight:700">${x.days === null ? (x.use ? t("잔량 기록 필요") : "—") : x.days + t("일")}</td></tr>`).join("")}</tbody></table></div><div class="note">${t("남은 양 = 마지막 잔량 + 이후 입고 − 두수×하루 급여량. 빈 잔량(포대 수)을 가끔 입력하면 정확해집니다.")}</div></div>`;
+  return `<div class="sec-t">${t("사료 재고")} <span>${t("추정")}</span></div><div class="panel"><div class="dtbl"><table><thead><tr><th>${t("사료")}</th><th>${t("위치")}</th><th>${t("남은 양")}</th><th>${t("하루")}</th><th>${t("남은 일수")}</th></tr></thead><tbody>${rows.map(x => `<tr><td><b>${esc(tn(x.f))}</b></td><td>${x.bin ? esc(tn(x.bin.name)) : t("포대")}</td><td>${x.kg === null ? "—" : x.kg.toLocaleString() + "kg" + (x.bag ? ` · ${Math.floor(x.kg / x.bag.kg)}${t("포")}` : "")}</td><td>${Math.round(x.use)}kg</td><td style="color:${x.days === null ? "var(--muted)" : x.days <= 2 ? "var(--red)" : x.days <= FARM.feed.orderDays ? "var(--amber)" : "var(--ink)"};font-weight:700">${x.days === null ? (x.use ? t("잔량 기록 필요") : "—") : x.days + t("일")}</td></tr>`).join("")}</tbody></table></div><div class="note">${t("남은 양 = 마지막 잔량 + 이후 입고 − 두수×하루 급여량. 빈 잔량(포대 수)을 가끔 입력하면 정확해집니다.")}</div></div>`;
 }

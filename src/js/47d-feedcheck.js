@@ -26,7 +26,7 @@ function fcTodos() {
       t: "사료 잔량 점검",
       items: fcLeft().map(x => ({
         fc2: x,
-        label: `${x.bin ? esc(x.bin.name) : t("포대")} · ${t("오전")} ${feedCheckBy()}${t("까지")}`,
+        label: `${x.bin ? esc(tn(x.bin.name)) : t("포대")} · ${t("오전")} ${feedCheckBy()}${t("까지")}`,
         sev: late ? "bad" : "warn"
       })),
       act: null
@@ -45,7 +45,7 @@ function vFeedCheck() {
   const od = feedOrderToday();
   if (!left || od.some(o => o.short))
     h += od.length
-      ? `<div class="panel fc-order"><b>${t("오늘 주문할 사료")}</b>${od.map(o => `<div class="fc-o"><span>${esc(o.f)} <small>${o.bin ? esc(o.bin.name) : t("포대")}</small></span><b>${o.bin ? o.qty.toLocaleString() + "kg" : o.qtyBags + t("포")}</b><small>${t("도착")} ${kDate(o.arrive)}${o.weekend ? ` · <span class="wkn">${t("주말 전 주문")}</span>` : ""}${o.short ? ` · <span class="late">⚠ ${o.short}${t("일 비게 됨")}</span>` : ""}</small></div>`).join("")}${od.filter(o => o.bin).length > 1 ? `<div class="fc-sum">${t("벌크 합계")} ${(od.filter(o => o.bin).reduce((s2, o) => s2 + o.qty, 0) / 1000).toFixed(1)}t · ${t("한 차로 주문")}</div>` : ""}</div>`
+      ? `<div class="panel fc-order"><b>${t("오늘 주문할 사료")}</b>${od.map(o => `<div class="fc-o"><span>${esc(tn(o.f))} <small>${o.bin ? esc(tn(o.bin.name)) : t("포대")}</small></span><b>${o.bin ? o.qty.toLocaleString() + "kg" : o.qtyBags + t("포")}</b><small>${t("도착")} ${kDate(o.arrive)}${o.weekend ? ` · <span class="wkn">${t("주말 전 주문")}</span>` : ""}${o.short ? ` · <span class="late">⚠ ${o.short}${t("일 비게 됨")}</span>` : ""}</small></div>`).join("")}${od.filter(o => o.bin).length > 1 ? `<div class="fc-sum">${t("벌크 합계")} ${(od.filter(o => o.bin).reduce((s2, o) => s2 + o.qty, 0) / 1000).toFixed(1)}t · ${t("한 차로 주문")}</div>` : ""}</div>`
       : `<div class="banner info"><b>${t("오늘 주문 없음")}</b><span>${t("다음 주문은 아래 사료 계획을 보세요")}</span></div>`;
   h += `<div class="sec-t">${t("사료 빈")}</div><div class="bins">${FARM.feed.bins
     .map((b, i) => {
@@ -53,7 +53,7 @@ function vFeedCheck() {
         d = fcToday(b.feed),
         [lL, lR] = binLevels(b, Math.min(x.kg || 0, b.cap)),
         P = binPx(b);
-      return `<button type="button" class="bin ${d ? "done" : ""}" data-a="binOpen" data-v="${i}"><svg viewBox="0 ${P.B - 238} 120 242" aria-hidden="true">${binSvg(b, "c" + i, lL, lR, binCol(x.days))}</svg><b>${esc(t(b.name))}</b><span>${x.kg == null ? t("기록 필요") : (Math.min(x.kg, b.cap) / 1000).toFixed(1) + "t"}</span><em class="${d ? "fc-ok" : "fc-no"}">${d ? `✓ ${localTimeOf ? localTimeOf(d.createdAt) : ""}` : t("점검 전")}</em></button>`;
+      return `<button type="button" class="bin ${d ? "done" : ""}" data-a="binOpen" data-v="${i}"><svg viewBox="0 ${P.B - 238} 120 242" aria-hidden="true">${binSvg(b, "c" + i, lL, lR, binCol(x.days))}</svg><b>${esc(tn(b.name))}</b><span>${x.kg == null ? t("기록 필요") : (Math.min(x.kg, b.cap) / 1000).toFixed(1) + "t"}</span><em class="${d ? "fc-ok" : "fc-no"}">${d ? `✓ ${localTimeOf ? localTimeOf(d.createdAt) : ""}` : t("점검 전")}</em></button>`;
     })
     .join("")}</div>`;
   const bags = it.filter(x => x.bag);
@@ -63,7 +63,7 @@ function vFeedCheck() {
         const r = T.find(q => q.f === x.k) || {},
           d = fcToday(x.k),
           n = ui.bags[x.k] ?? (r.kg != null ? Math.floor(r.kg / x.bag.kg) : 0);
-        return `<div class="setrow"><span><b>${esc(x.k)}</b> <small class="sow-meta">${x.bag.kg}kg · ${r.use > 0 ? `${t("하루")} ${Math.round(r.use)}kg · ${t("약")} ${Math.floor((n * x.bag.kg) / r.use)}${t("일분")}` : t("지금 안 씀")}${d ? ` · <span style="color:var(--good)">✓ ${t("오늘 기록")}</span>` : ""}</small></span>${fcPhotoBtn(x.k)}<div class="stepper"><button type="button" data-a="fcBag" data-v="${esc(x.k)}" data-k="-1" aria-label="−">−</button><input type="number" value="${n}" readonly aria-label="${esc(x.k)}"><button type="button" data-a="fcBag" data-v="${esc(x.k)}" data-k="1" aria-label="+">+</button></div></div>`;
+        return `<div class="setrow"><span><b>${esc(tn(x.k))}</b> <small class="sow-meta">${x.bag.kg}kg · ${r.use > 0 ? `${t("하루")} ${Math.round(r.use)}kg · ${t("약")} ${Math.floor((n * x.bag.kg) / r.use)}${t("일분")}` : t("지금 안 씀")}${d ? ` · <span style="color:var(--good)">✓ ${t("오늘 기록")}</span>` : ""}</small></span>${fcPhotoBtn(x.k)}<div class="stepper"><button type="button" data-a="fcBag" data-v="${esc(x.k)}" data-k="-1" aria-label="−">−</button><input type="number" value="${n}" readonly aria-label="${esc(tn(x.k))}"><button type="button" data-a="fcBag" data-v="${esc(x.k)}" data-k="1" aria-label="+">+</button></div></div>`;
       })
       .join(
         ""

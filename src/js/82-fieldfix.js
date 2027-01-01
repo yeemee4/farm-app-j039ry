@@ -218,7 +218,7 @@ function emptyFeeds() {
     const since = rd[i].workDate,
       b = feedBin(f);
     out.push({
-      emp: { f, name: b ? b.name : `${f} ${t("포대")}`, since, days: diff(since, TODAY) + 1 },
+      emp: { f, name: tn(b ? b.name : `${f} 포대`), since, days: diff(since, TODAY) + 1 },
       label: `${kDate(since)}${t("부터 비어 있음")} · ${t("입고됐는지 확인하고 입고를 기록하세요")}${diff(since, TODAY) >= 1 ? " · " + t("사용량 학습에서 빠짐") : ""}`,
       sev: "bad"
     });
