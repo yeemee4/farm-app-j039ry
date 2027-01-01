@@ -28,12 +28,12 @@ let ROOKIE = (() => {
   }
 })();
 const rookieNo = () => t(ROOKIE_NO);
-// 작업자는 대표가 계정마다 정한 값(state.rk[계정 id] 1·0, 설정 › 계정, 모든 휴대폰에 동기화)이 먼저, 안 정했으면 이 휴대폰 값 (대표 2027-01-01 ‘직원이 직접 켜고 끌 수 있더라’)
+// 작업자는 대표가 계정마다 정한 값(state.rk[계정 id] 1·0, 설정 › 계정, 모든 휴대폰에 동기화)이 먼저, 안 정했으면 신입용이 기본 · 대표·팀장은 이 휴대폰 값 (대표 2027-01-01 ‘직원이 직접 켜고 끌 수 있더라’)
 let rookieHere = ROOKIE;
 function rookieNow() {
   const m = me() || {},
     v = (state.rk || {})[m.id];
-  ROOKIE = m.role === "worker" && v != null ? !!v : rookieHere;
+  ROOKIE = m.role === "worker" && !IS_SETUP ? v !== 0 : rookieHere;
 }
 function rookieSet(on) {
   ROOKIE = rookieHere = on;

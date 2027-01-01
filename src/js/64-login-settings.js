@@ -95,7 +95,7 @@ function vAccounts() {
           ]
             .map(
               ([k, n]) =>
-                `<button type="button" class="chip wrap ${(state.rk || {})[a.id] === k ? "on" : ""}" data-a="accRk" data-v="${a.id}" data-k="${k}">${n}</button>`
+                `<button type="button" class="chip wrap ${((state.rk || {})[a.id] === 0 ? 0 : 1) === k ? "on" : ""}" data-a="accRk" data-v="${a.id}" data-k="${k}">${n}</button>`
             )
             .join("")}</div>`
     }</div>`

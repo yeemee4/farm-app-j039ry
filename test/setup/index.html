@@ -1234,7 +1234,7 @@ const ICON_IMG={"BCS": "data:image/webp;base64,UklGRmQIAABXRUJQVlA4IFgIAAAQKgCdA
 const BUILD_TAGS=true;
 const MODE="setup";
 const ENV="test";
-const BUILD_AT="01-01 20:51";
+const BUILD_AT="01-01 20:52";
 /* ================= 농장 설정 (비담농장) =================
    농장마다 다른 값은 모두 여기. 피드백으로 바뀌는 값은 이 파일만 고친다. */
 const APP_VER = "v1.0";
@@ -4773,7 +4773,9 @@ function vSowApp() {
       <div class="f"><label for="peId">모돈 번호 (임시 번호를 실제 번호로)</label><input type="text" id="peId" value="${esc(ui.pe.id || ui.sowId)}"></div><div class="f"><label for="peIntro">도입일</label><input type="date" id="peIntro" value="${ui.pe.intro || ""}"></div>
       <div class="f"><label for="peMemo">메모</label><input type="text" id="peMemo" value="${esc(ui.pe.memo || "")}" placeholder="예: 왼쪽 뒷다리 약함"></div>
       <div class="acts"><button class="act pri" type="button" data-a="peSave">저장</button><button class="act" type="button" data-a="peCancel">취소</button></div></div>`
-        : `<button class="act" type="button" data-a="peOpen" style="justify-self:start">${t("기본 정보 수정")}</button>`
+        : !can("cull")
+          ? ""
+          : `<button class="act" type="button" data-a="peOpen" style="justify-self:start">${t("기본 정보 수정")}</button>`
     }
   </div>`;
   if (sch.length)
@@ -9649,7 +9651,9 @@ Object.assign(A, {
     openInput(r.type, { date: r.workDate, edit: 1 });
     A.edit(v);
   },
+  // 번호·산차·카드 정보 고치기는 대표·팀장만 (대표 2027-01-01 ‘몰래 번호를 바꿔 놓는다거나’)
   peOpen: () => {
+    if (!can("cull")) return;
     const s = state.sows.find(x => x.id === ui.sowId);
     ui.pe = {
       breed: s.breed || "LYD",
@@ -15702,7 +15706,7 @@ function vAccounts() {
           ]
             .map(
               ([k, n]) =>
-                `<button type="button" class="chip wrap ${(state.rk || {})[a.id] === k ? "on" : ""}" data-a="accRk" data-v="${a.id}" data-k="${k}">${n}</button>`
+                `<button type="button" class="chip wrap ${((state.rk || {})[a.id] === 0 ? 0 : 1) === k ? "on" : ""}" data-a="accRk" data-v="${a.id}" data-k="${k}">${n}</button>`
             )
             .join("")}</div>`
     }</div>`
@@ -17839,12 +17843,12 @@ let ROOKIE = (() => {
   }
 })();
 const rookieNo = () => t(ROOKIE_NO);
-// 작업자는 대표가 계정마다 정한 값(state.rk[계정 id] 1·0, 설정 › 계정, 모든 휴대폰에 동기화)이 먼저, 안 정했으면 이 휴대폰 값 (대표 2027-01-01 ‘직원이 직접 켜고 끌 수 있더라’)
+// 작업자는 대표가 계정마다 정한 값(state.rk[계정 id] 1·0, 설정 › 계정, 모든 휴대폰에 동기화)이 먼저, 안 정했으면 신입용이 기본 · 대표·팀장은 이 휴대폰 값 (대표 2027-01-01 ‘직원이 직접 켜고 끌 수 있더라’)
 let rookieHere = ROOKIE;
 function rookieNow() {
   const m = me() || {},
     v = (state.rk || {})[m.id];
-  ROOKIE = m.role === "worker" && v != null ? !!v : rookieHere;
+  ROOKIE = m.role === "worker" && !IS_SETUP ? v !== 0 : rookieHere;
 }
 function rookieSet(on) {
   ROOKIE = rookieHere = on;
@@ -19080,6 +19084,7 @@ Object.assign(A, {
     go(v);
   },
   peSave: () => {
+    if (!can("cull")) return;
     peKeep();
     const s = state.sows.find(x => x.id === ui.sowId),
       nid = ui.pe.id || s.id;
@@ -19321,7 +19326,8 @@ function vSow() {
   const i = statusOf(s),
     loc = `<div class="sc-now"><span class="stage ${i.cls}">${i.label}</span><b>${esc(sowNextTxt(s, i)[0])}</b>${sowNextTxt(s, i)[0] !== i.sub ? `<span>${esc(i.sub || "")}</span>` : ""}<span>· ${esc(t(s.loc || ""))}${s.stall ? " " + esc(s.stall) : ""}</span></div>`;
   if (ROOKIE) return head + loc + vSowCard(s);
-  const ed = ui.pe ? "" : `<button class="act" type="button" data-a="scEdit">${t("카드 정보 수정")}</button>`;
+  const ed =
+    ui.pe || !can("cull") ? "" : `<button class="act" type="button" data-a="scEdit">${t("카드 정보 수정")}</button>`;
   const form = ui.pe
     ? `<div class="cullbox"><h4>${t("카드 정보 수정")}</h4>
     <div class="f"><label for="peBirth">${t("생년월일")}</label><input type="date" id="peBirth" value="${esc(ui.pe.birth || "")}"></div>

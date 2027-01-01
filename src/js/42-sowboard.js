@@ -96,7 +96,9 @@ function vSowApp() {
       <div class="f"><label for="peId">모돈 번호 (임시 번호를 실제 번호로)</label><input type="text" id="peId" value="${esc(ui.pe.id || ui.sowId)}"></div><div class="f"><label for="peIntro">도입일</label><input type="date" id="peIntro" value="${ui.pe.intro || ""}"></div>
       <div class="f"><label for="peMemo">메모</label><input type="text" id="peMemo" value="${esc(ui.pe.memo || "")}" placeholder="예: 왼쪽 뒷다리 약함"></div>
       <div class="acts"><button class="act pri" type="button" data-a="peSave">저장</button><button class="act" type="button" data-a="peCancel">취소</button></div></div>`
-        : `<button class="act" type="button" data-a="peOpen" style="justify-self:start">${t("기본 정보 수정")}</button>`
+        : !can("cull")
+          ? ""
+          : `<button class="act" type="button" data-a="peOpen" style="justify-self:start">${t("기본 정보 수정")}</button>`
     }
   </div>`;
   if (sch.length)

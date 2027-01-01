@@ -143,7 +143,9 @@ Object.assign(A, {
     openInput(r.type, { date: r.workDate, edit: 1 });
     A.edit(v);
   },
+  // 번호·산차·카드 정보 고치기는 대표·팀장만 (대표 2027-01-01 ‘몰래 번호를 바꿔 놓는다거나’)
   peOpen: () => {
+    if (!can("cull")) return;
     const s = state.sows.find(x => x.id === ui.sowId);
     ui.pe = {
       breed: s.breed || "LYD",

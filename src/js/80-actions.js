@@ -595,6 +595,7 @@ Object.assign(A, {
     go(v);
   },
   peSave: () => {
+    if (!can("cull")) return;
     peKeep();
     const s = state.sows.find(x => x.id === ui.sowId),
       nid = ui.pe.id || s.id;
