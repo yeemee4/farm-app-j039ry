@@ -34,13 +34,21 @@ function vDrug() {
   const cf = ui.drugCat || "전체";
   const list = state.items
     .filter(i => !i.hidden && (cf === "전체" || i.cat === cf))
-    .map(it => ({ it, s: stockOf(it) }));
+    .filter(it => !it.per) // 실제 백신 제품은 위쪽 ‘백신 재고’ 칸(48b)
+    .map(it => ({ it, s: stockOf(it) }))
+    .filter(x => !(x.it.cat === "백신" && x.s.qty === null && vxProds().length)); // 제품을 등록했으면 수량 없는 병종 이름 품목은 숨김
   const so = semenOrder();
   let h = `<div class="pagehd" style="justify-content:space-between"><h2>약품·재고</h2><button class="act pri" type="button" data-a="input" data-v="재고">+ 입고·사용·실사</button></div>`;
   h += `<div class="chips">${["전체", "사료", ...CATS].map(c => `<button type="button" class="chip ${cf === c ? "on" : ""}" data-a="drugCat" data-v="${c}">${c} ${c === "전체" ? state.items.filter(i => !i.hidden).length : c === "사료" ? feedKinds().length : state.items.filter(i => !i.hidden && i.cat === c).length}</button>`).join("")}</div>`;
   if (so.order && (cf === "전체" || cf === "정액"))
     h += `<div class="banner"><b>정액 주문</b><span>내일 교배 예정 ${so.n}두 × ${state.cfg.semenPerSow}${FARM.semen.unit} = ${so.doses}${FARM.semen.unit} · 재고 ${so.stock}${FARM.semen.unit} → <b>${so.order}${FARM.semen.unit}</b> 오늘 ${FARM.semen.deadline}까지 주문</span></div>`;
   if (cf === "사료") return h + vFeedBins() + vFeedDev() + vFeedPlan();
+  if (["전체", "백신"].includes(cf))
+    h += `<button class="mitem" type="button" data-a="vxOpen" data-v=""><span class="ic" style="background:var(--accent-soft);color:var(--accent)">💉</span><span><b>${t("백신 재고")} ›</b><small>${
+      vxGroups()
+        .map(g => `${esc(t(g.g))} ${g.btl}${t("병")}`)
+        .join(" · ") || t("등록한 백신이 없습니다.")
+    }</small></span></button>`;
   h += `<div class="note">처음에는 ‘실사’로 현재 수량을 넣어 시작하세요. 재고는 입고·사용·실사 기록과 접종·투약·교배 기록으로 자동 계산합니다. <b>적정 재고</b>는 관리자가 정하는 값이며, 그보다 적으면 할 일과 현황판에 알립니다.</div>`;
   h += `<div class="sowgrid">${list
     .map(({ it, s }) => {

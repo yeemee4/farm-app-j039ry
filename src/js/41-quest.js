@@ -38,6 +38,7 @@ const TODO_KINDS = [
   ["order", "정액 주문"],
   ["feedord", "사료 주문"],
   ["feedchg", "사료 변경"],
+  ["vaxcnt", "백신 재고 실사"],
   ["stock", "재고 부족"],
   ["withdraw", "휴약 종료 예정"],
   ["cull", "도태 예정"]

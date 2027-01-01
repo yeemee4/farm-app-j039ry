@@ -22,8 +22,21 @@ function baseState() {
     }
   };
 }
-const ITEM_DEF = () =>
-  FARM.items.map(([name, cat, unit, par, withdraw], i) => ({ id: "i" + (i + 1), name, cat, unit, par, withdraw }));
+const ITEM_DEF = () => [
+  ...FARM.items.map(([name, cat, unit, par, withdraw], i) => ({ id: "i" + (i + 1), name, cat, unit, par, withdraw })),
+  ...FARM.vaxProd.map(([name, grp, per, n, exp, note], i) => ({
+    id: "vp" + (i + 1),
+    name,
+    cat: "백신",
+    unit: "병",
+    par: 0,
+    withdraw: 0,
+    per,
+    grp,
+    exp,
+    ...(note ? { note } : {})
+  }))
+];
 const FARM_LISTS = () => ({
   barns: mkList(FARM.barns),
   causes: mkList(["압사", "설사·소화기", "호흡기", "허약", "외상", "원인불명", "기타"]),
@@ -557,7 +570,10 @@ function seedFarmPost() {
     d30 = addDays(TODAY, -30),
     d12 = addDays(TODAY, -12);
   state.items.forEach((it, i) => {
-    q[it.id] = Math.round(it.par * (i % 5 === 3 ? 0.9 : 1.6 + (i % 3) * 0.4)) + (it.cat === "백신" ? it.par : 0);
+    const vp = it.per && FARM.vaxProd.find(p => p[0] === it.name); // 실제 제품(48b)은 병 수 그대로
+    q[it.id] = vp
+      ? vp[3]
+      : Math.round(it.par * (i % 5 === 3 ? 0.9 : 1.6 + (i % 3) * 0.4)) + (it.cat === "백신" ? it.par : 0);
     state.records.push({
       id: newId(),
       type: "재고",

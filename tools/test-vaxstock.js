@@ -1,0 +1,45 @@
+// 백신 재고 시험: node tools/test-vaxstock.js (대표 2027-01-01) — 사용 입력하면 빠짐 · 접종 기록으로는 안 빠짐 · 한 달에 한 번 실사 할 일 · 되돌리기 · 직원은 못 고침
+const { chromium } = require("playwright"), fs = require("fs"), path = require("path");
+const PAGE = path.join(__dirname, "..", process.env.PAGE || "test/index.html"), GATE = fs.readFileSync(PAGE, "utf8").match(/const GATE\s*=\s*"([0-9a-f]{64})"/)[1];
+let fail = 0; const ok = (name, got, want) => { const g = JSON.stringify(got), w = JSON.stringify(want), p = g === w; if (!p) fail++; console.log((p ? "PASS " : "FAIL ") + name + (p ? "" : "\n  기대 " + w + "\n  실제 " + g)) };
+(async () => {
+  const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: process.argv[2] ? 2 : 1 }), shot = n => process.argv[2] && p.screenshot({ path: process.argv[2] + "/" + n + ".png" });
+  p.on("pageerror", e => { fail++; console.log("페이지 오류", e.message) });
+  await p.clock.install({ time: new Date("2027-01-10T00:30:00Z") });
+  await p.addInitScript(g => { localStorage.clear(); localStorage.setItem("farm-gate", g) }, GATE);
+  await p.goto("file://" + PAGE); await p.clock.runFor(1500);
+  const q = n => p.evaluate(n => stockOf(state.items.find(i => i.name === n)).qty, n), C = "인겔백 써코플렉스";
+  const due = () => p.evaluate(() => todosOf().filter(x => x.k === "vaxcnt").map(x => x.items.length));
+  await p.evaluate(() => { window.todosOf = () => extraTodos(); ME = state.accounts.find(a => a.role === "admin").id; state.user = "대표"; go("vaxs") });
+  ok("처음 수량 19병", await q(C), 19);
+  ok("지난달에 셌으면 실사할 때", await due(), [1]);
+  await shot("vx1");
+  await p.click(`[data-a=vxOpen][data-v="사용"][data-k="vp1"]`); await p.click(`[data-a=vxN][data-v="1"]`); await p.click("[data-a=vxSave]");
+  ok("2병 사용 → 17병", await q(C), 17);
+  await p.click("[data-a=undo]"); ok("되돌리기 → 19병", await q(C), 19);
+  await p.click(`[data-a=vxOpen][data-v="사용"][data-k="vp1"]`); await p.fill("#vxQty", "20"); await p.click("[data-a=vxSave]");
+  ok("남은 것보다 많이 쓰면 저장 안 함", await q(C), 19);
+  await p.fill("#vxQty", "3"); await p.click("[data-a=vxSave]"); ok("3병 사용 → 16병", await q(C), 16);
+  await p.evaluate(() => { addRecord("돈군백신", TODAY, { batch: TODAY, vax: "써코 PCV", prod: "써코 PCV", n: 50 }); addRecord("백신", TODAY, { sow: "6-001", name: "PED" }) });
+  ok("접종 기록으로는 안 빠짐", [await q(C), await q("피이디-엑스")], [16, 20]);
+  await p.click(`[data-a=vxOpen][data-v="입고"][data-k="vp6"]`); await p.fill("#vxQty", "5"); await p.fill("#vxExp", "2027-12-31"); await p.click("[data-a=vxSave]");
+  ok("입고 5병 · 유효기한은 빠른 것 유지", [await q("녹십자 돼지 파보진"), await p.evaluate(() => itemById("vp6").exp)], [12, "2027-04-02"]);
+  await p.evaluate(() => { tab = "home"; A.vxOpen("count") }); await shot("vx2");
+  await p.fill(`[data-vxc="vp1"]`, "15"); await p.click("[data-a=vxCount]");
+  ok("실사: 센 수량으로 바뀌고 할 일 사라짐", [await q(C), await due()], [15, [0]]);
+  await p.click(`[data-a=vxOpen][data-v="add"]`); await p.fill("#vaName", "시험 백신"); await p.fill("#vaN", "4"); await p.click("[data-a=vxAdd]"); ok("병을 안 고르면 저장 안 함", await p.evaluate(() => state.items.some(i => i.name === "시험 백신")), false);
+  await p.selectOption("#vaGrp", "파보"); await p.click("[data-a=vxAdd]");
+  ok("회사가 다른 새 제품도 같은 병(파보)으로 합쳐짐", [await q("시험 백신"), await p.evaluate(() => vxGroups().find(g => g.g === "파보").btl)], [4, 24]);
+  ok("병 순서는 고정 목록대로", await p.evaluate(() => { const g = vxGroups().map(x => x.g); return JSON.stringify(g) === JSON.stringify(FARM.vaxKinds.filter(k => g.includes(k))) }), true);
+  await p.evaluate(() => go("board")); await p.waitForSelector(".dk-vaxs");
+  if (process.argv[2]) { await p.setViewportSize({ width: 1440, height: 900 }); await p.evaluate(() => render()); await p.clock.runFor(800); await shot("vx3"); await p.setViewportSize({ width: 390, height: 844 }); }
+  ok("현황판에 병종별로 보임", await p.evaluate(() => document.querySelectorAll(".dk-vaxs .d-vx button").length), 8);
+  await p.evaluate(() => { ME = state.accounts.find(a => a.role === "worker").id; go("vaxs") });
+  await p.evaluate(() => { ME = state.accounts.find(a => a.role === "admin").id; go("vaxs") });
+  await p.setInputFiles(`[data-vxpic="vp1"]`, { name: "a.png", mimeType: "image/png", buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64") }); await p.waitForSelector(".vx-pic");
+  await p.evaluate(() => { ME = state.accounts.find(a => a.role === "worker").id; go("vaxs") });
+  await p.click(".vx-pic"); ok("병 사진: 직원도 보고 크게 열림", await p.evaluate(() => [!!document.querySelector(".sheet img"), document.querySelectorAll("[data-vxpic]").length]), [true, 0]);
+  await p.evaluate(() => A.closeSheet());
+  ok("직원은 보기만(버튼 없음)", await p.evaluate(() => document.querySelectorAll("#view [data-a=vxOpen], main [data-a=vxOpen]").length), 0);
+  await b.close(); console.log(fail ? `${fail}개 실패` : "모두 통과"); process.exit(fail ? 1 : 0);
+})().catch(e => { console.log("오류", e.message); process.exit(1) });

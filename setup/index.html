@@ -1113,6 +1113,16 @@ body.tv .d-bin svg{max-width:6vh}
 .dk-regu .rg-bars{gap:4px;align-content:start}.dk-regu .rg-h{font-weight:700;margin-top:6px}.dk-regu .d-mu{font-size:12.5px;line-height:1.45}
 body.tv .dk-regu .rg-h{font-size:18px}body.tv .dk-regu .d-mu{font-size:14px}
 .d-card.d-min{flex:0 0 auto!important;min-height:0!important;height:auto!important;padding-top:10px;padding-bottom:10px}.d-card.d-min h3{margin:0}
+
+/* 백신 재고 칸·화면 (48b) */
+.d-vx{display:grid;gap:4px;flex:1;align-content:center}
+.d-vx button{all:unset;cursor:pointer;box-sizing:border-box;display:grid;grid-template-columns:1fr auto 64px;gap:10px;align-items:baseline;font-size:14px;color:var(--fg)}
+.d-vx span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.d-vx small{text-align:right;opacity:.7}
+body.tv .d-vx button{font-size:1.9vh;grid-template-columns:1fr auto 6vw}
+.d-swipe .d-vx{gap:2px}.d-swipe .d-vx button{font-size:10.5px;grid-template-columns:1fr auto 46px;gap:5px}
+.vx-row{display:grid;gap:8px;padding:10px 0;border-bottom:1px solid var(--grid)}.vx-row:last-child{border:0}.vx-row .setrow{border:0;padding:0}
+.vx-q{font-size:24px;white-space:nowrap}
+.vx-pic{all:unset;cursor:pointer;flex:none;margin-right:10px}.vx-pic img{width:64px;height:64px;object-fit:cover;border-radius:12px;display:block}
 /* ===== v0.5 디자인 테마 (설정 › 디자인 테마 · html[data-skin]) =====
    1 clean  클린 라이트 (삼쩜삼·토스)   2 night 나이트 (알라미)
    3 fresh  프레시 그린 (네이버페이)    4 sport 스포츠 다크 (플랜핏)
@@ -1229,7 +1239,7 @@ const ICON_POLY={"BCS": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0
 const BUILD_TAGS=true;
 const MODE="setup";
 const ENV="prod";
-const BUILD_AT="12-31 22:53";
+const BUILD_AT="01-01 09:31";
 /* ================= 농장 설정 (비담농장) =================
    농장마다 다른 값은 모두 여기. 피드백으로 바뀌는 값은 이 파일만 고친다. */
 const APP_VER = "v1.0";
@@ -1485,6 +1495,34 @@ FARM.supply = {
   penHeads: 25 // 자돈 1돈방 두수 (1돈방 1침)
 };
 FARM.items.push(["주사침(모돈용)", "비품", "개", 50, 0], ["주사침(자돈용)", "비품", "개", 50, 0]);
+// 백신 분류 = 병 이름(고정, 대표 2027-01-01: 회사·제품은 바뀔 수 있어도 어떤 병의 어떤 백신인지는 고정). 이 순서대로 보임
+FARM.vaxKinds = [
+  "써코",
+  "마이코",
+  "대장균·클로스트리듐",
+  "돼지열병·단독",
+  "파보",
+  "PED 사독",
+  "PED 생독",
+  "구제역",
+  "PRRS 생독",
+  "AR(위축성비염)",
+  "글레서",
+  "흉막폐렴"
+];
+// 시험용 앱에 보여 줄 실제 백신 제품(대표 2027-01-01 사진·통화). [제품, 병종, 1병 두분, 병 수, 유효기한, 메모] — 실제 수량은 서버 기록(48b)
+FARM.vaxProd = [
+  ["인겔백 써코플렉스", "써코", 50, 19, "2027-12-07"],
+  ["인겔백 마이코플렉스", "마이코", 50, 19, "2027-12-04"],
+  ["히프라수이셍", "대장균·클로스트리듐", 10, 10, "", "얼었을 수 있음 · 쓰기 전 확인"],
+  ["수이샷 돈열마커단독", "돼지열병·단독", 10, 41, "2027-06-26"],
+  ["프로백 돼지열병 생마커·단독", "돼지열병·단독", 10, 50, "2027-12-09"],
+  ["녹십자 돼지 파보진", "파보", 10, 7, "2027-04-02"],
+  ["코미팜 프로백 돼지파보", "파보", 15, 8, "2027-10-13", "2ml 기준 · 초산돈은 5ml"],
+  ["피이디-엑스", "PED 사독", 10, 20, "2028-01-11"],
+  ["힘백 에프엠디", "구제역", 25, 2, "2028-02-08"],
+  ["인겔백 피알알에스 생독", "PRRS 생독", 10, 1, "2027-10-05"]
+];
 // 성적 목표 (대표 설정)
 FARM.goal = { psy: 25, msy: 22, npd: 40, fcr: 3.0, fcrB: 2.7 }; // fcr = 농장 전체(모돈 사료 포함), fcrB = 돈군(태어나서 출하까지)
 // 임신돈 급여 기준 (일반 범위의 기본값 · 사료회사·수의사 기준으로 대표 설정에서 고침)
@@ -2421,6 +2459,7 @@ const tdKey = (k, target) =>
 const tdLog = key => (state.todoLog || {})[key];
 function itemTarget(it) {
   if (it.hz) return it.hz.key;
+  if (it.vcnt) return it.vcnt;
   if (it.mv) return it.mv.key;
   return it.rgm
     ? "rgm|" + it.rgm
@@ -2464,6 +2503,7 @@ function itemTarget(it) {
 }
 function tdName(it) {
   if (it.hz) return it.hz.name;
+  if (it.vcnt) return t("백신 재고 실사");
   if (it.mv) return `${bName(it.mv.b.k)} → ${it.mv.to}`;
   return it.rgm
     ? t("정시 교배")
@@ -3431,7 +3471,8 @@ function vMore() {
   ];
   const rookie = `<button class="mitem" type="button" data-a="rookieOn"><span class="ic" style="background:var(--accent-soft);color:var(--accent)">🔰</span><span><b>${t("신입 직원용 화면")}</b><small>${t("꼭 필요한 기능만 보이는 쉬운 화면")}</small></span><span>›</span></button>`;
   const breed = `<button class="mitem" type="button" data-a="tab" data-v="breed"><span class="ic" style="background:var(--accent-soft);color:var(--accent)"></span><span><b>${t("번식")}</b><small>${t("교배 → 임신 → 분만 → 이유 사이클 한 화면")}</small></span><span>›</span></button>`;
-  return `<div class="pagehd"><h2>${t("더보기")}</h2></div><div class="more">${items.map(([k, ti, d, s]) => `${k === "stats" ? breed : ""}<button class="mitem" type="button" data-a="tab" data-v="${k}"><span class="ic" style="background:var(--accent-soft);color:var(--accent)"><svg viewBox="0 0 24 24" style="width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round">${ICONS[k]}</svg></span><span><b>${esc(navLabel(k))}</b><small>${t(d)}</small></span>${s ? `<span class="soon">${s}</span>` : k === "close" && navBadge("close") ? `<span class="badge" style="position:static;background:var(--red);color:var(--surface);border-radius:999px;padding:1px 8px;font-size:12px;font-weight:700">${navBadge("close")}</span>` : "<span>›</span>"}</button>`).join("")}${rookie}</div>`;
+  const vax = `<button class="mitem" type="button" data-a="vxOpen" data-v=""><span class="ic" style="background:var(--accent-soft);color:var(--accent)">💉</span><span><b>${t("백신 재고")}</b><small>${t("남은 병 수 · 사용 입력 · 한 달에 한 번 실사")}</small></span></button>`;
+  return `<div class="pagehd"><h2>${t("더보기")}</h2></div><div class="more">${items.map(([k, ti, d, s]) => `${k === "stats" ? vax + breed : ""}<button class="mitem" type="button" data-a="tab" data-v="${k}"><span class="ic" style="background:var(--accent-soft);color:var(--accent)"><svg viewBox="0 0 24 24" style="width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round">${ICONS[k]}</svg></span><span><b>${esc(navLabel(k))}</b><small>${t(d)}</small></span>${s ? `<span class="soon">${s}</span>` : k === "close" && navBadge("close") ? `<span class="badge" style="position:static;background:var(--red);color:var(--surface);border-radius:999px;padding:1px 8px;font-size:12px;font-weight:700">${navBadge("close")}</span>` : "<span>›</span>"}</button>`).join("")}${rookie}</div>`;
 }
 
 /* ================= 설정 ================= */
@@ -4165,7 +4206,8 @@ function extraTodos() {
     ...reguMateTodos(),
     ...moveTodos(),
     ...induceTodos(),
-    ...hormTodos()
+    ...hormTodos(),
+    ...vaxCountTodos()
   ];
 }
 // 저장 알림: 화면 가운데, 연속 입력 중(15초 안 재저장)이면 짧게(첫 문장만·2초)
@@ -4208,6 +4250,7 @@ const TODO_KINDS = [
   ["order", "정액 주문"],
   ["feedord", "사료 주문"],
   ["feedchg", "사료 변경"],
+  ["vaxcnt", "백신 재고 실사"],
   ["stock", "재고 부족"],
   ["withdraw", "휴약 종료 예정"],
   ["cull", "도태 예정"]
@@ -9249,13 +9292,21 @@ function vDrug() {
   const cf = ui.drugCat || "전체";
   const list = state.items
     .filter(i => !i.hidden && (cf === "전체" || i.cat === cf))
-    .map(it => ({ it, s: stockOf(it) }));
+    .filter(it => !it.per) // 실제 백신 제품은 위쪽 ‘백신 재고’ 칸(48b)
+    .map(it => ({ it, s: stockOf(it) }))
+    .filter(x => !(x.it.cat === "백신" && x.s.qty === null && vxProds().length)); // 제품을 등록했으면 수량 없는 병종 이름 품목은 숨김
   const so = semenOrder();
   let h = `<div class="pagehd" style="justify-content:space-between"><h2>약품·재고</h2><button class="act pri" type="button" data-a="input" data-v="재고">+ 입고·사용·실사</button></div>`;
   h += `<div class="chips">${["전체", "사료", ...CATS].map(c => `<button type="button" class="chip ${cf === c ? "on" : ""}" data-a="drugCat" data-v="${c}">${c} ${c === "전체" ? state.items.filter(i => !i.hidden).length : c === "사료" ? feedKinds().length : state.items.filter(i => !i.hidden && i.cat === c).length}</button>`).join("")}</div>`;
   if (so.order && (cf === "전체" || cf === "정액"))
     h += `<div class="banner"><b>정액 주문</b><span>내일 교배 예정 ${so.n}두 × ${state.cfg.semenPerSow}${FARM.semen.unit} = ${so.doses}${FARM.semen.unit} · 재고 ${so.stock}${FARM.semen.unit} → <b>${so.order}${FARM.semen.unit}</b> 오늘 ${FARM.semen.deadline}까지 주문</span></div>`;
   if (cf === "사료") return h + vFeedBins() + vFeedDev() + vFeedPlan();
+  if (["전체", "백신"].includes(cf))
+    h += `<button class="mitem" type="button" data-a="vxOpen" data-v=""><span class="ic" style="background:var(--accent-soft);color:var(--accent)">💉</span><span><b>${t("백신 재고")} ›</b><small>${
+      vxGroups()
+        .map(g => `${esc(t(g.g))} ${g.btl}${t("병")}`)
+        .join(" · ") || t("등록한 백신이 없습니다.")
+    }</small></span></button>`;
   h += `<div class="note">처음에는 ‘실사’로 현재 수량을 넣어 시작하세요. 재고는 입고·사용·실사 기록과 접종·투약·교배 기록으로 자동 계산합니다. <b>적정 재고</b>는 관리자가 정하는 값이며, 그보다 적으면 할 일과 현황판에 알립니다.</div>`;
   h += `<div class="sowgrid">${list
     .map(({ it, s }) => {
@@ -9599,11 +9650,199 @@ Object.assign(A, {
     render();
   }
 });
+/* ================= 백신 재고 (대표 2027-01-01): 실제 제품을 병 단위로 · 현황판에 보임 · 쓴 만큼 대표가 입력하면 빠짐 · 한 달에 한 번 실사 =================
+   제품 = state.items 중 per(1병 두분)가 있는 것 {grp 병 이름(고정 분류 FARM.vaxKinds — 회사·제품이 바뀌어도 그대로), per, exp 유효기한, note}. 수량은 ‘재고’ 기록(입고·사용·실사, 병)만으로 계산 —
+   접종 기록(백신·돈군백신)은 병종 이름(HE, PED…) 품목에만 걸리므로 여기서 두 번 빠지지 않음 */
+const vxProds = () => state.items.filter(i => i.per && !i.hidden);
+const vxKinds = () => [...new Set([...FARM.vaxKinds, ...vxProds().map(i => i.grp)])];
+const vxLeft = it => diff(TODAY, it.exp); // 유효기한까지 남은 날
+// 유효기한 표시: 지남 = 빨강 · 60일 안 = 주황
+function vxExp(it) {
+  if (!it.exp) return { sev: "warn", txt: t("유효기한 모름") };
+  const d = vxLeft(it);
+  return d < 0
+    ? { sev: "bad", txt: `${t("유효기한 지남")} ${it.exp}` }
+    : { sev: d <= 60 ? "warn" : "", txt: `${t("유효기한")} ${it.exp}${d <= 60 ? ` · D−${d}` : ""}` };
+}
+// 병 사진(대표 2027-01-01: 외국인 직원이 병 모양으로 알아보게): state.vaxPic[품목 id] — 누구나 보고 누르면 크게, 대표만 넣음
+const vxPic = it => (state.vaxPic || {})[it.id];
+document.addEventListener("change", e => {
+  const id = e.target.dataset && e.target.dataset.vxpic,
+    fl = e.target.files && e.target.files[0];
+  if (!id || !fl || !can("admin")) return;
+  shrinkPhoto(fl, 480, u => {
+    (state.vaxPic = state.vaxPic || {})[id] = u;
+    save();
+    keepScroll(render);
+    toast(t("병 사진을 저장했습니다"));
+  });
+});
+const vxCol = s => (s === "bad" ? "var(--red)" : s === "warn" ? "var(--amber)" : "var(--muted)");
+// 병별 합계: [{g, L:[{it, q}], btl, head, sev}] 고정 분류 순서(목록에 없는 병은 맨 뒤)
+function vxGroups() {
+  const G = [];
+  vxProds().forEach(it => {
+    const q = stockOf(it).qty;
+    let g = G.find(x => x.g === it.grp);
+    if (!g) G.push((g = { g: it.grp, L: [], btl: 0, head: 0, sev: "" }));
+    g.L.push({ it, q });
+    g.btl += q || 0;
+    g.head += (q || 0) * it.per;
+    const e = q > 0 ? vxExp(it).sev : "";
+    if (e === "bad" || (e && !g.sev)) g.sev = e;
+  });
+  G.forEach(g => {
+    if (g.btl <= 0) g.sev = "bad";
+  });
+  const ord = g => (FARM.vaxKinds.includes(g) ? FARM.vaxKinds.indexOf(g) : 99);
+  return G.sort((a, b) => ord(a.g) - ord(b.g));
+}
+// 이번 달에 아직 실제로 세지 않은 제품이 있으면 실사할 때
+const vxLast = it =>
+  recsOf("재고")
+    .filter(r => r.data.item === it.id && r.data.mode === "실사")
+    .reduce((m, r) => (r.workDate > m ? r.workDate : m), "");
+const vxCountDue = () => vxProds().filter(it => vxLast(it).slice(0, 7) < TODAY.slice(0, 7));
+function vaxCountTodos() {
+  const L = can("admin") && REF === TODAY ? vxCountDue() : [];
+  const it = { vcnt: TODAY.slice(0, 7), label: `${L.length}${t("개 제품 병 수 세기")}`, sev: "warn" };
+  return [{ k: "vaxcnt", t: "백신 재고 실사 (한 달에 한 번)", items: L.length ? [it] : [], act: null }];
+}
+const vxStep = (v, attr) =>
+  `<div class="stepper"><button type="button" data-a="vxN" data-v="-1" aria-label="${t("줄이기")}">−</button><input type="number" inputmode="numeric" min="0" value="${v}" ${attr} aria-label="${t("병 수")}"><button type="button" data-a="vxN" data-v="1" aria-label="${t("늘리기")}">+</button></div>`;
+function vaxPanel() {
+  const P = vxProds(),
+    adm = can("admin"),
+    E = ui.vx || {};
+  let h = "";
+  if (adm && vxCountDue().length)
+    h += `<div class="banner"><b>${t("이번 달 백신 실사")}</b><span>${t("남은 병을 직접 세어 맞춰 주세요.")}</span><button class="act pri" type="button" data-a="vxOpen" data-v="count" style="flex:none;white-space:nowrap">${t("실사하기")}</button></div>`;
+  if (!P.length) h += `<div class="empty">${t("등록한 백신이 없습니다.")}</div>`;
+  vxGroups().forEach(g => {
+    h += `<div class="sec-t">${esc(t(g.g))} <small class="sow-meta">${g.btl}${t("병")} · ${g.head.toLocaleString()}${t("두분")}</small></div><div class="panel">`;
+    g.L.forEach(({ it, q }) => {
+      const e = vxExp(it),
+        on = E.id === it.id;
+      h += `<div class="vx-row"><div class="setrow">${vxPic(it) ? `<button type="button" class="vx-pic" data-a="vxView" data-v="${it.id}" aria-label="${t("병 사진")}"><img src="${vxPic(it)}" alt=""></button>` : ""}<span style="flex:1"><b>${esc(it.name)}</b><br><small class="sow-meta">${t("1병")} ${it.per}${t("두분")} · <span style="color:${vxCol(e.sev)}">${e.txt}</span>${it.note ? `<br><span style="color:var(--amber)">${esc(it.note)}</span>` : ""}</small></span><b class="vx-q"${q > 0 ? "" : ` style="color:var(--red)"`}>${q === null ? "—" : q}${t("병")}</b></div>`;
+      if (on)
+        h += `<div class="f"><span class="lb">${t(E.mode === "사용" ? "몇 병 썼나요?" : "몇 병 들어왔나요?")}</span>${vxStep(1, `id="vxQty"`)}</div>${E.mode === "입고" ? `<div class="f"><label for="vxExp">${t("유효기한 (선택)")}</label><input type="date" id="vxExp"></div>` : ""}<div class="acts"><button class="act pri" type="button" data-a="vxSave" data-v="${it.id}">${t(E.mode === "사용" ? "사용 저장" : "입고 저장")}</button><button class="act" type="button" data-a="vxOpen" data-v="">${t("취소")}</button></div>`;
+      else if (adm)
+        h += `<div class="acts"><button class="act pri" type="button" data-a="vxOpen" data-v="사용" data-k="${it.id}">${t("사용했어요")}</button><button class="act" type="button" data-a="vxOpen" data-v="입고" data-k="${it.id}">${t("입고")}</button><label class="act" style="cursor:pointer">📷 ${t(vxPic(it) ? "사진 바꾸기" : "병 사진")}<input type="file" accept="image/*" data-vxpic="${it.id}" hidden></label></div>`;
+      h += `</div>`;
+    });
+    h += `</div>`;
+  });
+  if (!adm) return h;
+  if (E.mode === "add")
+    h += `<div class="panel"><h3 style="margin:0">${t("백신 추가")}</h3><div class="f"><label for="vaName">${t("제품 이름")}</label><input type="text" id="vaName"></div>
+      <div class="f"><label for="vaGrp">${t("어떤 병 백신인가요?")}</label><select id="vaGrp"><option value="">${t("골라 주세요")}</option>${vxKinds()
+        .map(k => `<option value="${esc(k)}">${esc(t(k))}</option>`)
+        .join(
+          ""
+        )}</select><input type="text" id="vaGrp2" placeholder="${t("목록에 없는 병이면 여기에 병 이름")}" aria-label="${t("새 병 이름")}"></div>
+      <div class="row2"><div class="f" style="flex:1"><label for="vaPer">${t("1병 두분")}</label><input type="number" id="vaPer" inputmode="numeric" value="10"></div><div class="f" style="flex:1"><label for="vaN">${t("병 수")}</label><input type="number" id="vaN" inputmode="numeric"></div></div>
+      <div class="f"><label for="vaExp">${t("유효기한 (선택)")}</label><input type="date" id="vaExp"></div>
+      <div class="acts"><button class="act pri" type="button" data-a="vxAdd">${t("추가")}</button><button class="act" type="button" data-a="vxOpen" data-v="">${t("취소")}</button></div></div>`;
+  else
+    h += `<div class="acts"><button class="act" type="button" data-a="vxOpen" data-v="count">${t("실사하기")}</button><button class="act" type="button" data-a="vxOpen" data-v="add">+ ${t("백신 추가")}</button></div>`;
+  return h;
+}
+function vaxCountForm() {
+  return `<div class="note">${t("지금 냉장고에 남은 병을 세어 넣으세요. 저장하면 재고가 센 수량으로 바뀝니다.")}</div><div class="panel">${vxGroups()
+    .flatMap(g => g.L.map(x => x.it))
+    .map(it => {
+      const q = stockOf(it).qty || 0;
+      return `<div class="setrow"><span><b>${esc(t(it.grp))}</b><br><small class="sow-meta">${esc(it.name)}<br>${t("장부")} ${q}${t("병")}</small></span>${vxStep(q, `data-vxc="${it.id}"`)}</div>`;
+    })
+    .join("")}</div><button class="save" type="button" data-a="vxCount">${t("실사 저장")}</button>`;
+}
+function vVaxStock() {
+  const cnt = ui.vx && ui.vx.mode === "count" && can("admin");
+  return `<div class="pagehd"><button class="back" type="button" ${cnt ? `data-a="vxOpen" data-v=""` : `data-a="tab" data-v="drug"`}>‹ ${t(cnt ? "백신 재고" : "약품·재고")}</button><h2>${t(cnt ? "백신 재고 실사" : "백신 재고")}</h2></div>${cnt ? vaxCountForm() : `<div class="note">${t("‘사용했어요’로 넣은 만큼만 재고에서 빠집니다. 접종 기록으로는 빠지지 않습니다.")}</div>${vaxPanel()}`}`;
+}
+const vxDay = v => /^\d{4}-\d\d-\d\d$/.test(v || "");
+Object.assign(A, {
+  vxOpen: (v, el) => {
+    ui.vx = v ? { mode: v, id: el && el.dataset.k } : null;
+    if (tab !== "vaxs") go("vaxs");
+    else if (v === "count" || !v) render();
+    else keepScroll(render);
+    if (v === "count") window.scrollTo(0, 0);
+  },
+  vxView: v => {
+    const it = itemById(v);
+    $("#sheetRoot").innerHTML =
+      `<div class="scrim" data-a="scrim"><div class="sheet"><div class="sh-hd"><h2>${esc(it.name)}</h2><button class="x" type="button" data-a="closeSheet">${t("닫기")}</button></div><div class="sh-bd"><b>${esc(t(it.grp))}</b><img src="${vxPic(it)}" alt="" style="width:100%;border-radius:14px"></div></div></div>`;
+  },
+  vxN: (v, el) => {
+    const i = el.closest(".stepper").querySelector("input");
+    i.value = Math.max(0, (+i.value || 0) + Number(v));
+  },
+  vxSave: v => {
+    if (!can("admin")) return;
+    const it = itemById(v),
+      mode = ui.vx.mode,
+      n = +$("#vxQty").value,
+      q = stockOf(it).qty || 0;
+    if (!(n > 0)) return toast(t("병 수를 넣어 주세요"));
+    if (mode === "사용" && n > q) return toast(`${t("남은 병보다 많습니다")} (${q}${t("병")})`);
+    const exp = mode === "입고" ? $("#vxExp").value : "";
+    // 유효기한은 남은 병 중 가장 빠른 것 · 다 쓴 뒤 들어오면 새 것으로
+    if (vxDay(exp) && (q <= 0 || !it.exp || exp < it.exp)) it.exp = exp;
+    const r = addRecord("재고", TODAY, { item: it.id, mode, qty: n, ...(vxDay(exp) ? { exp } : {}) });
+    ui.vx = null;
+    keepScroll(render);
+    undoToast(`${t(it.grp)} ${t(mode)} ${n}${t("병")} · ${t("남은")} ${stockOf(it).qty}${t("병")}`, [r.id]);
+  },
+  vxCount: () => {
+    if (!can("admin")) return;
+    const el = [...document.querySelectorAll("[data-vxc]")];
+    if (el.some(e => e.value === "" || !(+e.value >= 0))) return toast(t("병 수를 모두 넣어 주세요"));
+    const ids = el.map(e => {
+      const it = itemById(e.dataset.vxc);
+      return addRecord("재고", TODAY, { item: it.id, mode: "실사", qty: +e.value, est: stockOf(it).qty || 0 }).id;
+    });
+    ui.vx = null;
+    render();
+    window.scrollTo(0, 0);
+    undoToast(t("백신 재고 실사") + " " + t("저장했습니다"), ids);
+  },
+  vxAdd: () => {
+    if (!can("admin")) return;
+    const name = $("#vaName").value.trim(),
+      per = +$("#vaPer").value,
+      n = $("#vaN").value,
+      exp = $("#vaExp").value,
+      grp = $("#vaGrp2").value.trim() || $("#vaGrp").value;
+    if (!grp) return toast(t("어떤 병 백신인지 골라 주세요"));
+    if (!name) return toast(t("제품 이름을 넣어 주세요"));
+    if (state.items.some(i => i.name === name && !i.hidden)) return toast(t("이미 있는 품목입니다"));
+    if (!(per > 0)) return toast(t("1병 두분을 넣어 주세요"));
+    if (n === "" || !(+n >= 0)) return toast(t("병 수를 넣어 주세요"));
+    const it = {
+      id: "i" + newId(),
+      name,
+      cat: "백신",
+      unit: "병",
+      par: 0,
+      withdraw: 0,
+      per,
+      grp,
+      exp: vxDay(exp) ? exp : ""
+    };
+    state.items.push(it);
+    addRecord("재고", TODAY, { item: it.id, mode: "실사", qty: +n });
+    ui.vx = null;
+    render();
+    toast(`${name} ${t("추가했습니다")}`);
+  }
+});
 /* ================= v0.5 · 현황판 대시보드 (16:9 · 칸 켜기/끄기는 대표 설정) ================= */
 // 칸 목록: [키, 이름, 기본 켜짐]. 칸을 더하려면 여기에 한 줄 + DASH_P 에 그리는 함수 하나.
 const DASH_LIST = [
   ["sows", "모돈 상태", 1],
   ["feed", "사료 잔량", 1],
+  ["vaxs", "백신 재고", 1],
   ["am", "아침 점검", 1],
   ["dead", "폐사 추이", 1],
   ["breed", "이번 주 번식", 1],
@@ -9862,6 +10101,14 @@ const DASH_P = {
           .join("")}</div>`
     ];
   },
+  vaxs: () => {
+    const G = vxGroups();
+    return [
+      t("백신 재고"),
+      vxCountDue().length ? t("이번 달 실사 전") : t("이번 달 실사 완료"),
+      `<div class="d-vx">${G.map(g => `<button type="button" data-a="dashGo" data-v="vaxs"><span>${esc(t(g.g))}</span><b${g.sev ? ` style="color:${g.sev === "bad" ? DST.crit : DST.warn}"` : ""}>${g.btl}${t("병")}</b><small>${g.head.toLocaleString()}${t("두분")}</small></button>`).join("")}</div>`
+    ];
+  },
   am: () => {
     const D = amDay(TODAY),
       P = amProg();
@@ -9965,10 +10212,11 @@ const DASH_GO = {
   flow: "batch",
   barn: "batch",
   feed: "drug",
+  vaxs: "vaxs",
   am: "morning",
   todo: "todo"
 };
-const DASH_MIN = {}; // 항목별 "지금은 한 줄로 작게" 조건 (예: 84 레규 그룹 없음)
+const DASH_MIN = { vaxs: () => !vxProds().length }; // 항목별 "지금은 한 줄로 작게" 조건 (예: 84 레규 그룹 없음)
 function dashCard(k) {
   if (DASH_MIN[k] && DASH_MIN[k]())
     return `<section class="d-card dk-${k} d-min"><h3><button type="button" class="d-go" data-a="dashGo" data-v="${k}">${t(DASH_LIST.find(x => x[0] === k)[1])} ›</button><small>${t("없음")}</small></h3></section>`;
@@ -12656,6 +12904,59 @@ Object.assign(TR, {
   임신검정: ["Khám thai", "गर्भ जाँच", "ពិនិត្យផ្ទៃពោះ", "ตรวจท้อง"],
   "레규 끝": ["Hết Regu", "रेगु सकिने", "ចប់ Regu", "จบ Regu"]
 });
+Object.assign(TR, {
+  "백신 재고": ["Tồn kho vắc-xin", "खोप मौज्दात", "ស្តុកវ៉ាក់សាំង", "สต็อกวัคซีน"],
+  "백신 재고 실사": ["Kiểm kê vắc-xin", "खोप मौज्दात गणना", "រាប់ស្តុកវ៉ាក់សាំង", "ตรวจนับวัคซีน"],
+  "백신 재고 실사 (한 달에 한 번)": [
+    "Kiểm kê vắc-xin (mỗi tháng 1 lần)",
+    "खोप मौज्दात गणना (महिनामा १ पटक)",
+    "រាប់ស្តុកវ៉ាក់សាំង (១ខែម្តង)",
+    "ตรวจนับวัคซีน (เดือนละครั้ง)"
+  ],
+  "개 제품 병 수 세기": [" loại: đếm số lọ", " उत्पादनको शीशी गन्ने", " មុខ៖ រាប់ចំនួនដប", " รายการ: นับขวด"],
+  "남은 병 수 · 사용 입력 · 한 달에 한 번 실사": [
+    "Số lọ còn lại · nhập đã dùng · kiểm kê hằng tháng",
+    "बाँकी शीशी · प्रयोग प्रविष्टि · मासिक गणना",
+    "ដបនៅសល់ · បញ្ចូលការប្រើ · រាប់រាល់ខែ",
+    "ขวดคงเหลือ · บันทึกการใช้ · ตรวจนับรายเดือน"
+  ],
+  유효기한: ["Hạn dùng", "म्याद", "ថ្ងៃផុតកំណត់", "วันหมดอายุ"],
+  "유효기한 모름": ["Chưa rõ hạn dùng", "म्याद थाहा छैन", "មិនដឹងថ្ងៃផុតកំណត់", "ไม่ทราบวันหมดอายุ"],
+  "유효기한 지남": ["Đã hết hạn", "म्याद सकियो", "ផុតកំណត់ហើយ", "หมดอายุแล้ว"],
+  "1병": ["1 lọ", "१ शीशी", "១ដប", "1 ขวด"],
+  "이번 달 실사 전": ["Tháng này chưa kiểm kê", "यो महिना गणना बाँकी", "ខែនេះមិនទាន់រាប់", "เดือนนี้ยังไม่ตรวจนับ"],
+  "이번 달 실사 완료": ["Tháng này đã kiểm kê", "यो महिना गणना भयो", "ខែនេះរាប់រួច", "เดือนนี้ตรวจนับแล้ว"],
+  실사하기: ["Kiểm kê", "गणना गर्ने", "រាប់ស្តុក", "ตรวจนับ"],
+  "등록한 백신이 없습니다.": ["Chưa có vắc-xin.", "खोप दर्ता छैन।", "មិនទាន់មានវ៉ាក់សាំង។", "ยังไม่มีวัคซีน"],
+  "‘사용했어요’로 넣은 만큼만 재고에서 빠집니다. 접종 기록으로는 빠지지 않습니다.": [
+    "Chỉ trừ kho theo số đã nhập ở ‘Đã dùng’. Ghi chép tiêm không trừ kho.",
+    "‘प्रयोग गरेँ’ मा राखेको मात्र मौज्दातबाट घट्छ। खोप रेकर्डले घट्दैन।",
+    "ស្តុកដកតែតាមចំនួនដែលបញ្ចូលក្នុង ‘បានប្រើ’។ កំណត់ត្រាចាក់មិនដកស្តុកទេ។",
+    "หักสต็อกเฉพาะที่บันทึกใน ‘ใช้แล้ว’ บันทึกการฉีดไม่หักสต็อก"
+  ],
+  써코: ["Circo", "सर्को", "ស៊ីកូ", "เซอร์โค"],
+  마이코: ["Myco", "माइको", "មីកូ", "ไมโค"],
+  "대장균·클로스트리듐": [
+    "E. coli · Clostridium",
+    "ई. कोली · क्लोस्ट्रिडियम",
+    "E. coli · Clostridium",
+    "อีโคไล · คลอสตริเดียม"
+  ],
+  "돼지열병·단독": ["Dịch tả · Đóng dấu", "स्वाइन फिभर · एरिसिपेलास", "ប៉េស្តជ្រូក · អេរីស៊ីប៉ាឡាស", "อหิวาต์สุกร · ไฟลามทุ่ง"],
+  파보: ["Parvo", "पार्भो", "ប៉ាវ៉ូ", "พาร์โว"],
+  "PED 사독": ["PED bất hoạt", "PED निष्क्रिय", "PED អសកម្ម", "PED เชื้อตาย"],
+  구제역: ["Lở mồm long móng", "खोरेत", "អុតក្តាម", "ปากเท้าเปื่อย"]
+});
+Object.assign(TR, {
+  "PRRS 생독": ["PRRS sống", "PRRS जीवित", "PRRS រស់", "PRRS เชื้อเป็น"],
+  "병 사진": ["Ảnh lọ", "शीशीको फोटो", "រូបដប", "รูปขวด"]
+});
+Object.assign(TR, {
+  "PED 생독": ["PED sống", "PED जीवित", "PED រស់", "PED เชื้อเป็น"],
+  "AR(위축성비염)": ["AR (viêm teo mũi)", "AR (नाक सुक्ने रोग)", "AR (រលាកច្រមុះរួញ)", "AR (โพรงจมูกอักเสบ)"],
+  글레서: ["Glasser", "ग्लासर", "Glasser", "แกลสเซอร์"],
+  흉막폐렴: ["Viêm phổi màng phổi", "प्लुरोन्युमोनिया", "រលាកសួតនិងស្រោមសួត", "ปอดและเยื่อหุ้มปอดอักเสบ"]
+});
 /* ================= v0.3 · 목록·계정·권한 ================= */
 const SEMENS = ["듀록 정액", "요크셔 정액", "랜드레이스 정액", "자연교배"],
   DESTS = ["○○도축장", "△△공판장"];
@@ -12966,6 +13267,7 @@ function drawView() {
     sow: vSow,
     morning: vMorning,
     count: vCount,
+    vaxs: vVaxStock,
     cal: vCal,
     week: vWeek,
     feedset: vFeedSet,
@@ -13063,6 +13365,7 @@ function vHome() {
 function itemShort(it) {
   if (it.rgm || it.rg) return it.label.split(" · ")[0];
   if (it.hz) return it.hz.name;
+  if (it.vcnt) return t("백신 재고 실사");
   if (it.mv) return `${bName(it.mv.b.k).replace(" 돈군", "")} → ${t(it.mv.to)}`;
   const x = it.emp
     ? t(it.emp.name.replace(" 빈", ""))
@@ -13159,6 +13462,8 @@ function openTodo(k) {
         return `<div class="sow ${log ? "done" : ""}"><div class="sow-top"><b>${bName(it.b.k)} · ${it.v.p.name}</b><span class="dd" style="color:${it.sev === "bad" ? "var(--red)" : "var(--amber)"}">${VST[it.v.st][1]}</span></div><div class="sow-meta">${bAge(it.b)}w · ${t(stagePlan(bAge(it.b)))} · ${it.v.done}/${it.v.need}${t("두")}</div><div class="prog-bar"><i style="width:${Math.min(100, (it.v.done / it.v.need) * 100)}%"></i></div><div class="acts"><button class="act pri" type="button" data-a="input" data-v="돈군백신" data-batch="${it.b.k}" data-vax="${it.v.p.name}">${t("접종 기록")}</button></div>${ck}</div>`;
       if (it.item)
         return `<div class="sow ${log ? "done" : ""}"><div class="sow-top"><b>${esc(it.item.name)}</b><span class="dstate ds-wait">${t("재고 부족")}</span></div><div class="sow-meta">${t(it.item.cat)} · ${it.label}</div><div class="acts"><button class="act pri" type="button" data-a="input" data-v="재고" data-item="${it.item.id}">${t("입고 기록")}</button></div>${ck}</div>`;
+      if (it.vcnt)
+        return `<div class="sow"><div class="sow-top"><b>${t("백신 재고 실사")}</b><span class="dd">${esc(it.label)}</span></div><div class="acts"><button class="act pri" type="button" data-a="vxOpen" data-v="count">${t("실사하기")}</button></div></div>`;
       if (it.hz)
         return `<div class="sow ${log ? "done" : ""}"><div class="sow-top"><b>💉 ${esc(it.hz.name)}</b><span class="dd">${it.hz.sows.length}${t("두")}</span></div><div class="sow-meta">${esc(it.label)}</div><div class="sow-meta">${it.hz.sows.map(esc).join(", ")}</div>${ck}</div>`;
       if (it.mv)
@@ -15110,8 +15415,21 @@ function baseState() {
     }
   };
 }
-const ITEM_DEF = () =>
-  FARM.items.map(([name, cat, unit, par, withdraw], i) => ({ id: "i" + (i + 1), name, cat, unit, par, withdraw }));
+const ITEM_DEF = () => [
+  ...FARM.items.map(([name, cat, unit, par, withdraw], i) => ({ id: "i" + (i + 1), name, cat, unit, par, withdraw })),
+  ...FARM.vaxProd.map(([name, grp, per, n, exp, note], i) => ({
+    id: "vp" + (i + 1),
+    name,
+    cat: "백신",
+    unit: "병",
+    par: 0,
+    withdraw: 0,
+    per,
+    grp,
+    exp,
+    ...(note ? { note } : {})
+  }))
+];
 const FARM_LISTS = () => ({
   barns: mkList(FARM.barns),
   causes: mkList(["압사", "설사·소화기", "호흡기", "허약", "외상", "원인불명", "기타"]),
@@ -15645,7 +15963,10 @@ function seedFarmPost() {
     d30 = addDays(TODAY, -30),
     d12 = addDays(TODAY, -12);
   state.items.forEach((it, i) => {
-    q[it.id] = Math.round(it.par * (i % 5 === 3 ? 0.9 : 1.6 + (i % 3) * 0.4)) + (it.cat === "백신" ? it.par : 0);
+    const vp = it.per && FARM.vaxProd.find(p => p[0] === it.name); // 실제 제품(48b)은 병 수 그대로
+    q[it.id] = vp
+      ? vp[3]
+      : Math.round(it.par * (i % 5 === 3 ? 0.9 : 1.6 + (i % 3) * 0.4)) + (it.cat === "백신" ? it.par : 0);
     state.records.push({
       id: newId(),
       type: "재고",
@@ -15924,21 +16245,26 @@ document.addEventListener("change", e => {
   const k = e.target.dataset && e.target.dataset.photo,
     fl = e.target.files && e.target.files[0];
   if (!k || !fl) return;
+  shrinkPhoto(fl, 640, u => {
+    ui.in.fv[k] = u;
+    render();
+  });
+});
+function shrinkPhoto(fl, M, done) {
   const img = new Image(),
     url = URL.createObjectURL(fl);
   img.onload = () => {
-    const M = 640,
-      s = Math.min(1, M / Math.max(img.width, img.height)),
+    const s = Math.min(1, M / Math.max(img.width, img.height)),
       c = document.createElement("canvas");
     c.width = Math.round(img.width * s);
     c.height = Math.round(img.height * s);
     c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
     URL.revokeObjectURL(url);
-    ui.in.fv[k] = c.toDataURL("image/jpeg", 0.62);
-    render();
+    done(c.toDataURL("image/jpeg", 0.62));
   };
+  img.onerror = () => toast(t("사진을 열 수 없습니다"));
   img.src = url;
-});
+}
 // 15. 말로 입력: 브라우저 음성 인식이 있으면 🎤 버튼 (없으면 휴대폰 키보드의 마이크를 쓰면 됨)
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const SR_LANG = { ko: "ko-KR", vi: "vi-VN", ne: "ne-NP", km: "km-KH", th: "th-TH" };

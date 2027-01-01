@@ -292,6 +292,7 @@ function extraTodos() {
     ...reguMateTodos(),
     ...moveTodos(),
     ...induceTodos(),
-    ...hormTodos()
+    ...hormTodos(),
+    ...vaxCountTodos()
   ];
 }

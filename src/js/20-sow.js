@@ -129,6 +129,7 @@ const tdKey = (k, target) =>
 const tdLog = key => (state.todoLog || {})[key];
 function itemTarget(it) {
   if (it.hz) return it.hz.key;
+  if (it.vcnt) return it.vcnt;
   if (it.mv) return it.mv.key;
   return it.rgm
     ? "rgm|" + it.rgm
@@ -172,6 +173,7 @@ function itemTarget(it) {
 }
 function tdName(it) {
   if (it.hz) return it.hz.name;
+  if (it.vcnt) return t("백신 재고 실사");
   if (it.mv) return `${bName(it.mv.b.k)} → ${it.mv.to}`;
   return it.rgm
     ? t("정시 교배")

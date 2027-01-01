@@ -3,6 +3,7 @@
 const DASH_LIST = [
   ["sows", "모돈 상태", 1],
   ["feed", "사료 잔량", 1],
+  ["vaxs", "백신 재고", 1],
   ["am", "아침 점검", 1],
   ["dead", "폐사 추이", 1],
   ["breed", "이번 주 번식", 1],
@@ -261,6 +262,14 @@ const DASH_P = {
           .join("")}</div>`
     ];
   },
+  vaxs: () => {
+    const G = vxGroups();
+    return [
+      t("백신 재고"),
+      vxCountDue().length ? t("이번 달 실사 전") : t("이번 달 실사 완료"),
+      `<div class="d-vx">${G.map(g => `<button type="button" data-a="dashGo" data-v="vaxs"><span>${esc(t(g.g))}</span><b${g.sev ? ` style="color:${g.sev === "bad" ? DST.crit : DST.warn}"` : ""}>${g.btl}${t("병")}</b><small>${g.head.toLocaleString()}${t("두분")}</small></button>`).join("")}</div>`
+    ];
+  },
   am: () => {
     const D = amDay(TODAY),
       P = amProg();
@@ -364,10 +373,11 @@ const DASH_GO = {
   flow: "batch",
   barn: "batch",
   feed: "drug",
+  vaxs: "vaxs",
   am: "morning",
   todo: "todo"
 };
-const DASH_MIN = {}; // 항목별 "지금은 한 줄로 작게" 조건 (예: 84 레규 그룹 없음)
+const DASH_MIN = { vaxs: () => !vxProds().length }; // 항목별 "지금은 한 줄로 작게" 조건 (예: 84 레규 그룹 없음)
 function dashCard(k) {
   if (DASH_MIN[k] && DASH_MIN[k]())
     return `<section class="d-card dk-${k} d-min"><h3><button type="button" class="d-go" data-a="dashGo" data-v="${k}">${t(DASH_LIST.find(x => x[0] === k)[1])} ›</button><small>${t("없음")}</small></h3></section>`;

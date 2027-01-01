@@ -204,3 +204,13 @@ body.tv .d-bin svg{max-width:6vh}
 .dk-regu .rg-bars{gap:4px;align-content:start}.dk-regu .rg-h{font-weight:700;margin-top:6px}.dk-regu .d-mu{font-size:12.5px;line-height:1.45}
 body.tv .dk-regu .rg-h{font-size:18px}body.tv .dk-regu .d-mu{font-size:14px}
 .d-card.d-min{flex:0 0 auto!important;min-height:0!important;height:auto!important;padding-top:10px;padding-bottom:10px}.d-card.d-min h3{margin:0}
+
+/* 백신 재고 칸·화면 (48b) */
+.d-vx{display:grid;gap:4px;flex:1;align-content:center}
+.d-vx button{all:unset;cursor:pointer;box-sizing:border-box;display:grid;grid-template-columns:1fr auto 64px;gap:10px;align-items:baseline;font-size:14px;color:var(--fg)}
+.d-vx span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.d-vx small{text-align:right;opacity:.7}
+body.tv .d-vx button{font-size:1.9vh;grid-template-columns:1fr auto 6vw}
+.d-swipe .d-vx{gap:2px}.d-swipe .d-vx button{font-size:10.5px;grid-template-columns:1fr auto 46px;gap:5px}
+.vx-row{display:grid;gap:8px;padding:10px 0;border-bottom:1px solid var(--grid)}.vx-row:last-child{border:0}.vx-row .setrow{border:0;padding:0}
+.vx-q{font-size:24px;white-space:nowrap}
+.vx-pic{all:unset;cursor:pointer;flex:none;margin-right:10px}.vx-pic img{width:64px;height:64px;object-fit:cover;border-radius:12px;display:block}

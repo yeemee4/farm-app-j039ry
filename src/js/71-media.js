@@ -8,21 +8,26 @@ document.addEventListener("change", e => {
   const k = e.target.dataset && e.target.dataset.photo,
     fl = e.target.files && e.target.files[0];
   if (!k || !fl) return;
+  shrinkPhoto(fl, 640, u => {
+    ui.in.fv[k] = u;
+    render();
+  });
+});
+function shrinkPhoto(fl, M, done) {
   const img = new Image(),
     url = URL.createObjectURL(fl);
   img.onload = () => {
-    const M = 640,
-      s = Math.min(1, M / Math.max(img.width, img.height)),
+    const s = Math.min(1, M / Math.max(img.width, img.height)),
       c = document.createElement("canvas");
     c.width = Math.round(img.width * s);
     c.height = Math.round(img.height * s);
     c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
     URL.revokeObjectURL(url);
-    ui.in.fv[k] = c.toDataURL("image/jpeg", 0.62);
-    render();
+    done(c.toDataURL("image/jpeg", 0.62));
   };
+  img.onerror = () => toast(t("사진을 열 수 없습니다"));
   img.src = url;
-});
+}
 // 15. 말로 입력: 브라우저 음성 인식이 있으면 🎤 버튼 (없으면 휴대폰 키보드의 마이크를 쓰면 됨)
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const SR_LANG = { ko: "ko-KR", vi: "vi-VN", ne: "ne-NP", km: "km-KH", th: "th-TH" };
