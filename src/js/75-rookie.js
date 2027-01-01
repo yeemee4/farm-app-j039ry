@@ -18,7 +18,7 @@ const ROOKIE_KEY = KEY + "-rookie",
     "peOpen",
     "scEdit"
   ], // 배치도·모돈 현황판은 보기만
-  ROOKIE_Q = ["폐사", "이동", "사료", "특이사항", "소독", "분뇨"],
+  ROOKIE_Q = ["폐사", "이동", "사료", "특이사항"],
   ROOKIE_NO = "신입 직원용 화면에서는 쓸 수 없어요";
 let ROOKIE = (() => {
   try {

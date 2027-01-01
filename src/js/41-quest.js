@@ -219,7 +219,7 @@ function questGauge(todos) {
     r = 52,
     L = Math.PI * r,
     p = q.pct / 100;
-  return `<button type="button" class="qgauge" data-a="tab" data-v="todo" data-tagme="1"><svg viewBox="0 0 132 76" aria-label="${t("오늘의 퀘스트")} ${q.pct}%"><path d="M14 70a52 52 0 0 1 104 0" fill="none" stroke="var(--grid)" stroke-width="12" stroke-linecap="round"/><path d="M14 70a52 52 0 0 1 104 0" fill="none" stroke="var(--accent)" stroke-width="12" stroke-linecap="round" stroke-dasharray="${L * p} ${L}"/><text x="66" y="62" text-anchor="middle" class="qg-n">${q.pct}%</text></svg><span><h3>${t("오늘의 퀘스트")}</h3><p><b class="big">${q.done}</b> / ${q.tot} ${t("완료")} · ${t("남은")} ${q.tot - q.done}</p></span></button>`;
+  return `<button type="button" class="qgauge" data-a="tab" data-v="todo" data-tagme="1"><svg viewBox="0 0 132 76" aria-label="${t("오늘의 퀘스트")} ${q.pct}%"><path d="M14 70a52 52 0 0 1 104 0" fill="none" stroke="var(--grid)" stroke-width="12" stroke-linecap="round"/><path d="M14 70a52 52 0 0 1 104 0" fill="none" stroke="var(--accent)" stroke-width="12" stroke-linecap="round" stroke-dasharray="${L * p} ${L}"/><text x="66" y="66" text-anchor="middle" class="qg-n">${q.pct}%</text></svg><span><h3>${t("오늘의 퀘스트")}</h3><p><b class="big">${q.done}</b> / ${q.tot} ${t("완료")} · ${t("남은")} ${q.tot - q.done}</p></span></button>`;
 }
 // ---- 디자인 테마 ----
 const SKINS = [
