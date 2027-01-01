@@ -76,7 +76,7 @@ const activeSows = () => memo("act", () => state.sows.filter(s => !culledRec(s.i
 const STATUS_KEYS = [
   ["후보", "후보돈"],
   ["발정대기", "발정 대기"],
-  ["확인전", "확인 전"],
+  ["확인전", "임신 확정 전"],
   ["임신", "임신"],
   ["분만임박", "분만 임박"],
   ["포유", "포유"],

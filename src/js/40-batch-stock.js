@@ -208,21 +208,32 @@ function delta(r) {
   if (r.type === "약품") return -(r.data.qty || 1);
   return -1;
 }
+// 정액 주문일 = 교배 이틀 전(FARM.semen.lead), 일요일이면 토요일
+const semenBy = m => {
+  const d = addDays(m, -FARM.semen.lead);
+  return dow(d) === 0 ? addDays(d, -1) : d;
+};
 function semenOrder() {
-  const tmr = addDays(TODAY, 1);
-  let n = 0;
+  let n = 0,
+    on = null; // 가장 빠른 교배 예정일
+  const add = (m, k) => {
+    n += k;
+    if (!on || m < on) on = m;
+  };
   activeSows().forEach(s => {
     const i = statusOf(s);
     if (i.stage === "이유") {
-      const d = diff(i.since, tmr);
-      if (d >= 4 && d <= 7) n++;
-    } else if (i.stage === "재교배") n++;
+      const m = mateOn(i.since);
+      if (semenBy(m) <= TODAY && diff(i.since, TODAY) <= 7) add(m < TODAY ? TODAY : m, 1);
+    } else if (i.stage === "재교배") add(TODAY, 1);
   });
-  n += reguMateTomorrow(); // 레규 동기화 그룹: 정시 교배 첫날 전날, 그 그룹 두수도 더함(84)
+  reguMateDue().forEach(x => add(x.on, x.n)); // 레규 동기화 그룹 정시 교배(84)
   const doses = n * state.cfg.semenPerSow,
     stock = state.items.filter(x => x.cat === "정액" && !x.hidden).reduce((s, x) => s + (stockOf(x).qty || 0), 0);
-  return { n, doses, stock, order: Math.max(0, doses - stock) };
+  return { n, on, doses, stock, order: Math.max(0, doses - stock) };
 }
+// ‘1/4(월) 교배 2두’ · 이미 교배할 모돈이면 ‘지금 교배할 2두’
+const semenWhen = so => (so.on > TODAY ? `${kDate(so.on)}부터 교배 예정 ${so.n}두` : `지금 교배할 모돈 포함 ${so.n}두`);
 // 정액 주문 마감 시계: 13:00 주의, 15:30 긴급, 16:00 마감
 function semenClock() {
   const n = new Date(),
@@ -264,13 +275,13 @@ function extraTodos() {
     { k: "bvax", t: "돈군 백신 (이번 주 · 누락)", items: bv, act: "bvax" },
     {
       k: "order",
-      t: "정액 주문 (내일 교배 예정)",
+      t: "정액 주문 (교배 이틀 전)",
       items:
         so.order > 0
           ? [
               {
                 order: so,
-                label: `${semenClock().txt} · 내일 교배 예정 ${so.n}두 × ${state.cfg.semenPerSow}${FARM.semen.unit} = ${so.doses}${FARM.semen.unit} · 재고 ${so.stock}${FARM.semen.unit} → ${so.order}${FARM.semen.unit} 주문`,
+                label: `${semenClock().txt} · ${semenWhen(so)} × ${state.cfg.semenPerSow}${FARM.semen.unit} = ${so.doses}${FARM.semen.unit} · 재고 ${so.stock}${FARM.semen.unit} → ${so.order}${FARM.semen.unit} 주문`,
                 sev: semenClock().sev
               }
             ]

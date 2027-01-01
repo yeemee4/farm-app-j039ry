@@ -16,7 +16,7 @@ const PORT = 8801, URL = "http://localhost:" + PORT;
   post({ a: "init", farm: "bidam", accounts: [{ id: "a1", name: "대표", role: "admin", ph: ha, pinLen: 4 }, { id: "rb", name: "알림 로봇", role: "admin", farm: "bidam", ph: hr, pinLen: 4 }] });
   const tk = post({ a: "login", acc: "a1", ph: ha, farm: "bidam" }).token, K = (k, id, o) => ({ farm: "bidam", k, id, j: JSON.stringify(o) });
   post({ a: "push", token: tk, rows: [K("sow", "6-010", { id: "6-010", loc: "교배사", baseParity: 3 }), K("key", "am§2026-12-31", { 교배사: { time: "09:00", temp: "5", bad: [], memo: "" } }), K("key", "todoLog§real", { user: "대표" })] });
-  const ids = () => g.sheets.data.d.filter(r => r[1] === "key").map(r => String(r[2])).filter(i => /^(am|todoLog|dayDec|zero|tasks|memo|assign|alarm)/.test(i)).sort();
+  const ids = () => g.sheets.data.d.filter(r => r[1] === "key" && String(r[3]) !== "{}").map(r => String(r[2])).filter(i => /^(am|todoLog|dayDec|zero|tasks|memo|assign|alarm)/.test(i)).sort();
   const out = await new Promise(res => { let o = ""; const c = spawn("node", [ROOT + "/tools/robot.js"], { env: { ...process.env, ROBOT_URL: URL, ROBOT_PIN: "8642", PAGE: PG } }); c.stdout.on("data", d => (o += d)); c.stderr.on("data", d => (o += d)); c.on("close", () => res(o)) });
   console.log("로봇:", out.trim());
   ok("① 로봇은 알림 계획만 올림", ids(), ["alarm§plan", "alarm§robot", "am§2026-12-31", "todoLog§real"]);

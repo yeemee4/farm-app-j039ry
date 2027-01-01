@@ -1,6 +1,36 @@
 // ---- 디스코드 시간 알림: 앱이 오늘 알림 계획(state.alarm.plan)을 만들어 서버로 동기화 → 서버 alarmTick(5분마다)이 시각이 되면 보냄 ----
 // 앱이 계산(할 일·일정·날씨 등 기존 로직 그대로) · 서버는 시각만 봄. 시험: state.alarm.test={day,at} → 그날 모든 알림을 그 시각에 + 기록 알림 예시
-const ALARM_T = { todo: "07:30", wx: "07:30", semen1: "13:00", semen2: "15:30", eve: "18:00", close: "21:00" };
+const ALARM_T = {
+  brief: "07:30",
+  todo: "07:30",
+  wx: "07:30",
+  semen1: "13:00",
+  semen2: "15:30",
+  eve: "18:00",
+  close: "21:00"
+};
+// 아침 브리핑 문장(대표 2026-12-31): 디스코드 07:30 · 서버 alarm§plan 의 ‘날짜|brief’ 에도 그대로 있어 다른 비서가 읽을 수 있음
+function binRooms() {
+  return feedTable()
+    .filter(r => r.bin && r.kg != null)
+    .map(r => ({ name: r.bin.name, kg: r.kg, days: r.days, room: binCap(r.bin) - r.kg }))
+    .filter(x => x.room >= FARM.feed.roomKg);
+}
+function briefing() {
+  const so = semenOrder(),
+    ton = k => (Math.floor(k / 100) / 10).toFixed(1) + "톤",
+    out = [];
+  if (so.order > 0)
+    out.push(
+      `정액 ${so.order}${FARM.semen.unit} 주문하세요 · ${semenWhen(so)} · 재고 ${so.stock}${FARM.semen.unit} · 오늘 ${FARM.semen.deadline} 마감`
+    );
+  binRooms().forEach(x =>
+    out.push(
+      `${x.name} ${ton(x.room)} 더 들어갑니다 · 남은 사료 ${ton(x.kg)}${x.days == null ? "" : ` · ${x.days}일분`}`
+    )
+  );
+  return out;
+}
 function alarmPlan() {
   const A = state.alarm || {},
     T0 = A.test && A.test.day === TODAY ? A.test.at : null,
@@ -18,6 +48,14 @@ function alarmPlan() {
       }
     },
     list = (a, n = 6) => a.slice(0, n).join(", ") + (a.length > n ? ` 외 ${a.length - n}` : "");
+  // 0 아침 브리핑: 정액 주문(교배 이틀 전) · 사료 빈 여유 공간
+  const br = briefing();
+  add(
+    "brief",
+    ALARM_T.brief,
+    br.length ? "☀ 아침 브리핑\n" + br.map(x => "• " + x).join("\n") : "",
+    "☀ 아침 브리핑\n• 정액 4팩 주문하세요\n• 임신사 빈 3.2톤 더 들어갑니다"
+  );
   // 1 아침: 오늘 할 일 묶음
   let T = [];
   try {
@@ -46,8 +84,7 @@ function alarmPlan() {
   try {
     so = semenOrder();
   } catch (e) {}
-  const sm =
-    so.order > 0 ? `🧪 정액 주문 ${so.order}팩 필요 (교배 예정 ${so.n}두 · 재고 ${so.stock}팩) · 마감 16:00` : "";
+  const sm = so.order > 0 ? `🧪 정액 주문 ${so.order}팩 필요 (${semenWhen(so)} · 재고 ${so.stock}팩) · 마감 16:00` : "";
   add("semen1", ALARM_T.semen1, sm, "🧪 정액 주문 4팩 필요 (교배 예정 2두 · 재고 0팩) · 마감 16:00");
   add("semen2", ALARM_T.semen2, sm && "⏰ 30분 남음 · " + sm);
   // 4 저녁: 내일 일정 (분만·이유·교배·임신확인·백신·입식)

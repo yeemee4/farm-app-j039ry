@@ -288,9 +288,9 @@ t("이유: 교배사로 옮길 때 칸 비움 · 되돌리기는 칸까지", () 
   A.undo();
   return [a, [s.loc, s.stall || null]];
 }, [["교배사", null], ["분만사", "5"]]);
-// ---------- 10. 정액 주문 (40 semenOrder: 내일 교배 예상 = 이유 후 4~7일 + 재교배 대기 + 레규 그룹, × 모돈당 2팩 − 재고) ----------
-// A 이유 3일 전 → 내일 4일째 ✓ · B 이유 8일 전 → 내일 9일째 ✗ · C 재발(재교배 대기) ✓ → 2두 × 2 = 4팩 − 재고 1 = 주문 3
-t("정액 주문: 내일 교배 예상 2두 × 2팩 − 재고 1 = 3", () => {
+// ---------- 10. 정액 주문 (40 semenOrder: 교배 이틀 전부터 + 재교배 대기 + 레규 그룹, × 모돈당 2팩 − 재고) ----------
+// A 이유 3일 전 → 교배일 이틀 안 ✓ · B 이유 8일 전 → 내일 9일째 ✗ · C 재발(재교배 대기) ✓ → 2두 × 2 = 4팩 − 재고 1 = 주문 3
+t("정액 주문: 이틀 안 교배 2두 × 2팩 − 재고 1 = 3", () => {
   state.sows = [{ id: "A", baseParity: 2, loc: "교배사" }, { id: "B", baseParity: 2, loc: "교배사" }, { id: "C", baseParity: 2, loc: "교배사" }];
   state.records = []; state.regu = null;
   const a = (ty, d, x) => addRecord(ty, addDays(TODAY, -d), x);
@@ -303,6 +303,17 @@ t("정액 주문: 내일 교배 예상 2두 × 2팩 − 재고 1 = 3", () => {
   const o = semenOrder();
   return [o.n, o.doses, o.stock, o.order];
 }, [2, 4, 1, 3]);
+// 주문일 = 교배 이틀 전, 일요일이면 토요일 · 화요일 교배(11-10) → 일(11-08) → 토(11-07) · 이유 이튿날(교배 3일 넘게 남음)은 아직 0
+t("정액 주문일: 이틀 전 · 일요일은 토요일로 · 이르면 안 뜸", () => {
+  state.sows = [{ id: "A", baseParity: 2, loc: "교배사" }]; state.records = []; state.regu = null;
+  addRecord("분만", addDays(TODAY, -28), { sow: "A", live: 12, still: 0, mum: 0 }); addRecord("이유", TODAY, { sow: "A", n: 11 }); MEMO = {};
+  return [semenBy("2026-11-05"), semenBy("2026-11-10"), semenOrder().n];
+}, ["2026-11-03", "2026-11-07", 0]);
+// 빈 여유: 가득 6.5t − 잔량 = 3톤 이상일 때만 (3.5t 남음 ✓ · 3.6t 남음 ✗)
+t("아침 브리핑: 빈 여유 3톤부터", () => {
+  const f = kg => { state.sows = []; state.records = []; addRecord("사료", TODAY, { kind: "임신모돈", mode: "빈 잔량", kg }); MEMO = {}; return binRooms().map(x => x.name); };
+  return [f(3500), f(3600)];
+}, [["임신사 빈"], []]);
 // ---------- 11. 도태 기준 나머지 (72 cullWhy: 비생산 60일 · 재발·공태 2회 · 9산) ----------
 t("도태: 이유 65일 무교배 = 무발정·비생산 · 재발 2회 · 9산", () => {
   state.sows = [{ id: "X", baseParity: 2, loc: "교배사" }, { id: "Y", baseParity: 2, loc: "교배사" }, { id: "Z", baseParity: 8, loc: "임신사 1동" }];

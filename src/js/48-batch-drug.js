@@ -41,7 +41,7 @@ function vDrug() {
   let h = `<div class="pagehd" style="justify-content:space-between"><h2>약품·재고</h2><button class="act pri" type="button" data-a="input" data-v="재고">+ 입고·사용·실사</button></div>`;
   h += `<div class="chips">${["전체", "사료", ...CATS].map(c => `<button type="button" class="chip ${cf === c ? "on" : ""}" data-a="drugCat" data-v="${c}">${c} ${c === "전체" ? state.items.filter(i => !i.hidden).length : c === "사료" ? feedKinds().length : state.items.filter(i => !i.hidden && i.cat === c).length}</button>`).join("")}</div>`;
   if (so.order && (cf === "전체" || cf === "정액"))
-    h += `<div class="banner"><b>정액 주문</b><span>내일 교배 예정 ${so.n}두 × ${state.cfg.semenPerSow}${FARM.semen.unit} = ${so.doses}${FARM.semen.unit} · 재고 ${so.stock}${FARM.semen.unit} → <b>${so.order}${FARM.semen.unit}</b> 오늘 ${FARM.semen.deadline}까지 주문</span></div>`;
+    h += `<div class="banner"><b>정액 주문</b><span>${semenWhen(so)} × ${state.cfg.semenPerSow}${FARM.semen.unit} = ${so.doses}${FARM.semen.unit} · 재고 ${so.stock}${FARM.semen.unit} → <b>${so.order}${FARM.semen.unit}</b> 오늘 ${FARM.semen.deadline}까지 주문</span></div>`;
   if (cf === "사료") return h + vFeedBins() + vFeedDev() + vFeedPlan();
   if (["전체", "백신"].includes(cf))
     h += `<button class="mitem" type="button" data-a="vxOpen" data-v=""><span class="ic" style="background:var(--accent-soft);color:var(--accent)">💉</span><span><b>${t("백신 재고")} ›</b><small>${

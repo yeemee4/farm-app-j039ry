@@ -1416,6 +1416,7 @@ FARM.feed = {
   leadDays: 2, // 주문 후 도착까지 일수
   freshDays: 14, // 벌크: 새로 넣은 사료를 이 일수 안에 다 먹도록 주문량 제한(오래된 사료 방지)
   arriveBuf: 0.5, // 도착하는 날 아침에 최소 남아 있어야 할 일수 (원칙: 오전 점검 때 1일치 남으면 주문 → 다음 날 오전 도착)
+  roomKg: 3000, // 빈 여유 공간이 이만큼 생기면 다음 입고 때까지 매일 아침 브리핑에 넣음 (대표 2026-12-31)
   truckCap: 10000, // 벌크 이송차 탱크 용량 kg (빈 여러 개를 한 차로)
   truckMin: 6000, // 벌크 한 차 최소 주문 kg
   bagMin: 50,
@@ -1441,7 +1442,8 @@ FARM.feed = {
 };
 
 // 정액: 모돈당 팩 수, 주문 마감, 알림 시각
-FARM.semen = { perSow: 2, unit: "팩", deadline: "16:00", alerts: ["13:00", "15:30"] };
+// lead = 교배 며칠 전에 주문하나(당일 주문은 안 됨 · 대표 2026-12-31). 그날이 일요일이면 토요일로 당김
+FARM.semen = { lead: 2, perSow: 2, unit: "팩", deadline: "16:00", alerts: ["13:00", "15:30"] };
 
 // 아침 점검: 도는 순서대로. ★ 확인 필요: 목표 온도, 돈사별 추가 항목
 // 당일 기록 마감 시각 (지나면 다음 날 ‘기록 누락’ 할 일로 다시 알림 · 대표 설정에서 바꿈)
@@ -2408,7 +2410,7 @@ const activeSows = () => memo("act", () => state.sows.filter(s => !culledRec(s.i
 const STATUS_KEYS = [
   ["후보", "후보돈"],
   ["발정대기", "발정 대기"],
-  ["확인전", "확인 전"],
+  ["확인전", "임신 확정 전"],
   ["임신", "임신"],
   ["분만임박", "분만 임박"],
   ["포유", "포유"],
@@ -4124,21 +4126,32 @@ function delta(r) {
   if (r.type === "약품") return -(r.data.qty || 1);
   return -1;
 }
+// 정액 주문일 = 교배 이틀 전(FARM.semen.lead), 일요일이면 토요일
+const semenBy = m => {
+  const d = addDays(m, -FARM.semen.lead);
+  return dow(d) === 0 ? addDays(d, -1) : d;
+};
 function semenOrder() {
-  const tmr = addDays(TODAY, 1);
-  let n = 0;
+  let n = 0,
+    on = null; // 가장 빠른 교배 예정일
+  const add = (m, k) => {
+    n += k;
+    if (!on || m < on) on = m;
+  };
   activeSows().forEach(s => {
     const i = statusOf(s);
     if (i.stage === "이유") {
-      const d = diff(i.since, tmr);
-      if (d >= 4 && d <= 7) n++;
-    } else if (i.stage === "재교배") n++;
+      const m = mateOn(i.since);
+      if (semenBy(m) <= TODAY && diff(i.since, TODAY) <= 7) add(m < TODAY ? TODAY : m, 1);
+    } else if (i.stage === "재교배") add(TODAY, 1);
   });
-  n += reguMateTomorrow(); // 레규 동기화 그룹: 정시 교배 첫날 전날, 그 그룹 두수도 더함(84)
+  reguMateDue().forEach(x => add(x.on, x.n)); // 레규 동기화 그룹 정시 교배(84)
   const doses = n * state.cfg.semenPerSow,
     stock = state.items.filter(x => x.cat === "정액" && !x.hidden).reduce((s, x) => s + (stockOf(x).qty || 0), 0);
-  return { n, doses, stock, order: Math.max(0, doses - stock) };
+  return { n, on, doses, stock, order: Math.max(0, doses - stock) };
 }
+// ‘1/4(월) 교배 2두’ · 이미 교배할 모돈이면 ‘지금 교배할 2두’
+const semenWhen = so => (so.on > TODAY ? `${kDate(so.on)}부터 교배 예정 ${so.n}두` : `지금 교배할 모돈 포함 ${so.n}두`);
 // 정액 주문 마감 시계: 13:00 주의, 15:30 긴급, 16:00 마감
 function semenClock() {
   const n = new Date(),
@@ -4180,13 +4193,13 @@ function extraTodos() {
     { k: "bvax", t: "돈군 백신 (이번 주 · 누락)", items: bv, act: "bvax" },
     {
       k: "order",
-      t: "정액 주문 (내일 교배 예정)",
+      t: "정액 주문 (교배 이틀 전)",
       items:
         so.order > 0
           ? [
               {
                 order: so,
-                label: `${semenClock().txt} · 내일 교배 예정 ${so.n}두 × ${state.cfg.semenPerSow}${FARM.semen.unit} = ${so.doses}${FARM.semen.unit} · 재고 ${so.stock}${FARM.semen.unit} → ${so.order}${FARM.semen.unit} 주문`,
+                label: `${semenClock().txt} · ${semenWhen(so)} × ${state.cfg.semenPerSow}${FARM.semen.unit} = ${so.doses}${FARM.semen.unit} · 재고 ${so.stock}${FARM.semen.unit} → ${so.order}${FARM.semen.unit} 주문`,
                 sev: semenClock().sev
               }
             ]
@@ -5331,7 +5344,7 @@ function vBarnMap() {
   h += real ? `<div class="bm-wrap">${vBarnSvg(b, z)}</div>` : vBarnList(b);
   h += `<div class="legend bm-lg">${[
     ["preg", "임신"],
-    ["mate", "교배·확인 전"],
+    ["mate", "교배·확정 전"],
     ["heat", "이유 후 발정 대기"],
     ["ret", "재발·공태"],
     ["due", "분만 임박"],
@@ -9301,7 +9314,7 @@ function vDrug() {
   let h = `<div class="pagehd" style="justify-content:space-between"><h2>약품·재고</h2><button class="act pri" type="button" data-a="input" data-v="재고">+ 입고·사용·실사</button></div>`;
   h += `<div class="chips">${["전체", "사료", ...CATS].map(c => `<button type="button" class="chip ${cf === c ? "on" : ""}" data-a="drugCat" data-v="${c}">${c} ${c === "전체" ? state.items.filter(i => !i.hidden).length : c === "사료" ? feedKinds().length : state.items.filter(i => !i.hidden && i.cat === c).length}</button>`).join("")}</div>`;
   if (so.order && (cf === "전체" || cf === "정액"))
-    h += `<div class="banner"><b>정액 주문</b><span>내일 교배 예정 ${so.n}두 × ${state.cfg.semenPerSow}${FARM.semen.unit} = ${so.doses}${FARM.semen.unit} · 재고 ${so.stock}${FARM.semen.unit} → <b>${so.order}${FARM.semen.unit}</b> 오늘 ${FARM.semen.deadline}까지 주문</span></div>`;
+    h += `<div class="banner"><b>정액 주문</b><span>${semenWhen(so)} × ${state.cfg.semenPerSow}${FARM.semen.unit} = ${so.doses}${FARM.semen.unit} · 재고 ${so.stock}${FARM.semen.unit} → <b>${so.order}${FARM.semen.unit}</b> 오늘 ${FARM.semen.deadline}까지 주문</span></div>`;
   if (cf === "사료") return h + vFeedBins() + vFeedDev() + vFeedPlan();
   if (["전체", "백신"].includes(cf))
     h += `<button class="mitem" type="button" data-a="vxOpen" data-v=""><span class="ic" style="background:var(--accent-soft);color:var(--accent)">💉</span><span><b>${t("백신 재고")} ›</b><small>${
@@ -9937,7 +9950,7 @@ const DASH_P = {
     const c = statusCounts(),
       L = [
         ["임신", "임신"],
-        ["확인전", "확인 전"],
+        ["확인전", "확정 전"],
         ["포유", "포유"],
         ["발정대기", "발정 대기"],
         ["재발공태", "재발·공태"],
@@ -10466,8 +10479,8 @@ const TR = {
   남은: ["còn", "बाँकी", "នៅសល់", "เหลือ"],
   "발정 관찰": ["Theo dõi động dục", "गर्मी हेर्नु", "តាមដានកំដៅ", "สังเกตการเป็นสัด"],
   "발정 대기": ["Chờ động dục", "गर्मी पर्खाइ", "រង់ចាំកំដៅ", "รอเป็นสัด"],
-  "확인 전": ["Chưa kiểm tra", "जाँच बाँकी", "មិនទាន់ពិនិត្យ", "ยังไม่ตรวจ"],
-  "교배 · 확인 전": ["Đã phối · chưa kiểm tra", "प्रजनन · जाँच बाँकी", "បង្កាត់ · មិនទាន់ពិនិត្យ", "ผสมแล้ว · ยังไม่ตรวจ"],
+  "확정 전": ["Chưa kiểm tra", "जाँच बाँकी", "មិនទាន់ពិនិត្យ", "ยังไม่ตรวจ"],
+  "교배 · 확정 전": ["Đã phối · chưa kiểm tra", "प्रजनन · जाँच बाँकी", "បង្កាត់ · មិនទាន់ពិនិត្យ", "ผสมแล้ว · ยังไม่ตรวจ"],
   임신: ["Mang thai", "गर्भवती", "ពពោះ", "ตั้งท้อง"],
   "분만 임박": ["Sắp đẻ", "ब्याउन लागेको", "ជិតកើតកូន", "ใกล้คลอด"],
   포유: ["Đang nuôi con", "दूध खुवाउँदै", "បំបៅកូន", "เลี้ยงลูก"],
@@ -10689,11 +10702,11 @@ const TR = {
     "វ៉ាក់សាំងក្រុម (សប្ដាហ៍នេះ · ខកខាន)",
     "วัคซีนกลุ่ม (สัปดาห์นี้ · ตกหล่น)"
   ],
-  "정액 주문 (내일 교배 예정)": [
-    "Đặt tinh (phối ngày mai)",
-    "वीर्य अर्डर (भोलि प्रजनन)",
-    "កុម្ម៉ង់ទឹកកាម (បង្កាត់ស្អែក)",
-    "สั่งน้ำเชื้อ (ผสมพรุ่งนี้)"
+  "정액 주문 (교배 이틀 전)": [
+    "Đặt tinh (2 ngày trước phối)",
+    "वीर्य अर्डर (प्रजननको २ दिन अघि)",
+    "កុម្ម៉ង់ទឹកកាម (២ ថ្ងៃមុនបង្កាត់)",
+    "สั่งน้ำเชื้อ (2 วันก่อนผสม)"
   ],
   "재고 부족": ["Thiếu hàng", "मौज्दात कम", "ស្តុកខ្វះ", "สต็อกไม่พอ"],
   완료: ["xong", "सकियो", "រួច", "เสร็จ"],
@@ -12298,7 +12311,7 @@ Object.assign(TR, {
   축소: ["Thu nhỏ", "सानो", "បង្រួម", "ย่อ"],
   확대: ["Phóng to", "ठूलो", "ពង្រីក", "ขยาย"],
   임신: ["Mang thai", "गर्भ", "ពពោះ", "อุ้มท้อง"],
-  "교배·확인 전": ["Đã phối·chưa khám", "मिलन·जाँच अघि", "បង្កាត់·មុនពិនិត្យ", "ผสม·ก่อนตรวจ"],
+  "교배·확정 전": ["Đã phối·chưa khám", "मिलन·जाँच अघि", "បង្កាត់·មុនពិនិត្យ", "ผสม·ก่อนตรวจ"],
   "이유 후 발정 대기": ["Chờ động dục sau cai", "छुटाइपछि गर्मी पर्खाइ", "រង់ចាំកំដៅ", "รอสัดหลังหย่านม"],
   "분만 임박": ["Sắp đẻ", "ब्याँत नजिक", "ជិតកើត", "ใกล้คลอด"],
   포유: ["Nuôi con", "दूध", "បំបៅ", "เลี้ยงลูก"],
@@ -12484,7 +12497,7 @@ Object.assign(TR, {
   "이유 → 교배": ["Cai sữa → phối", "छुटाउने → मिलन", "ផ្តាច់ → បង្កាត់", "หย่านม → ผสม"],
   "복당 실산": ["Sơ sinh sống/ổ", "जीवित/ब्याँत", "រស់/ក្រុម", "มีชีวิต/ครอก"],
   "복 판정": ["ổ đã xác định", "ब्याँत निर्णय", "ក្រុមបានវាយ", "ครอกที่ตัดสินแล้ว"],
-  "교배·확인 전": ["Đã phối, chờ khám", "मिलन, जाँच अघि", "បង្កាត់ មុនពិនិត្យ", "ผสมแล้ว รอตรวจ"],
+  "교배·확정 전": ["Đã phối, chờ khám", "मिलन, जाँच अघि", "បង្កាត់ មុនពិនិត្យ", "ผสมแล้ว รอตรวจ"],
   "교배 → 임신 → 분만 → 이유 사이클 한 화면": [
     "Chu kỳ phối → mang thai → đẻ → cai sữa",
     "मिलन → गर्भ → ब्याँत → छुटाउने",
@@ -12984,6 +12997,9 @@ Object.assign(TR, {
     "เกณฑ์ 2ml · แม่สุกรท้องแรก 5ml"
   ]
 });
+Object.assign(TR, {
+  "임신 확정 전": ["Chưa xác nhận mang thai", "गर्भ पक्का हुन बाँकी", "មិនទាន់បញ្ជាក់ផ្ទៃពោះ", "ยังไม่ยืนยันท้อง"]
+});
 /* ================= v0.3 · 목록·계정·권한 ================= */
 const SEMENS = ["듀록 정액", "요크셔 정액", "랜드레이스 정액", "자연교배"],
   DESTS = ["○○도축장", "△△공판장"];
@@ -13081,7 +13097,7 @@ function statusOf0(s) {
   } else if (st.stage === "교배") {
     d = diff(st.mate, REF);
     key = "확인전";
-    label = t("교배 · 확인 전");
+    label = t("교배 · 확정 전");
     sub = `${t("교배")} D+${d}`;
     heat = d >= 18 && d <= 24;
     cls = "c-mate";
@@ -13352,7 +13368,7 @@ function vHome() {
     [
       ["heat", "발정 관찰"],
       ["발정대기", "발정 대기"],
-      ["확인전", "확인 전"],
+      ["확인전", "확정 전"],
       ["임신", "임신"],
       ["분만임박", "분만 임박"],
       ["포유", "포유"],
@@ -13425,7 +13441,7 @@ function itemShort(it) {
                             : it.item
                               ? it.item.name
                               : it.order
-                                ? `${t("정액 주문 (내일 교배 예정)").split(" (")[0]} ${it.order.order}`
+                                ? `${t("정액 주문 (교배 이틀 전)").split(" (")[0]} ${it.order.order}`
                                 : it.day
                                   ? t(it.day.barn)
                                   : t(it.r.data.barn); // 돈사 이름은 작업자 언어로 (밤 점검 2026-12-16)
@@ -14684,7 +14700,7 @@ function vCriteria() {
 }
 const BULK_ST = [
   ["임신", "임신 중", "마지막 교배일"],
-  ["확인전", "교배 후 확인 전", "교배일"],
+  ["확인전", "교배 후 임신 확정 전", "교배일"],
   ["포유", "포유 중", "분만일"],
   ["이유", "이유 후 발정 대기", "이유일"],
   ["재발", "재발·공태", "확인한 날"],
@@ -19127,7 +19143,7 @@ const BR_STAGES = [
   ["후보", "후보돈"],
   ["발정대기", "발정 대기"],
   ["재발공태", "재발·공태"],
-  ["확인전", "교배·확인 전"],
+  ["확인전", "교배·확정 전"],
   ["임신", "임신"],
   ["분만임박", "분만 임박"],
   ["포유", "포유"]
@@ -19572,14 +19588,11 @@ function reguMateSows() {
   });
   return s;
 }
-// 정액: 정시 교배 첫날 전날, 그 그룹 두수도 내일 교배 예정에 더함 (1두 2팩 = 4회분)
-function reguMateTomorrow() {
-  const tmr = addDays(TODAY, 1);
-  let add = 0;
-  reguGroups().forEach(g => {
-    if (reguMating(g.data)[0].date === tmr) add += g.data.sows.length;
-  });
-  return add;
+// 정액: 정시 교배 첫날 이틀 전(semenBy, 40)부터 첫날 전날까지 그 그룹 두수도 더함 (1두 2팩 = 4회분)
+function reguMateDue() {
+  return reguGroups()
+    .map(g => ({ on: reguMating(g.data)[0].date, n: g.data.sows.length }))
+    .filter(x => semenBy(x.on) <= TODAY && TODAY < x.on);
 }
 // 정시 교배 기록: 그룹 모돈 칩(빠진 모돈은 눌러서 빼기) → 회차(1차~4차)로 한 번에
 function reguMateSheet(id) {
@@ -20605,7 +20618,37 @@ const SY_DEFAULT = ENV === "prod" ? SY_REAL : "";
 })();
 // ---- 디스코드 시간 알림: 앱이 오늘 알림 계획(state.alarm.plan)을 만들어 서버로 동기화 → 서버 alarmTick(5분마다)이 시각이 되면 보냄 ----
 // 앱이 계산(할 일·일정·날씨 등 기존 로직 그대로) · 서버는 시각만 봄. 시험: state.alarm.test={day,at} → 그날 모든 알림을 그 시각에 + 기록 알림 예시
-const ALARM_T = { todo: "07:30", wx: "07:30", semen1: "13:00", semen2: "15:30", eve: "18:00", close: "21:00" };
+const ALARM_T = {
+  brief: "07:30",
+  todo: "07:30",
+  wx: "07:30",
+  semen1: "13:00",
+  semen2: "15:30",
+  eve: "18:00",
+  close: "21:00"
+};
+// 아침 브리핑 문장(대표 2026-12-31): 디스코드 07:30 · 서버 alarm§plan 의 ‘날짜|brief’ 에도 그대로 있어 다른 비서가 읽을 수 있음
+function binRooms() {
+  return feedTable()
+    .filter(r => r.bin && r.kg != null)
+    .map(r => ({ name: r.bin.name, kg: r.kg, days: r.days, room: binCap(r.bin) - r.kg }))
+    .filter(x => x.room >= FARM.feed.roomKg);
+}
+function briefing() {
+  const so = semenOrder(),
+    ton = k => (Math.floor(k / 100) / 10).toFixed(1) + "톤",
+    out = [];
+  if (so.order > 0)
+    out.push(
+      `정액 ${so.order}${FARM.semen.unit} 주문하세요 · ${semenWhen(so)} · 재고 ${so.stock}${FARM.semen.unit} · 오늘 ${FARM.semen.deadline} 마감`
+    );
+  binRooms().forEach(x =>
+    out.push(
+      `${x.name} ${ton(x.room)} 더 들어갑니다 · 남은 사료 ${ton(x.kg)}${x.days == null ? "" : ` · ${x.days}일분`}`
+    )
+  );
+  return out;
+}
 function alarmPlan() {
   const A = state.alarm || {},
     T0 = A.test && A.test.day === TODAY ? A.test.at : null,
@@ -20623,6 +20666,14 @@ function alarmPlan() {
       }
     },
     list = (a, n = 6) => a.slice(0, n).join(", ") + (a.length > n ? ` 외 ${a.length - n}` : "");
+  // 0 아침 브리핑: 정액 주문(교배 이틀 전) · 사료 빈 여유 공간
+  const br = briefing();
+  add(
+    "brief",
+    ALARM_T.brief,
+    br.length ? "☀ 아침 브리핑\n" + br.map(x => "• " + x).join("\n") : "",
+    "☀ 아침 브리핑\n• 정액 4팩 주문하세요\n• 임신사 빈 3.2톤 더 들어갑니다"
+  );
   // 1 아침: 오늘 할 일 묶음
   let T = [];
   try {
@@ -20651,8 +20702,7 @@ function alarmPlan() {
   try {
     so = semenOrder();
   } catch (e) {}
-  const sm =
-    so.order > 0 ? `🧪 정액 주문 ${so.order}팩 필요 (교배 예정 ${so.n}두 · 재고 ${so.stock}팩) · 마감 16:00` : "";
+  const sm = so.order > 0 ? `🧪 정액 주문 ${so.order}팩 필요 (${semenWhen(so)} · 재고 ${so.stock}팩) · 마감 16:00` : "";
   add("semen1", ALARM_T.semen1, sm, "🧪 정액 주문 4팩 필요 (교배 예정 2두 · 재고 0팩) · 마감 16:00");
   add("semen2", ALARM_T.semen2, sm && "⏰ 30분 남음 · " + sm);
   // 4 저녁: 내일 일정 (분만·이유·교배·임신확인·백신·입식)

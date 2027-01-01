@@ -130,7 +130,7 @@ function vHome() {
     [
       ["heat", "발정 관찰"],
       ["발정대기", "발정 대기"],
-      ["확인전", "확인 전"],
+      ["확인전", "확정 전"],
       ["임신", "임신"],
       ["분만임박", "분만 임박"],
       ["포유", "포유"],
@@ -203,7 +203,7 @@ function itemShort(it) {
                             : it.item
                               ? it.item.name
                               : it.order
-                                ? `${t("정액 주문 (내일 교배 예정)").split(" (")[0]} ${it.order.order}`
+                                ? `${t("정액 주문 (교배 이틀 전)").split(" (")[0]} ${it.order.order}`
                                 : it.day
                                   ? t(it.day.barn)
                                   : t(it.r.data.barn); // 돈사 이름은 작업자 언어로 (밤 점검 2026-12-16)

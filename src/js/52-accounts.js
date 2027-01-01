@@ -95,7 +95,7 @@ function statusOf0(s) {
   } else if (st.stage === "교배") {
     d = diff(st.mate, REF);
     key = "확인전";
-    label = t("교배 · 확인 전");
+    label = t("교배 · 확정 전");
     sub = `${t("교배")} D+${d}`;
     heat = d >= 18 && d <= 24;
     cls = "c-mate";

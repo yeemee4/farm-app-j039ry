@@ -4,7 +4,7 @@ const BR_STAGES = [
   ["후보", "후보돈"],
   ["발정대기", "발정 대기"],
   ["재발공태", "재발·공태"],
-  ["확인전", "교배·확인 전"],
+  ["확인전", "교배·확정 전"],
   ["임신", "임신"],
   ["분만임박", "분만 임박"],
   ["포유", "포유"]
@@ -449,14 +449,11 @@ function reguMateSows() {
   });
   return s;
 }
-// 정액: 정시 교배 첫날 전날, 그 그룹 두수도 내일 교배 예정에 더함 (1두 2팩 = 4회분)
-function reguMateTomorrow() {
-  const tmr = addDays(TODAY, 1);
-  let add = 0;
-  reguGroups().forEach(g => {
-    if (reguMating(g.data)[0].date === tmr) add += g.data.sows.length;
-  });
-  return add;
+// 정액: 정시 교배 첫날 이틀 전(semenBy, 40)부터 첫날 전날까지 그 그룹 두수도 더함 (1두 2팩 = 4회분)
+function reguMateDue() {
+  return reguGroups()
+    .map(g => ({ on: reguMating(g.data)[0].date, n: g.data.sows.length }))
+    .filter(x => semenBy(x.on) <= TODAY && TODAY < x.on);
 }
 // 정시 교배 기록: 그룹 모돈 칩(빠진 모돈은 눌러서 빼기) → 회차(1차~4차)로 한 번에
 function reguMateSheet(id) {

@@ -555,7 +555,7 @@ function vBarnMap() {
   h += real ? `<div class="bm-wrap">${vBarnSvg(b, z)}</div>` : vBarnList(b);
   h += `<div class="legend bm-lg">${[
     ["preg", "임신"],
-    ["mate", "교배·확인 전"],
+    ["mate", "교배·확정 전"],
     ["heat", "이유 후 발정 대기"],
     ["ret", "재발·공태"],
     ["due", "분만 임박"],
