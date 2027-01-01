@@ -80,7 +80,7 @@ Object.assign(A, {
     $("#sheetRoot").innerHTML =
       `<div class="scrim" data-a="scrim"><div class="sheet"><div class="sh-hd"><h2>${esc(t(b))} ${id}${t("방")}</h2><button class="x" type="button" data-a="closeSheet">${t("닫기")}</button></div><div class="sh-bd"><div class="pen-big">${w != null ? `${w}${t("주령")}` : t("주령 모름")}</div>${x ? (ROOKIE ? `<div class="sow-meta">${esc(bName(x.k))}</div>` : batchCard(x)) : `<div class="sow-meta">${t("아직 돈군이 정해지지 않은 방")}</div>`}
       <div class="sec-t">${t("맞은 백신")}</div><div>${H.length ? H.map(h => `<span class="sd done">${esc(t(h.vax))} ${kDate(h.day)}</span>`).join(" ") : `<small class="sow-meta">${t("맞은 기록 없음")}</small>`}</div>${
-        ROOKIE
+        ROOKIE || !penMine(v)
           ? ""
           : `<div class="panel" style="margin-top:14px">${step("pnW", "주령", w)}${step("pnN", "두수", (state.penN || {})[v])}</div><button class="save" type="button" data-a="penSave" data-v="${esc(v)}">${t("저장")}</button><div class="acts"><button class="act" type="button" data-a="penVax" data-v="${esc(v)}">${t("백신 기록")}</button>${w != null || H.length ? `<button class="act" type="button" data-a="penMove" data-v="${esc(v)}">${t("옮기기")}</button><button class="act" type="button" data-a="pvClear" data-v="${esc(v)}">${t("비우기")}</button>` : ""}</div>`
       }</div></div></div>`;
@@ -98,6 +98,8 @@ Object.assign(A, {
       else if (state.penOf) delete state.penOf[v];
       (state.penAge = state.penAge || {})[v] = { born: addDays(TODAY, -7 * w), at: TODAY };
     }
+    if (!can("admin"))
+      ((state.penAge = state.penAge || {})[v] = state.penAge[v] || { born: addDays(TODAY, -7 * w), at: TODAY }).by = ME;
     state.penN = state.penN || {};
     if (N) state.penN[v] = N;
     else delete state.penN[v];

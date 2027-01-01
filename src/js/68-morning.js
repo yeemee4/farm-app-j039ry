@@ -58,7 +58,7 @@ function vMorning() {
         <div class="f"><label for="amMemo">${t("메모 (선택)")}</label><input type="text" id="amMemo" value="${esc(O.memo)}" placeholder="${t("예: 3번 급수기 막힘 → 교체")}"></div>
         <div class="acts"><button class="act pri" type="button" data-a="amSave">${t("저장")}</button><button class="act" type="button" data-a="amCancel">${t("취소")}</button></div>`;
     } else if (x)
-      h += `<div class="sow-meta">${x.time} · ${x.temp !== "" ? x.temp + "℃ · " : ""}${esc(pName(x.user))}${x.memo ? " · " + esc(x.memo) : ""}</div><div class="sow-meta" style="font-weight:700;color:${iss.length ? "var(--red)" : "var(--accent)"}">${iss.length ? iss.join(" · ") : t("이상 없음")}</div><div class="acts"><button class="act" type="button" data-a="amOpen" data-v="${esc(r.barn)}">${t("고치기")}</button></div>`;
+      h += `<div class="sow-meta">${x.time} · ${x.temp !== "" ? x.temp + "℃ · " : ""}${esc(pName(x.user))}${x.memo ? " · " + esc(x.memo) : ""}</div><div class="sow-meta" style="font-weight:700;color:${iss.length ? "var(--red)" : "var(--accent)"}">${iss.length ? iss.join(" · ") : t("이상 없음")}</div><div class="acts">${can("edit", x) ? `<button class="act" type="button" data-a="amOpen" data-v="${esc(r.barn)}">${t("고치기")}</button>` : ""}</div>`;
     else
       h += `<div class="acts"><button class="act pri" type="button" data-a="amOpen" data-v="${esc(r.barn)}">${t("점검 기록")}</button></div>`;
     h += `</div>`;
@@ -75,8 +75,46 @@ function amHomeCard() {
       .map(r => `${t(r.barn)} ${amIssues(r, D[r.barn]).join("·")}`);
   return `<button class="todo ${fin ? "alldone" : ""}" type="button" data-a="tab" data-v="morning"><span class="bar" style="background:${fin ? "var(--accent)" : late ? "var(--red)" : "var(--amber)"}"></span><span><b>${t("아침 점검")}</b><small>${fin ? esc([t("모두 완료"), ...iss].join(" · ")) : `${FARM.morning.due}${t("까지")} · ${t("남은")} ${P.all - P.done}`}</small></span><span class="n">${P.done}<small>/${P.all}</small></span></button>`;
 }
+// 적던 돈사(ui.am) 저장. 다른 돈사·큰 버튼·뒤로를 눌러 나갈 때도 적은 것이 있으면 이것으로 저장(말없이 사라지던 것 · 2027-01-01)
+function amPut() {
+  const O = ui.am,
+    val = id => $("#" + id).value;
+  state.am = state.am || {};
+  (state.am[TODAY] = state.am[TODAY] || {})[O.barn] = {
+    time: val("amTime") || nowHM(),
+    temp: val("amTemp"),
+    water: val("amWater"),
+    bad: O.bad,
+    memo: val("amMemo").trim(),
+    user: state.user,
+    uid: ME,
+    at: new Date().toISOString()
+  };
+  ui.am = null;
+  save();
+}
+function amKeep() {
+  const O = ui.am;
+  if (!O) return;
+  if (!$("#amTemp")) return (ui.am = null);
+  const x = amDay(TODAY)[O.barn] || {},
+    s = v => String(v == null ? "" : v).trim(),
+    same =
+      s($("#amTemp").value) === s(x.temp) &&
+      s($("#amWater").value) === s(x.water) &&
+      s($("#amMemo").value) === s(x.memo) &&
+      O.bad.join() === (x.bad || []).join();
+  if (same) return (ui.am = null);
+  const b = O.barn;
+  amPut();
+  toast(`${t(b)} ${t("저장했습니다")}`);
+}
+BEFORE_RENDER.push(() => {
+  if (ui.am && tab !== "morning") amKeep();
+});
 Object.assign(A, {
   amOpen: v => {
+    amKeep();
     const x = amDay(TODAY)[v];
     ui.am = {
       barn: v,
@@ -102,19 +140,9 @@ Object.assign(A, {
     render();
   },
   amSave: () => {
-    const O = ui.am;
-    state.am = state.am || {};
-    (state.am[TODAY] = state.am[TODAY] || {})[O.barn] = {
-      time: $("#amTime").value || nowHM(),
-      temp: $("#amTemp").value,
-      water: $("#amWater").value,
-      bad: O.bad,
-      memo: $("#amMemo").value.trim(),
-      user: state.user,
-      at: new Date().toISOString()
-    };
-    ui.am = null;
-    save();
+    const T = $("#amTemp").value;
+    if (T !== "" && (+T < -20 || +T > 45) && !confirm(`${T}℃ — ${t("온도가 맞나요?")}`)) return;
+    amPut();
     toast(t("저장했습니다"));
     render();
     setTimeout(feedOrderPop, 250); /* 아침 점검 끝 → 주말·휴일 앞날이면 사료 주문 팝업(82) */

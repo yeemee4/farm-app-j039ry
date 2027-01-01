@@ -55,7 +55,7 @@ function vRookieHome() {
   h += dayCard() + questGauge(buildTodos()) + amHomeCard();
   h += `<div class="sec-t">${t("나에게 맡긴 일")}</div>`;
   h += mine.length ? mine.map(todoBtn).join("") : `<div class="empty">${t("오늘 나에게 맡긴 일이 없습니다.")}</div>`;
-  h += `<div class="sec-t">${t("오늘 입력")}</div><div class="qgrid">${ROOKIE_Q.filter(
+  h += `<div class="sec-t">${t("즐겨찾기")}</div><div class="qgrid">${ROOKIE_Q.filter(
     q => QUICK.includes(q) && !(state.labels.hide || {})[q]
   )
     .map(quickBtn)

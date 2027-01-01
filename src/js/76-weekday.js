@@ -260,7 +260,7 @@ function dayCard() {
             : `<span>${t("오늘 대상 없음")}</span>`,
       go = s.left
         ? `<button class="act pri" type="button" data-a="todo" data-v="${s.open}">${t("하기")}</button>`
-        : s.manual
+        : s.manual && !(s.lg && !can("edit", s.lg))
           ? `<button class="act ${s.lg ? "" : "pri"}" type="button" data-a="wkDone" data-v="${j.k}">${s.lg ? t("취소") : t("했어요")}</button>`
           : "";
     return `<div class="wk-row ${s.done ? "done" : ""}"><b class="wk-n">${i + 1}</b><div class="wk-t"><b>${t(j.n)}${wkWho(j) ? ` <i class="wk-b">${wkWho(j)}</i>` : ""}</b><small>${st}</small>${s.who.length ? `<small class="wk-who">${esc(s.who.slice(0, 5).join(", "))}${s.who.length > 5 ? " …" : ""}</small>` : ""}</div><button class="act" type="button" data-a="wkHow" data-v="${j.k}" aria-expanded="${op}">${t("방법")}</button>${go}</div>${op ? `<div class="wk-how">${t(j.how)}</div>` : ""}`;
@@ -275,6 +275,7 @@ function dayCard() {
   );
 }
 function vWeek() {
+  if (ui.wkEdit && wkBoss()) return vWeekSet();
   const wd = wkNo(TODAY);
   let h = `<div class="pagehd"><button class="back" type="button" data-a="tab" data-v="home">‹ ${t("홈")}</button><h2>${t("요일표")}</h2></div>`;
   if (vaxBi().on)
@@ -284,28 +285,36 @@ function vWeek() {
     return `<div class="panel wk-day ${i + 1 === wd ? "on" : ""}"><b>${t(n + "요일")}${i + 1 === wd ? ` · ${t("오늘")}` : ""}</b><div>${J.map(j => t(j.n) + (wkWho(j) ? `(${wkWho(j)})` : "")).join(" · ") || t("기본 관리만 하는 날")}</div>${wkOff(i + 1) ? `<div class="wk-off">🌙 ${wkOff(i + 1)}</div>` : ""}</div>`;
   }).join("");
   h += `<div class="note">${t("매일: 아침 점검 · 사료 확인 · 폐사 확인")}</div>`;
-  if (can("admin") && !ROOKIE)
-    h +=
-      `<div class="sec-t">${t("백신 주기")}</div><div class="panel"><div class="chipwrap">${[
-        ["", "매주"],
-        ["0", "격주 · 이번 주부터"],
-        ["7", "격주 · 다음 주부터"]
-      ]
-        .map(
-          ([v, n]) =>
-            `<button type="button" class="chip wrap ${(vaxBi().on ? (vaxWeek(TODAY) ? "0" : "7") : "") === v ? "on" : ""}" data-a="wkBi" data-v="${v}">${t(n)}</button>`
-        )
-        .join(
-          ""
-        )}</div><div class="note">${t("두 주에 태어난 새끼를 한 돈군(약 100두)으로 묶어 같은 날 놓습니다. 모돈 백신은 분만에 너무 가까워지면 일주일 당깁니다.")}</div></div><div class="sec-t">${t("요일 바꾸기")}</div><div class="panel">` +
-      WK_JOBS.filter(j => FARM.week[j.k])
-        .map(
-          j =>
-            `<div class="f"><span class="lb">${t(j.n)}</span><div class="chipwrap">${WK_NAMES.map((n, i) => `<button type="button" class="chip wrap ${wkD(j.k).includes(i + 1) ? "on" : ""}" data-a="wkSet" data-v="${j.k}" data-k="${i + 1}">${t(n)}</button>`).join("")}</div></div>`
-        )
-        .join("") +
-      `</div>`;
+  // 직원은 그날 할 일만, 대표는 아래 버튼 안에서 요일·백신 주기를 바꿈 (대표 2027-01-01)
+  if (wkBoss())
+    h += `<button class="act" type="button" data-a="wkEdit" data-v="1" style="width:100%;padding:15px;font-size:16px;margin-top:6px">⚙ ${t("요일·백신 주기 바꾸기")} ›</button>`;
   return h;
+}
+const wkBoss = () => can("admin") && !ROOKIE;
+function vWeekSet() {
+  const h = `<div class="pagehd"><button class="back" type="button" data-a="wkEdit" data-v="">‹ ${t("요일표")}</button><h2>${t("요일·백신 주기 바꾸기")}</h2></div>`;
+  return (
+    h +
+    `<div class="sec-t">${t("백신 주기")}</div><div class="panel"><div class="chipwrap">${[
+      ["", "매주"],
+      ["0", "격주 · 이번 주부터"],
+      ["7", "격주 · 다음 주부터"]
+    ]
+      .map(
+        ([v, n]) =>
+          `<button type="button" class="chip wrap ${(vaxBi().on ? (vaxWeek(TODAY) ? "0" : "7") : "") === v ? "on" : ""}" data-a="wkBi" data-v="${v}">${t(n)}</button>`
+      )
+      .join(
+        ""
+      )}</div><div class="note">${t("두 주에 태어난 새끼를 한 돈군(약 100두)으로 묶어 같은 날 놓습니다. 모돈 백신은 분만에 너무 가까워지면 일주일 당깁니다.")}</div></div><div class="sec-t">${t("요일 바꾸기")}</div><div class="panel">` +
+    WK_JOBS.filter(j => FARM.week[j.k])
+      .map(
+        j =>
+          `<div class="f"><span class="lb">${t(j.n)}</span><div class="chipwrap">${WK_NAMES.map((n, i) => `<button type="button" class="chip wrap ${wkD(j.k).includes(i + 1) ? "on" : ""}" data-a="wkSet" data-v="${j.k}" data-k="${i + 1}">${t(n)}</button>`).join("")}</div></div>`
+      )
+      .join("") +
+    `</div>`
+  );
 }
 
 // ---- 정시 수정 호르몬 주사 ----
@@ -432,9 +441,14 @@ Object.assign(A, {
     const k = wkKey(v);
     state.todoLog = state.todoLog || {};
     if (state.todoLog[k]) delete state.todoLog[k];
-    else state.todoLog[k] = { memo: "", user: state.user, at: new Date().toISOString() };
+    else state.todoLog[k] = { memo: "", user: state.user, uid: ME, at: new Date().toISOString() };
     save();
     render();
+  },
+  wkEdit: v => {
+    ui.wkEdit = !!v && wkBoss();
+    render();
+    window.scrollTo(0, 0);
   },
   wkSet: (v, el) => {
     if (!can("admin")) return;
@@ -444,7 +458,9 @@ Object.assign(A, {
     if (!nx.length) return toast(t("요일을 하나는 골라야 합니다"));
     state.wk = { ...(state.wk || {}), [v]: nx };
     save();
-    render();
+    keepScroll(render);
+    const nm = L => L.map(x => t(WK_NAMES[x - 1])).join("·");
+    toast(`${t((WK_JOBS.find(j => j.k === v) || {}).n || "")}: ${nm(cur)} → ${nm(nx)}`);
   },
   wkBi: v => {
     if (!can("admin")) return;

@@ -57,7 +57,7 @@ function vStockBook() {
       <td>${adm ? `<button type="button" class="sk-par" data-a="skPar" data-v="${it.id}" aria-label="${t("적정 재고")}">` : ""}${lack ? `<b class="sk-low">${lack}</b>` : it.par > 0 && q !== null ? t("충분") : "–"}${adm ? "</button>" : ""}</td>
       <td>${
         skCan(it)
-          ? `<div class="sk-st"><button type="button" data-a="skN" data-v="-1" data-k="${it.id}" aria-label="${t("사용")}" ${q === null ? "disabled" : ""}>−</button><input type="text" inputmode="numeric" data-skn="${it.id}" value="${skTxt(v)}" placeholder="0" class="${v ? (v > 0 ? "in" : "out") : ""}" aria-label="${esc(it.name)} ${t("수량")}"><button type="button" data-a="skN" data-v="1" data-k="${it.id}" aria-label="${t("입고")}">+</button></div>`
+          ? `<div class="sk-st"><button type="button" data-a="skN" data-v="-1" data-k="${it.id}" aria-label="${t("사용")}" ${q === null ? "disabled" : ""}>−</button><input type="text" inputmode="numeric" data-skn="${it.id}" value="${(ui.skRaw || {})[it.id] ? ui.skRaw[it.id] + " ?" : skTxt(v)}" placeholder="0" class="${(ui.skRaw || {})[it.id] ? "ask" : v ? (v > 0 ? "in" : "out") : ""}" aria-label="${esc(it.name)} ${t("수량")}"><button type="button" data-a="skN" data-v="1" data-k="${it.id}" aria-label="${t("입고")}">+</button></div>`
           : `<span class="sow-meta">${t("대표")}</span>`
       }</td></tr>${
         ui.itemEdit === it.id
@@ -114,6 +114,14 @@ document.addEventListener("focusout", e => {
     id = el.dataset && el.dataset.skn;
   if (!id) return;
   const n = Math.abs(parseFloat(el.value.replace(/[^\d.]/g, "")));
+  const R = (ui.skRaw = ui.skRaw || {});
+  // 숫자만 치고 ＋ − 를 안 눌렀으면 들어온 것인지 쓴 것인지 모름 → 저장 안 하고 ＋ − 를 누르게 함(한 번도 안 센 품목은 지금 수량이라 그대로)
+  if (!isNaN(n) && n && !skP().d[id] && stockOf(itemById(id)).qty !== null) {
+    R[id] = n;
+    el.value = n + " ?";
+    el.className = "ask";
+    return toast(t("쓴 것은 − , 들어온 것은 + 를 눌러 주세요"));
+  }
   if (!isNaN(n)) skSet(id, skP().d[id] < 0 ? -n : n);
   const v = skP().d[id] || 0,
     b = $("#skSave"),
@@ -128,7 +136,11 @@ document.addEventListener("focusout", e => {
 Object.assign(A, {
   skN: (v, el) => {
     const id = el.dataset.k;
-    skSet(id, (skP().d[id] || 0) + Number(v));
+    const raw = (ui.skRaw || {})[id];
+    if (raw) {
+      delete ui.skRaw[id];
+      skSet(id, raw * Number(v));
+    } else skSet(id, (skP().d[id] || 0) + Number(v));
     keepScroll(render);
   },
   skPar: v => {
@@ -145,6 +157,7 @@ Object.assign(A, {
     toast(t("저장했습니다"));
   },
   skSave: () => {
+    if (Object.keys(ui.skRaw || {}).length) return toast(t("쓴 것은 − , 들어온 것은 + 를 눌러 주세요"));
     const P = skP(),
       L = Object.entries(P.d)
         .map(([id, n]) => ({ it: itemById(id), n }))

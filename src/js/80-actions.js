@@ -599,7 +599,7 @@ Object.assign(A, {
     go(v);
   },
   peSave: () => {
-    if (!can("cull")) return;
+    if (!can("admin")) return;
     peKeep();
     const s = state.sows.find(x => x.id === ui.sowId),
       nid = ui.pe.id || s.id;
@@ -663,6 +663,7 @@ function renameAcc(id) {
   const n = v.trim().slice(0, 20);
   if (!n || n === a.name) return;
   if (state.accounts.some(x => x.id !== id && x.name === n)) return toast(t("같은 이름의 계정이 있습니다"));
+  (state.accWas = state.accWas || {})[id] = [...new Set([...(state.accWas[id] || []), a.name])]; // 옛 이름으로 남은 기록도 자기 것으로(52 mineR)
   a.name = n;
   syncLists();
   save();

@@ -536,14 +536,24 @@ function suBuild(dry) {
   return { recs, sows, warn, cards: C.length };
 }
 // 카드 전부 → 기록·모돈 (초기 등록 '기록 만들기' · 모돈 탭 '모돈 추가' 저장(61a)이 함께 씀). 다시 해도 겹치지 않음
-function suApplyAll() {
+// only = 모돈 번호 하나: 그 카드만(‘모돈 추가’ 저장이 다른 모돈의 산차·위치를 예전 카드 값으로 되돌리던 것 · 2027-01-01)
+function suApplyAll(only) {
   const B = suBuild();
+  if (only) {
+    B.recs = B.recs.filter(r => r.data.sow === only || r.data.to === only);
+    B.sows = B.sows.filter(x => x.id === only);
+  }
   // 카드가 있는 모돈의 초기 등록 기록만 새로 만듦 — 카드가 없는 모돈(다른 휴대폰과 동시에 저장해 카드가 덮인 경우 등)의 기록은 지우지 않음 (밤 점검 2026-12-21)
-  const has = new Set(Object.values(suS().cards).map(c => c.id));
+  const has = new Set(only ? [only] : Object.values(suS().cards).map(c => c.id));
   state.records = state.records.filter(r => !(r.data && r.data.setup && has.has(r.data.sow))).concat(B.recs);
   B.sows.forEach(n => {
     const s = state.sows.find(x => x.id === n.id),
       v = Object.fromEntries(Object.entries(n).filter(([, x]) => x !== undefined));
+    // 분만 기록이 없는 카드는 이미 있는 모돈의 산차·후보 표시를 못 바꿈
+    if (s && v.gilt) {
+      delete v.gilt;
+      delete v.baseParity;
+    }
     if (s) Object.assign(s, v);
     else state.sows.push(v);
   });

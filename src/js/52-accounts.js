@@ -67,12 +67,65 @@ function pTitle(a) {
       .join(" ");
   return `${t(r)} ${pName(n)}`.trim();
 }
+// 고칠 권한(대표 2027-01-01): 설정·대표가 넣은 정보 = 대표만 · 직원은 자기가 만든 것만 고치기·지우기·옮기기, 나머지는 보기
+// uid = 만든 계정(이름이 바뀌어도 그대로) · uid 가 없는 옛 기록은 이름으로(바꾸기 전 이름 = state.accWas)
+function mineR(r) {
+  const m = me();
+  if (!r || !m) return false;
+  return r.uid ? r.uid === m.id : r.user === m.name || ((state.accWas || {})[m.id] || []).includes(r.user);
+}
+const sowMine = id => can("admin") || (state.sows.find(x => x.id === id) || {}).by === ME;
+// 방 정보(주령·두수): 비어 있거나 자기가 넣은 방만
+const penMine = v => {
+  const [b, id] = v.split("|");
+  return (
+    can("admin") || ((state.penAge || {})[v] || {}).by === ME || (penWeeks(b, id) == null && !(state.penN || {})[v])
+  );
+};
+// 방에 남이 놓은 백신 기록이 있으면 비우기·옮기기 못 함
+const penVaxMine = v => {
+  const [b, id] = v.split("|");
+  return !recsOf("돈군백신").some(r => r.data.barn === b && (r.data.pens || []).includes(id) && !mineR(r));
+};
+// 대표만 누를 수 있는 것(설정·기준) — 직원 화면에서는 버튼이 안 보이고 값만 보임
+const BOSS_ACTS =
+  "stStep tdMust tdRank supDose supNum gfOv gfWhy gfOvClr parG fOpt fCut holiAdd holiDel intk intkReset binSpec binDens fcByT flReset gSet gReset pySave memoEdit memoSave assign wdStep skPar skParSave itemHide niSave cfgStage cfgProg cfgSemen dashTog dashMove sgoal dashGoal closeBy accName accLang accActive naSave listHide listAdd qHide cfgDead bkSave mbAdd mbDel restoreOk cullR bmShow bmThird bmIss stOn stMv stReset suEmpty suApply syNotif alTest alTestOff peOpen peSave scEdit wkEdit wkSet wkBi taiTog reguStop reguUnstop".split(
+    " "
+  );
+const recId = id => state.records.find(x => x.id === id);
+const OWN_ACTS = {
+  edit: v => can("edit", recId(v)),
+  editRec: v => can("edit", recId(v)),
+  del: v => can("delete", recId(v)),
+  delOk: v => can("delete", recId(v)),
+  decReset: v => can("edit", recId(v)),
+  loc: (v, el) => sowMine(el.dataset.sow),
+  bmMove: v => sowMine(v),
+  stallPut: v => sowMine(v.split("|")[2]),
+  stallNew: v => !v.split("|")[2] || sowMine(v.split("|")[2]),
+  penSave: penMine,
+  pvClear: v => penMine(v) && penVaxMine(v),
+  pvMove: v => !v || (penMine(v) && penVaxMine(v)),
+  baPen: penMine,
+  amOpen: v => !amDay(TODAY)[v] || can("edit", amDay(TODAY)[v]),
+  wkDone: v => {
+    const l = (state.todoLog || {})[wkKey(v)];
+    return !l || can("edit", l);
+  }
+};
+const actOk = (a, v, el) => can("admin") || (!BOSS_ACTS.includes(a) && (!OWN_ACTS[a] || OWN_ACTS[a](v || "", el)));
+const actNo = a =>
+  t(BOSS_ACTS.includes(a) ? "대표만 바꿀 수 있습니다" : "내가 넣은 것만 고칠 수 있습니다. 대표님께 말씀해 주세요.");
+document.head.insertAdjacentHTML(
+  "beforeend",
+  `<style>${BOSS_ACTS.map(a => `body.staff [data-a="${a}"]:not(.on)`).join(",")}{display:none!important}</style>`
+);
 function can(x, r) {
   const m = me();
   if (!m) return false;
   const R = m.role;
   if (x === "admin") return R === "admin";
-  if (x === "edit") return R !== "worker" || (r && r.user === m.name);
+  if ((x === "edit" || x === "delete") && r) return R === "admin" || mineR(r);
   return R !== "worker"; // delete · cull · assign
 }
 const navLabel = k =>

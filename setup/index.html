@@ -930,13 +930,14 @@ body.sa-padon{padding-bottom:250px}
 .wkcard.mini .wk-n{width:20px;height:20px;font-size:12px}.wkcard.mini .wk-t b{font-size:14px}.wkcard.mini .wk-t small{font-size:12px}.wkcard.mini .wk-off{margin:2px 0;font-size:12.5px;font-weight:600}
 .wk-more{width:100%;min-height:40px;background:none;border:0;border-top:1px solid var(--line);color:var(--accent);font:inherit;font-size:13px;font-weight:700}
 /* 떠 있는 뒤로 버튼(77): 모든 화면·팝업 오른쪽 아래(설정에서 왼쪽) */
-.backfab{position:fixed;right:14px;bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:18;display:flex;align-items:center;gap:5px;height:48px;padding:0 17px 0 13px;border:0;border-radius:24px;background:#1D2420;color:#fff;font:inherit;font-size:16px;font-weight:800;box-shadow:0 3px 12px rgba(0,0,0,.3);opacity:.94}
-.backfab[hidden],body.login .backfab,body.tv .backfab{display:none}.backfab i{font-style:normal;font-size:25px;line-height:1;margin-top:-4px}.backfab:active{transform:scale(.96)}
+.backfab{position:fixed;right:14px;bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:18;display:flex;align-items:center;gap:3px;height:36px;padding:0 12px 0 9px;border:0;border-radius:18px;background:rgba(29,36,32,.56);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);color:#fff;font:inherit;font-size:14px;font-weight:700}.backfab::after{content:"";position:absolute;inset:-6px}
+.backfab[hidden],body.login .backfab,body.tv .backfab{display:none}.backfab i{font-style:normal;font-size:20px;line-height:1;margin-top:-3px}.backfab:active{transform:scale(.96)}
 .backfab.on-sheet{z-index:45}body.bf-right .tagbtn{right:auto;left:10px}
-body:has(#backFab:not([hidden])) main{padding-bottom:calc(146px + env(safe-area-inset-bottom,0px))}
-body:has(#backFab.on-sheet) .sheet{padding-bottom:calc(68px + env(safe-area-inset-bottom,0px))}
+body:has(#backFab:not([hidden])) main{padding-bottom:calc(128px + env(safe-area-inset-bottom,0px))}
+body:has(#backFab.on-sheet) .sheet{padding-bottom:calc(58px + env(safe-area-inset-bottom,0px))}
 .fi-row{margin-bottom:8px}.fi-row.hit{border:2px solid var(--accent)}.setrow .stepper.fi{grid-template-columns:48px 84px 48px}.setrow .stepper.fi button{height:48px;font-size:24px}.setrow .stepper.fi input{height:48px}
 .rk-hi{display:flex;align-items:center;gap:8px;font-size:20px}.rk-hi b{flex:1;font-weight:800}.rk-off{min-height:44px;padding:0 14px;color:var(--muted);font-size:14px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.sk-st input.ask{border-color:var(--red);color:var(--red)}
 /* ===== v0.5 현황판 대시보드 ===== */
 .dash{--bg:#0E1411;--sf:#17201B;--ln:#2A3630;--fg:#EEF3EF;--mu:#9DB0A5;--tr:#22302a;background:var(--bg);color:var(--fg);border-radius:16px;padding:14px;display:grid;gap:12px;grid-template-columns:1fr;grid-template-areas:"top" "main" "side" "strip"}
 .dash.has-side{grid-template-columns:minmax(0,1fr) minmax(300px,24%);grid-template-areas:"top top" "main side" "strip side"}
@@ -1235,7 +1236,7 @@ const ICON_IMG={"BCS": "data:image/webp;base64,UklGRmQIAABXRUJQVlA4IFgIAAAQKgCdA
 const BUILD_TAGS=true;
 const MODE="setup";
 const ENV="prod";
-const BUILD_AT="01-01 20:57";
+const BUILD_AT="01-01 21:05";
 /* ================= 농장 설정 (비담농장) =================
    농장마다 다른 값은 모두 여기. 피드백으로 바뀌는 값은 이 파일만 고친다. */
 const APP_VER = "v1.0";
@@ -1958,7 +1959,7 @@ function load() {
 // 같은 화면·같은 데이터 안에서 무거운 계산 한 번만(저사양 기기) — 저장·화면 그리기·기록 수 변화 때 비움
 let MEMO = {};
 function memo(k, f) {
-  k += "|" + state.records.length + "|" + state.sows.length;
+  k += "|" + state.records.length + "|" + state.sows.length + (EXCL ? "|x" + EXCL : ""); // EXCL = 고치는 중인 기록을 뺀 계산(20)
   return k in MEMO ? MEMO[k] : (MEMO[k] = f());
 }
 // 기록 종류별 묶음(순서 그대로) — state.records 전체를 매번 훑지 않게
@@ -3149,6 +3150,7 @@ function go(t) {
   if (ROOKIE && !ROOKIE_TABS.includes(t)) return toast(rookieNo());
   tab = t;
   if (t !== "feedchk") ui.fcIn = ui.fcPlan = null; // 사료 점검 안 화면(입고·주문 계획)은 나가면 닫힘
+  if (t !== "week") ui.wkEdit = false;
   ui.delId = null;
   ui.dec = null;
   if (t === "todo") ui.closeDay = TODAY;
@@ -3175,6 +3177,7 @@ const reopen = () => {
 function closeSheet() {
   ctx = null;
   ui.cull = null;
+  ui.tdOrd = null;
   $("#sheetRoot").innerHTML = "";
 }
 function keepScroll(fn) {
@@ -3186,7 +3189,14 @@ function keepScroll(fn) {
   if (n) n.scrollTop = y;
   window.scrollTo(0, wy);
 }
+let tdLast = 0;
 function toggleTodo(el) {
+  // 급하게 두 번 누른 것은 한 번으로
+  if (Date.now() - tdLast < 600) {
+    el.checked = !el.checked;
+    return;
+  }
+  tdLast = Date.now();
   const key = el.dataset.tdk;
   state.todoLog = state.todoLog || {};
   const m = [...document.querySelectorAll("[data-tdm]")].find(e => e.dataset.tdm === key);
@@ -3200,6 +3210,7 @@ function toggleTodo(el) {
       workDate: TODAY,
       createdAt: now,
       user: state.user,
+      uid: ME,
       data: {
         task: el.dataset.tdt,
         target: el.dataset.tdtarget,
@@ -3207,11 +3218,15 @@ function toggleTodo(el) {
         ...(el.dataset.tdsow ? { sow: el.dataset.tdsow } : {})
       }
     });
-    state.todoLog[key] = { memo, user: state.user, at: now, rec: id };
+    state.todoLog[key] = { memo, user: state.user, uid: ME, at: now, rec: id };
     delete ui.memo[key];
     toast(t("조치 완료로 기록했습니다"));
   } else {
     const log = state.todoLog[key];
+    if (log && !can("edit", log)) {
+      el.checked = true;
+      return toast(actNo("edit"));
+    }
     if (log) {
       // 두 휴대폰이 같은 때 체크하면 조치 기록이 둘 생김(체크는 하나로 합쳐짐) → 풀 때 같은 날·같은 할 일 조치 기록을 모두 지움 (밤 점검 2026-12-28)
       const lr = state.records.find(r => r.id === log.rec),
@@ -3244,7 +3259,7 @@ function moveSow(id, to) {
   toast(tf("{id}번 모돈 {to}로 이동 기록", { id, to: t(to) }));
 }
 function addRecord(type, workDate, data) {
-  const rec = { id: newId(), type, workDate, createdAt: new Date().toISOString(), user: state.user, data };
+  const rec = { id: newId(), type, workDate, createdAt: new Date().toISOString(), user: state.user, uid: ME, data };
   state.records.push(rec);
   if (state.zero[workDate]) delete state.zero[workDate][type];
   save();
@@ -3259,6 +3274,10 @@ function defaults(type) {
   });
   return d;
 }
+// 입력 화면에서 적던 것: 저장 안 하고 나가면 묻기(말없이 사라지던 것 · 2027-01-01)
+const inSnap = () => JSON.stringify([ui.in.fv, ui.in.sel]);
+const inMark = () => (ui.inSnap = ui.in ? inSnap() : "");
+const inLeave = () => !ui.in || inSnap() === ui.inSnap || confirm(t("아직 저장하지 않았어요. 그냥 나갈까요?"));
 function openInput(type, opt = {}) {
   if (ROOKIE && !ROOKIE_Q.includes(type)) return toast(rookieNo());
   if (type === "돈군백신" && !opt.edit) return A.pvOpen("", opt); // 방별 백신 화면(48c)
@@ -3297,6 +3316,7 @@ function openInput(type, opt = {}) {
     const it = state.items.find(x => x.name === I0.fv.name);
     if (it && it.withdraw) I0.fv.withdraw = addDays(I0.date, it.withdraw);
   }
+  inMark();
   tab = "input";
   render();
   window.scrollTo(0, 0);
@@ -3398,6 +3418,7 @@ function doSave(force) {
           id: data.sow,
           baseParity: 0,
           loc: SOW_LOCS[0],
+          by: ME,
           gilt: true,
           breed: data.breed,
           intro: I.date
@@ -3454,6 +3475,7 @@ function doSave(force) {
     });
     if (I.type === "폐사") ui.dec = null;
   }
+  inMark();
   render();
   if (I.editId) toast(m);
   else undoToast(m, ids);
@@ -3482,8 +3504,7 @@ function vMore() {
     ["settings", "설정", "언어, 가이드, 계정·목록·기준(대표)", ""]
   ];
   const rookie = `<button class="mitem" type="button" data-a="rookieOn"><span class="ic" style="background:var(--accent-soft);color:var(--accent)">🔰</span><span><b>${t("신입 직원용 화면")}</b><small>${t("꼭 필요한 기능만 보이는 쉬운 화면")}</small></span><span>›</span></button>`;
-  const breed = `<button class="mitem" type="button" data-a="tab" data-v="breed"><span class="ic" style="background:var(--accent-soft);color:var(--accent)"></span><span><b>${t("번식")}</b><small>${t("교배 → 임신 → 분만 → 이유 사이클 한 화면")}</small></span><span>›</span></button>`;
-  return `<div class="pagehd"><h2>${t("더보기")}</h2></div><div class="more">${items.map(([k, ti, d, s]) => `${k === "stats" ? breed : ""}<button class="mitem" type="button" data-a="tab" data-v="${k}"><span class="ic" style="background:var(--accent-soft);color:var(--accent)"><svg viewBox="0 0 24 24" style="width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round">${ICONS[k]}</svg></span><span><b>${esc(navLabel(k))}</b><small>${t(d)}</small></span>${s ? `<span class="soon">${s}</span>` : "<span>›</span>"}</button>`).join("")}${rookie}</div>`;
+  return `<div class="pagehd"><h2>${t("더보기")}</h2></div><div class="more">${items.map(([k, ti, d, s]) => `<button class="mitem" type="button" data-a="tab" data-v="${k}"><span class="ic" style="background:var(--accent-soft);color:var(--accent)"><svg viewBox="0 0 24 24" style="width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round">${ICONS[k]}</svg></span><span><b>${esc(navLabel(k))}</b><small>${t(d)}</small></span>${s ? `<span class="soon">${s}</span>` : "<span>›</span>"}</button>`).join("")}${rookie}</div>`;
 }
 
 /* ================= 설정 ================= */
@@ -3505,7 +3526,7 @@ function vTimeline() {
     }
     const late = r.workDate < day;
     h += `<div class="ev">${icon(r.type)}<div style="min-width:0"><div class="meta"><span>${esc(pName(r.user))} · ${kTime(r.createdAt)}</span>${late ? `<span class="tag late">${t("지연 입력 · 작업일")} ${kDate(r.workDate)}</span>` : ""}${r.edited ? `<span class="tag zero">${t("수정됨")}</span>` : ""}${r.data && r.data.sow ? `<button type="button" class="mini-link" data-a="sowd" data-v="${r.data.sow}">${r.data.sow}${LANG === "ko" ? "번" : ""} ${t("보기")}</button>` : ""}</div><div class="txt">${esc(summary(r))}${r.data && r.data.photo ? `<button type="button" class="pthumb" data-a="photoView" data-v="${r.id}" aria-label="${t("사진")}"><img src="${r.data.photo}" alt=""></button>` : ""}</div></div>
-      <div class="del">${ROOKIE ? "" : ui.delId === r.id ? `<button class="act bad" type="button" data-a="delOk" data-v="${r.id}">${t("삭제 확정")}</button><button class="act" type="button" data-a="delNo">${t("취소")}</button>` : can("delete") ? `<button class="act" type="button" data-a="del" data-v="${r.id}" style="font-size:12px;padding:4px 10px">${t("삭제")}</button>` : ""}</div></div>`;
+      <div class="del">${ROOKIE ? "" : ui.delId === r.id ? `<button class="act bad" type="button" data-a="delOk" data-v="${r.id}">${t("삭제 확정")}</button><button class="act" type="button" data-a="delNo">${t("취소")}</button>` : can("delete", r) ? `<button class="act" type="button" data-a="del" data-v="${r.id}" style="font-size:12px;padding:4px 10px">${t("삭제")}</button>` : ""}</div></div>`;
   });
   if (!list.length) h += `<div class="empty">${t("기록이 없습니다.")}</div>`;
   if (all.length > N)
@@ -3562,6 +3583,7 @@ const A = {
       round: el.dataset.round
     }),
   back: () => {
+    if (!inLeave()) return;
     const p = ui.prev || "home";
     ui.in = null;
     ui.dec = null;
@@ -3733,6 +3755,7 @@ const A = {
     if (r.type === "도입") I.fv.sowid = r.data.sow;
     I.sel = r.data.sow && FORMS[r.type].sow ? [r.data.sow] : [];
     I.warn = null;
+    inMark();
     render();
     window.scrollTo({ top: 0, behavior: "smooth" });
   },
@@ -3741,6 +3764,7 @@ const A = {
     I.editId = null;
     I.fv = defaults(I.type);
     I.sel = [];
+    inMark();
     render();
   },
   decAct: v => {
@@ -3846,6 +3870,7 @@ document.addEventListener("click", e => {
   if (!el) return;
   if (el.tagName === "INPUT") return;
   if (ROOKIE && ROOKIE_BLOCK.includes(el.dataset.a)) return toast(rookieNo()); // 신입 직원용 화면: 배치도 보기만
+  if (me() && !actOk(el.dataset.a, el.dataset.v, el)) return toast(actNo(el.dataset.a)); // 직원: 자기가 만든 것만(52)
   const fn = A[el.dataset.a];
   if (fn) fn(el.dataset.v, el, e);
 });
@@ -4564,9 +4589,11 @@ Object.assign(A, {
     toast(t("되돌렸습니다"));
   },
   amAllOk: () => {
-    const D = amDay(TODAY),
+    amKeep(); // 열어 둔 돈사에 적던 것이 있으면 먼저 저장
+    const D = ((state.am = state.am || {})[TODAY] = state.am[TODAY] || {}),
       left = FARM.morning.route.filter(r => !D[r.barn]);
     if (!left.length) {
+      render();
       setTimeout(feedOrderPop, 250); /* 아침 점검 끝 → 주말·휴일 앞날이면 사료 주문 팝업(82) */
       return;
     }
@@ -4582,6 +4609,7 @@ Object.assign(A, {
           bad: [],
           memo: "",
           user: state.user,
+          uid: ME,
           at: new Date().toISOString(),
           bulk: true
         })
@@ -4761,7 +4789,7 @@ function vSowApp() {
       <div><small>${t("위치")}</small><b style="font-size:14px">${t(s.loc)}</b></div>
     </div>
     ${s.memo ? `<div class="sow-meta">메모: ${esc(s.memo)}</div>` : ""}
-    ${culled ? "" : `<div class="seg" role="group" aria-label="${id} 위치">${SOW_LOCS.map(l => `<button type="button" class="${s.loc === l ? "on" : ""}" data-a="loc" data-v="${l}" data-sow="${id}">${t(l)}</button>`).join("")}</div>`}
+    ${culled || !sowMine(id) ? "" : `<div class="seg" role="group" aria-label="${id} 위치">${SOW_LOCS.map(l => `<button type="button" class="${s.loc === l ? "on" : ""}" data-a="loc" data-v="${l}" data-sow="${id}">${t(l)}</button>`).join("")}</div>`}
     ${acts ? `<div class="acts">${acts}</div>` : ""}
     ${
       ui.pe
@@ -4771,7 +4799,7 @@ function vSowApp() {
       <div class="f"><label for="peId">모돈 번호 (임시 번호를 실제 번호로)</label><input type="text" id="peId" value="${esc(ui.pe.id || ui.sowId)}"></div><div class="f"><label for="peIntro">도입일</label><input type="date" id="peIntro" value="${ui.pe.intro || ""}"></div>
       <div class="f"><label for="peMemo">메모</label><input type="text" id="peMemo" value="${esc(ui.pe.memo || "")}" placeholder="예: 왼쪽 뒷다리 약함"></div>
       <div class="acts"><button class="act pri" type="button" data-a="peSave">저장</button><button class="act" type="button" data-a="peCancel">취소</button></div></div>`
-        : !can("cull")
+        : !can("admin")
           ? ""
           : `<button class="act" type="button" data-a="peOpen" style="justify-self:start">${t("기본 정보 수정")}</button>`
     }
@@ -5487,7 +5515,7 @@ function openStall(b, sid) {
       <div class="chipwrap">${["식욕 부진", "마름", "살찜", "기타"].map(r => `<button type="button" class="chip ${(state.gfOv || {})[s.id] && state.gfOv[s.id].why === r ? "on" : ""}" data-a="gfWhy" data-v="${s.id}|${r}">${t(r)}</button>`).join("")}${g.ov ? `<button type="button" class="chip" data-a="gfOvClr" data-v="${s.id}">${t("기준으로")}</button>` : ""}</div>${gfUnit(s.loc, g.kg) ? `<div class="sow-meta">${gfUnit(s.loc, g.kg)}</div>` : ""}</div>`
         : ""
     }
-    ${ROOKIE ? "" : `<div class="acts">${sowActs(s.id, i)}</div>`}<div class="acts">${ROOKIE || sowHasRec(s.id) ? "" : `<button class="act" type="button" data-a="stallNew" data-v="${esc(b)}|${sid}|${s.id}">${t("모돈 정보 입력")}</button>`}<button class="act" type="button" data-a="sowd" data-v="${s.id}">${t("모돈 상세")} ›</button><button class="act pri" type="button" data-a="bmMove" data-v="${s.id}">${t("옮기기")}</button></div></div></div></div>`;
+    ${ROOKIE ? "" : `<div class="acts">${sowActs(s.id, i)}</div>`}<div class="acts">${ROOKIE || sowHasRec(s.id) || !sowMine(s.id) ? "" : `<button class="act" type="button" data-a="stallNew" data-v="${esc(b)}|${sid}|${s.id}">${t("모돈 정보 입력")}</button>`}<button class="act" type="button" data-a="sowd" data-v="${s.id}">${t("모돈 상세")} ›</button>${sowMine(s.id) ? `<button class="act pri" type="button" data-a="bmMove" data-v="${s.id}">${t("옮기기")}</button>` : ""}</div></div></div></div>`;
 }
 Object.assign(A, {
   pkBarn: v => {
@@ -5694,7 +5722,7 @@ Object.assign(A, {
     $("#sheetRoot").innerHTML =
       `<div class="scrim" data-a="scrim"><div class="sheet"><div class="sh-hd"><h2>${esc(t(b))} ${id}${t("방")}</h2><button class="x" type="button" data-a="closeSheet">${t("닫기")}</button></div><div class="sh-bd"><div class="pen-big">${w != null ? `${w}${t("주령")}` : t("주령 모름")}</div>${x ? (ROOKIE ? `<div class="sow-meta">${esc(bName(x.k))}</div>` : batchCard(x)) : `<div class="sow-meta">${t("아직 돈군이 정해지지 않은 방")}</div>`}
       <div class="sec-t">${t("맞은 백신")}</div><div>${H.length ? H.map(h => `<span class="sd done">${esc(t(h.vax))} ${kDate(h.day)}</span>`).join(" ") : `<small class="sow-meta">${t("맞은 기록 없음")}</small>`}</div>${
-        ROOKIE
+        ROOKIE || !penMine(v)
           ? ""
           : `<div class="panel" style="margin-top:14px">${step("pnW", "주령", w)}${step("pnN", "두수", (state.penN || {})[v])}</div><button class="save" type="button" data-a="penSave" data-v="${esc(v)}">${t("저장")}</button><div class="acts"><button class="act" type="button" data-a="penVax" data-v="${esc(v)}">${t("백신 기록")}</button>${w != null || H.length ? `<button class="act" type="button" data-a="penMove" data-v="${esc(v)}">${t("옮기기")}</button><button class="act" type="button" data-a="pvClear" data-v="${esc(v)}">${t("비우기")}</button>` : ""}</div>`
       }</div></div></div>`;
@@ -5712,6 +5740,8 @@ Object.assign(A, {
       else if (state.penOf) delete state.penOf[v];
       (state.penAge = state.penAge || {})[v] = { born: addDays(TODAY, -7 * w), at: TODAY };
     }
+    if (!can("admin"))
+      ((state.penAge = state.penAge || {})[v] = state.penAge[v] || { born: addDays(TODAY, -7 * w), at: TODAY }).by = ME;
     state.penN = state.penN || {};
     if (N) state.penN[v] = N;
     else delete state.penN[v];
@@ -9651,7 +9681,7 @@ Object.assign(A, {
   },
   // 번호·산차·카드 정보 고치기는 대표·팀장만 (대표 2027-01-01 ‘몰래 번호를 바꿔 놓는다거나’)
   peOpen: () => {
-    if (!can("cull")) return;
+    if (!can("admin")) return;
     const s = state.sows.find(x => x.id === ui.sowId);
     ui.pe = {
       breed: s.breed || "LYD",
@@ -10351,7 +10381,7 @@ function vStockBook() {
       <td>${adm ? `<button type="button" class="sk-par" data-a="skPar" data-v="${it.id}" aria-label="${t("적정 재고")}">` : ""}${lack ? `<b class="sk-low">${lack}</b>` : it.par > 0 && q !== null ? t("충분") : "–"}${adm ? "</button>" : ""}</td>
       <td>${
         skCan(it)
-          ? `<div class="sk-st"><button type="button" data-a="skN" data-v="-1" data-k="${it.id}" aria-label="${t("사용")}" ${q === null ? "disabled" : ""}>−</button><input type="text" inputmode="numeric" data-skn="${it.id}" value="${skTxt(v)}" placeholder="0" class="${v ? (v > 0 ? "in" : "out") : ""}" aria-label="${esc(it.name)} ${t("수량")}"><button type="button" data-a="skN" data-v="1" data-k="${it.id}" aria-label="${t("입고")}">+</button></div>`
+          ? `<div class="sk-st"><button type="button" data-a="skN" data-v="-1" data-k="${it.id}" aria-label="${t("사용")}" ${q === null ? "disabled" : ""}>−</button><input type="text" inputmode="numeric" data-skn="${it.id}" value="${(ui.skRaw || {})[it.id] ? ui.skRaw[it.id] + " ?" : skTxt(v)}" placeholder="0" class="${(ui.skRaw || {})[it.id] ? "ask" : v ? (v > 0 ? "in" : "out") : ""}" aria-label="${esc(it.name)} ${t("수량")}"><button type="button" data-a="skN" data-v="1" data-k="${it.id}" aria-label="${t("입고")}">+</button></div>`
           : `<span class="sow-meta">${t("대표")}</span>`
       }</td></tr>${
         ui.itemEdit === it.id
@@ -10408,6 +10438,14 @@ document.addEventListener("focusout", e => {
     id = el.dataset && el.dataset.skn;
   if (!id) return;
   const n = Math.abs(parseFloat(el.value.replace(/[^\d.]/g, "")));
+  const R = (ui.skRaw = ui.skRaw || {});
+  // 숫자만 치고 ＋ − 를 안 눌렀으면 들어온 것인지 쓴 것인지 모름 → 저장 안 하고 ＋ − 를 누르게 함(한 번도 안 센 품목은 지금 수량이라 그대로)
+  if (!isNaN(n) && n && !skP().d[id] && stockOf(itemById(id)).qty !== null) {
+    R[id] = n;
+    el.value = n + " ?";
+    el.className = "ask";
+    return toast(t("쓴 것은 − , 들어온 것은 + 를 눌러 주세요"));
+  }
   if (!isNaN(n)) skSet(id, skP().d[id] < 0 ? -n : n);
   const v = skP().d[id] || 0,
     b = $("#skSave"),
@@ -10422,7 +10460,11 @@ document.addEventListener("focusout", e => {
 Object.assign(A, {
   skN: (v, el) => {
     const id = el.dataset.k;
-    skSet(id, (skP().d[id] || 0) + Number(v));
+    const raw = (ui.skRaw || {})[id];
+    if (raw) {
+      delete ui.skRaw[id];
+      skSet(id, raw * Number(v));
+    } else skSet(id, (skP().d[id] || 0) + Number(v));
     keepScroll(render);
   },
   skPar: v => {
@@ -10439,6 +10481,7 @@ Object.assign(A, {
     toast(t("저장했습니다"));
   },
   skSave: () => {
+    if (Object.keys(ui.skRaw || {}).length) return toast(t("쓴 것은 − , 들어온 것은 + 를 눌러 주세요"));
     const P = skP(),
       L = Object.entries(P.d)
         .map(([id, n]) => ({ it: itemById(id), n }))
@@ -11059,7 +11102,7 @@ const TR = {
   건: ["mục", "वटा", "ករណី", "รายการ"],
   일: ["ngày", "दिन", "ថ្ងៃ", "วัน"],
   폐사: ["Chết", "मृत्यु", "ងាប់", "ตาย"],
-  교배: ["Phối giống", "प्रजनन", "បង្កាត់", "ผสมพันธุ์"],
+  교배: ["Phối giống", "मिलन", "បង្កាត់", "ผสมพันธุ์"],
   "임신 확인": ["Kiểm tra mang thai", "गर्भ जाँच", "ពិនិត្យពពោះ", "ตรวจท้อง"],
   분만: ["Đẻ", "ब्याउने", "កើតកូន", "คลอด"],
   이유: ["Cai sữa", "दूध छुटाउने", "ផ្ដាច់ដោះ", "หย่านม"],
@@ -11091,7 +11134,7 @@ const TR = {
   재발: ["Lên giống lại", "फेरि गर्मी", "ឡើងកំដៅវិញ", "กลับสัด"],
   공태: ["Không đậu thai", "खाली", "មិនពពោះ", "ท้องว่าง"],
   유산: ["Sảy thai", "तुहिएको", "រលូតកូន", "แท้ง"],
-  후보돈: ["Nái hậu bị", "पाठी", "មេជ្រូកក្រមុំ", "สุกรสาว"],
+  후보돈: ["Nái hậu bị", "नब्याएको माउ", "មេជ្រូកក្រមុំ", "สุกรสาว"],
   "도태 예정": ["Dự kiến loại", "हटाउने योजना", "គ្រោងកាត់ចេញ", "วางแผนคัดทิ้ง"],
   도태됨: ["Đã loại", "हटाइएको", "បានកាត់ចេញ", "คัดทิ้งแล้ว"],
   전체: ["Tất cả", "सबै", "ទាំងអស់", "ทั้งหมด"],
@@ -11101,9 +11144,9 @@ const TR = {
   지남: ["quá hạn", "नाघेको", "ហួស", "เลย"],
   "오늘 분만 예정": ["Dự kiến đẻ hôm nay", "आज ब्याउने", "គ្រោងកើតថ្ងៃនេះ", "กำหนดคลอดวันนี้"],
   "재교배 대기": ["Chờ phối lại", "फेरि प्रजनन पर्खाइ", "រង់ចាំបង្កាត់ម្ដងទៀត", "รอผสมใหม่"],
-  실산: ["Sống", "जीवित", "រស់", "มีชีวิต"],
-  사산: ["Chết lưu", "मरेको जन्म", "ស្លាប់ពេលកើត", "ตายแรกคลอด"],
-  미라: ["Thai khô", "सुकेको", "កូនស្ងួត", "มัมมี่"],
+  실산: ["Sống", "जिउँदो जन्मेको", "រស់", "มีชีวิต"],
+  사산: ["Chết lưu", "मरेर जन्मेको", "ស្លាប់ពេលកើត", "ตายแรกคลอด"],
+  미라: ["Thai khô", "पेटमै मरेर सुकेको", "កូនស្ងួត", "มัมมี่"],
   "어제 미입력": ["Hôm qua chưa nhập", "हिजो बाँकी", "ម្សិលមិញមិនទាន់បញ្ចូល", "เมื่อวานยังไม่บันทึก"],
   "눌러서 입력하거나 ‘없음’으로 마감하세요": [
     "Bấm để nhập hoặc chốt ‘Không có’",
@@ -11141,7 +11184,7 @@ const TR = {
   선택: ["Đã chọn", "छानिएको", "បានជ្រើស", "เลือกแล้ว"],
   "오늘 대상 모돈이 없습니다. ‘전체 모돈’을 눌러 찾을 수 있습니다.": [
     "Hôm nay không có nái cần làm. Bấm ‘Tất cả nái’ để tìm.",
-    "आज लक्ष्य माउ छैन। ‘सबै माउ’ थिच्नुहोस्।",
+    "आज यो काम गर्नुपर्ने माउ छैन। खोज्न ‘सबै माउ’ थिच्नुहोस्।",
     "ថ្ងៃនេះគ្មានមេជ្រូកគោលដៅ។ ចុច ‘មេជ្រូកទាំងអស់’។",
     "วันนี้ไม่มีแม่สุกรเป้าหมาย กด ‘แม่สุกรทั้งหมด’"
   ],
@@ -11165,7 +11208,7 @@ const TR = {
   합계: ["Tổng", "जम्मा", "សរុប", "รวม"],
   "지연 입력": ["Nhập trễ", "ढिलो प्रविष्टि", "បញ្ចូលយឺត", "บันทึกย้อนหลัง"],
   수정됨: ["Đã sửa", "सच्याइएको", "បានកែ", "แก้ไขแล้ว"],
-  "조치가 필요한가요?": ["Có cần xử lý không?", "उपचार चाहिन्छ?", "ត្រូវការចាត់វិធានការទេ?", "ต้องจัดการไหม?"],
+  "조치가 필요한가요?": ["Có cần xử lý không?", "केही गर्नुपर्छ?", "ត្រូវការចាត់វិធានការទេ?", "ต้องจัดการไหม?"],
   "필요 없음": ["Không cần", "चाहिँदैन", "មិនត្រូវការ", "ไม่ต้อง"],
   "조치 필요": ["Cần xử lý", "चाहिन्छ", "ត្រូវការ", "ต้องจัดการ"],
   "조치 추가": ["Thêm xử lý", "उपचार थप्नु", "បន្ថែមវិធានការ", "เพิ่มการจัดการ"],
@@ -11192,7 +11235,7 @@ const TR = {
   "웅돈 / 정액": ["Đực / tinh", "भाले / वीर्य", "ជ្រូកឈ្មោល / ទឹកកាម", "พ่อพันธุ์ / น้ำเชื้อ"],
   결과: ["Kết quả", "नतिजा", "លទ្ធផល", "ผล"],
   "총산 (자동)": ["Tổng sinh (tự động)", "जम्मा जन्म (स्वतः)", "សរុបកើត (ស្វ័យប្រវត្តិ)", "คลอดทั้งหมด (อัตโนมัติ)"],
-  이유두수: ["Số con cai sữa", "छुटाएको संख्या", "ចំនួនផ្ដាច់ដោះ", "จำนวนหย่านม"],
+  이유두수: ["Số con cai sữa", "दूध छुटाएको पाठा संख्या", "ចំនួនផ្ដាច់ដោះ", "จำนวนหย่านม"],
   "포유일수 (자동)": ["Số ngày nuôi con (tự động)", "दूध खुवाएको दिन (स्वतः)", "ថ្ងៃបំបៅ (ស្វ័យប្រវត្តិ)", "วันเลี้ยงลูก (อัตโนมัติ)"],
   구분: ["Loại", "प्रकार", "ប្រភេទ", "ประเภท"],
   "백신·약품": ["Vắc-xin · thuốc", "खोप · औषधि", "វ៉ាក់សាំង · ថ្នាំ", "วัคซีน · ยา"],
@@ -11209,7 +11252,7 @@ const TR = {
   사용량: ["Lượng dùng", "प्रयोग मात्रा", "បរិមាណប្រើ", "ปริมาณที่ใช้"],
   "휴약 종료일 (항생제 · 자동 제안)": [
     "Ngày hết thời gian ngưng thuốc",
-    "औषधि रोक्ने अन्तिम दिन",
+    "औषधि दिएपछि बेच्न नमिल्ने अन्तिम दिन (एन्टिबायोटिक · आफैं)",
     "ថ្ងៃផុតរយៈពេលហាមលក់",
     "วันสิ้นสุดระยะหยุดยา"
   ],
@@ -11226,7 +11269,7 @@ const TR = {
   품종: ["Giống", "नस्ल", "ពូជ", "สายพันธุ์"],
   "도입 일령": ["Ngày tuổi khi nhập", "ल्याउँदाको उमेर", "អាយុពេលនាំចូល", "อายุวันที่นำเข้า"],
   포유자돈: ["Lợn con theo mẹ", "दूधे पाठा", "កូនជ្រូកបៅដោះ", "ลูกสุกรดูดนม"],
-  이유자돈: ["Lợn con cai sữa", "छुटेका पाठा", "កូនជ្រូកផ្ដាច់ដោះ", "ลูกสุกรหย่านม"],
+  이유자돈: ["Lợn con cai sữa", "दूध छुटाएका पाठा", "កូនជ្រូកផ្ដាច់ដោះ", "ลูกสุกรหย่านม"],
   육성돈: ["Lợn choai", "बढ्दो सुँगुर", "ជ្រូកកំពុងធំ", "สุกรรุ่น"],
   비육돈: ["Lợn thịt", "मासु सुँगुर", "ជ្រូកសាច់", "สุกรขุน"],
   웅돈: ["Lợn đực", "भाले", "ជ្រូកឈ្មោល", "พ่อพันธุ์"],
@@ -11245,7 +11288,7 @@ const TR = {
   사용: ["Dùng", "प्रयोग", "ប្រើ", "ใช้"],
   실사: ["Kiểm kê", "गन्ती", "រាប់ស្តុក", "ตรวจนับ"],
   투약: ["Cho thuốc", "औषधि दिने", "ឲ្យថ្នាំ", "ให้ยา"],
-  구충: ["Tẩy giun", "जुका", "កម្ចាត់ព្រូន", "ถ่ายพยาธิ"],
+  구충: ["Tẩy giun", "जुकाको औषधि", "កម្ចាត់ព្រូន", "ถ่ายพยาธิ"],
   항생제: ["Kháng sinh", "एन्टिबायोटिक", "អង់ទីប៊ីយ៉ូទិក", "ยาปฏิชีวนะ"],
   사료첨가제: ["Phụ gia", "दाना मिसावट", "សារធាតុបន្ថែម", "สารผสมอาหาร"],
   소독제: ["Thuốc sát trùng", "कीटाणुनाशक", "ថ្នាំសម្លាប់មេរោគ", "ยาฆ่าเชื้อ"],
@@ -11271,7 +11314,7 @@ const TR = {
   재확인: ["Kiểm tra lại", "फेरि जाँच", "ពិនិត្យម្ដងទៀត", "ตรวจซ้ำ"],
   "폐사 조치 판단 대기": [
     "Chờ quyết định xử lý lợn chết",
-    "मृत्यु उपचार निर्णय बाँकी",
+    "मरेपछि के गर्ने, छान्न बाँकी",
     "រង់ចាំសម្រេចលើជ្រូកងាប់",
     "รอตัดสินใจเรื่องสุกรตาย"
   ],
@@ -11298,7 +11341,7 @@ const TR = {
   ],
   "분만 예정": ["Sắp đẻ", "ब्याउने मिति", "គ្រោងកើតកូន", "กำหนดคลอด"],
   "이유 예정 (포유 21일~)": ["Sắp cai sữa (từ 21 ngày)", "दूध छुटाउने (२१ दिन~)", "គ្រោងផ្ដាច់ដោះ", "กำหนดหย่านม (21 วันขึ้นไป)"],
-  "휴약 종료 예정": ["Sắp hết ngưng thuốc", "औषधि रोक्ने अवधि सकिँदै", "ជិតផុតរយៈហាមលក់", "ใกล้สิ้นสุดระยะหยุดยา"],
+  "휴약 종료 예정": ["Sắp hết ngưng thuốc", "बेच्न नमिल्ने अवधि (औषधि) सकिँदै", "ជិតផុតរយៈហាមលក់", "ใกล้สิ้นสุดระยะหยุดยา"],
   "돈군 백신 (이번 주 · 누락)": [
     "Vắc-xin đàn (tuần này · bị sót)",
     "समूह खोप (यो हप्ता · छुटेको)",
@@ -11344,7 +11387,7 @@ const TR = {
   "판단 대기 폐사": ["Lợn chết chờ quyết định", "निर्णय बाँकी मृत्यु", "ជ្រូកងាប់រង់ចាំសម្រេច", "สุกรตายที่รอตัดสินใจ"],
   "조치가 필요한지 정해 주세요": [
     "Hãy quyết định có cần xử lý không",
-    "उपचार चाहिन्छ कि छैन तय गर्नुहोस्",
+    "केही गर्नुपर्छ कि पर्दैन, छान्नुहोस्",
     "សូមសម្រេចថាត្រូវការវិធានការឬអត់",
     "กรุณาตัดสินใจว่าต้องจัดการไหม"
   ],
@@ -11436,7 +11479,7 @@ Object.assign(TR, {
     "ยกเลิกหยุดยาและกลับไปช่วงเดิมไหม?"
   ],
   "일 먹임": [" ngày cho ăn", " दिन खुवाइयो", " ថ្ងៃបានផ្តល់", " วันที่ให้"],
-  "발정 볼 때": ["Lúc xem động dục", "ऋतु हेर्ने बेला", "ពេលមើលកំដៅ", "ช่วงดูการเป็นสัด"],
+  "발정 볼 때": ["Lúc xem động dục", "गर्मी हेर्ने बेला", "ពេលមើលកំដៅ", "ช่วงดูการเป็นสัด"],
   "모돈 현황판": ["Bảng nái", "माउ बोर्ड", "ក្តារមេជ្រូក", "บอร์ดแม่สุกร"],
   "나에게 맡긴 일": ["Việc giao cho tôi", "मलाई दिइएको काम", "ការងារប្រគល់ឱ្យខ្ញុំ", "งานที่มอบให้ฉัน"],
   "오늘 나에게 맡긴 일이 없습니다.": [
@@ -11642,7 +11685,7 @@ Object.assign(TR, {
     "คงเหลือ = ยอดล่าสุด + รับเข้า − จำนวนหมู × ปริมาณ/วัน กรอกยอดคงเหลือเป็นระยะเพื่อความแม่นยำ"
   ],
   "날씨 불러오는 중": ["Đang tải thời tiết", "मौसम लोड हुँदै", "កំពុងផ្ទុកអាកាសធាតុ", "กำลังโหลดสภาพอากาศ"],
-  조치: ["Xử lý", "कारबाही", "វិធានការ", "ดำเนินการ"],
+  조치: ["Xử lý", "गर्नुपर्ने काम", "វិធានការ", "ดำเนินการ"],
   도태: ["Loại thải", "हटाउने", "បោះបង់", "คัดทิ้ง"],
   "도는 순서대로 적어 주세요. 문제가 있는 항목만 눌러 빨간색으로 바꾸면 됩니다.": [
     "Ghi theo thứ tự đi kiểm tra. Chỉ bấm mục có vấn đề để chuyển sang màu đỏ.",
@@ -11664,7 +11707,7 @@ Object.assign(TR, {
   ],
   "대리모로 지정": ["Đặt làm nái nuôi hộ", "धाई माउ बनाउनुहोस्", "កំណត់ជាមេចិញ្ចឹម", "ตั้งเป็นแม่นม"],
   "대리모 해제": ["Bỏ nái nuôi hộ", "धाई माउ हटाउनुहोस्", "ឈប់ជាមេចិញ្ចឹម", "ยกเลิกแม่นม"],
-  "이유 보류": ["Hoãn cai sữa", "दूध छुटाउन रोक्ने", "ពន្យារផ្ដាច់ដោះ", "เลื่อนหย่านม"],
+  "이유 보류": ["Hoãn cai sữa", "दूध छुटाउने दिन पछि सार्ने", "ពន្យារផ្ដាច់ដោះ", "เลื่อนหย่านม"],
   "보류 해제": ["Bỏ hoãn", "रोक हटाउनुहोस्", "ឈប់ពន្យារ", "ยกเลิกการเลื่อน"],
   "보류 사유": ["Lý do hoãn", "रोक्ने कारण", "មូលហេតុ", "เหตุผล"],
   언제까지: ["Đến khi nào", "कहिलेसम्म", "ដល់ពេលណា", "ถึงเมื่อไร"],
@@ -11680,7 +11723,7 @@ Object.assign(TR, {
   "자돈 체중 미달": ["Lợn con thiếu cân", "पाठा कम तौल", "កូនជ្រូកស្រាល", "ลูกหมูน้ำหนักน้อย"],
   "자돈 허약·질병": ["Lợn con yếu · bệnh", "पाठा कमजोर · बिरामी", "កូនជ្រូកខ្សោយ · ឈឺ", "ลูกหมูอ่อนแอ · ป่วย"],
   "모돈 치료 중": ["Nái đang điều trị", "माउ उपचारमा", "មេកំពុងព្យាបាល", "แม่กำลังรักษา"],
-  "분만사 자리 여유": ["Chuồng đẻ còn chỗ", "सुत्केरी घरमा ठाउँ छ", "ក្រោលកើតនៅទំនេរ", "โรงคลอดมีที่ว่าง"],
+  "분만사 자리 여유": ["Chuồng đẻ còn chỗ", "ब्याउने खोरमा ठाउँ छ", "ក្រោលកើតនៅទំនេរ", "โรงคลอดมีที่ว่าง"],
   "들어간 시간": ["Giờ vào", "भित्र गएको समय", "ម៉ោងចូល", "เวลาเข้า"],
   온도: ["Nhiệt độ", "तापक्रम", "សីតុណ្ហភាព", "อุณหภูมิ"],
   "이상 있는 항목만 누르기": ["Chỉ bấm mục có vấn đề", "समस्या भएको मात्र थिच्नुहोस्", "ចុចតែចំណុចមានបញ្ហា", "กดเฉพาะที่มีปัญหา"],
@@ -11985,7 +12028,7 @@ Object.assign(TR, {
   "인계 메모": ["Ghi chú bàn giao", "हस्तान्तरण टिप्पणी", "កំណត់ចំណាំប្រគល់", "บันทึกส่งต่อ"],
   "인계 메모 (예: 내일 아침 6-008 분만 확인)": [
     "Bàn giao (VD: sáng mai kiểm tra 6-008 đẻ)",
-    "हस्तान्तरण (जस्तै: भोलि बिहान 6-008 जाँच)",
+    "भोलिको लागि टिप्पणी (जस्तै: भोलि बिहान 6-008 ब्यायो कि हेर्ने)",
     "ប្រគល់ (ឧ: ព្រឹកស្អែកពិនិត្យ 6-008)",
     "ส่งต่อ (เช่น พรุ่งนี้เช้าดู 6-008 คลอด)"
   ],
@@ -11997,7 +12040,7 @@ Object.assign(TR, {
     "ย้ายไปงานพรุ่งนี้แล้ว"
   ],
   밀림: ["trễ", "ढिलो", "យឺត", "เลื่อน"],
-  "도태 후보": ["Ứng viên loại", "हटाउने उम्मेदवार", "បេក្ខជនបោះបង់", "ผู้สมัครคัดทิ้ง"],
+  "도태 후보": ["Ứng viên loại", "हटाउनुपर्ने जस्ता माउ", "បេក្ខជនបោះបង់", "ผู้สมัครคัดทิ้ง"],
   "도태 후보 기준": ["Tiêu chí loại", "हटाउने मापदण्ड", "លក្ខណៈវិនិច្ឆ័យ", "เกณฑ์คัดทิ้ง"],
   "모돈 탭 ‘도태 후보’ 필터": ["Bộ lọc trong tab nái", "माउ ट्याबको फिल्टर", "តម្រងផ្ទាំងមេ", "ตัวกรองแท็บแม่"],
   "산차 이상": ["Lứa từ", "ब्याँत वा बढी", "កូនលើកពី", "ครอกตั้งแต่"],
@@ -12076,7 +12119,7 @@ Object.assign(TR, {
   "기록 누락": ["Thiếu ghi chép", "रेकर्ड छुट्यो", "កំណត់ត្រាខ្វះ", "บันทึกขาด"],
   "마감 지남": ["Quá hạn", "समय सकियो", "ហួសម៉ោង", "เลยเวลาปิด"],
   지남: ["đã qua", "नाघ्यो", "ហួស", "เลยแล้ว"],
-  누락: ["thiếu", "छुट", "ខ្វះ", "ขาด"],
+  누락: ["thiếu", "छुटेको", "ខ្វះ", "ขาด"],
   "일 전": [" ngày trước", " दिन अघि", " ថ្ងៃមុន", " วันก่อน"],
   "오늘 기록": ["Ghi hôm nay", "आजको रेकर्ड", "កំណត់ត្រាថ្ងៃនេះ", "บันทึกวันนี้"],
   "지난 기록 누락": ["Thiếu ghi chép trước", "पछिल्ला छुटेका रेकर्ड", "កំណត់ត្រាមុនខ្វះ", "บันทึกก่อนหน้าขาด"],
@@ -12114,7 +12157,7 @@ Object.assign(TR, {
   "평균 이유": ["TB cai sữa", "औसत छुटाइ", "មធ្យមផ្តាច់", "เฉลี่ยหย่านม"],
   "산차 구성 권장 비율": ["Tỷ lệ lứa khuyến nghị", "सिफारिस ब्याँत अनुपात", "អត្រាណែនាំ", "สัดส่วนครอกที่แนะนำ"],
   합계: ["Tổng", "जम्मा", "សរុប", "รวม"],
-  후보: ["Hậu bị", "उम्मेदवार", "បេក្ខជន", "สาว"]
+  후보: ["Hậu bị", "नब्याएको माउ", "បេក្ខជន", "สาว"]
 });
 Object.assign(TR, {
   "NPD 비생산일수": ["NPD ngày không sản xuất", "NPD अनुत्पादक दिन", "NPD ថ្ងៃមិនផលិត", "NPD วันไม่ให้ผลผลิต"],
@@ -12209,7 +12252,7 @@ Object.assign(TR, {
   ],
   "{barn}은 휴약 중입니다 (종료 {date}). 출하해도 되는지 확인해 주세요.": [
     "{barn} đang ngưng thuốc (hết {date}). Kiểm tra trước khi xuất.",
-    "{barn} औषधि रोकिएको अवधिमा (सकिन्छ {date})। बेच्नुअघि जाँच्नुहोस्।",
+    "{barn} मा औषधि दिएको छ, {date} सम्म बेच्न मिल्दैन। पठाउनुअघि मालिकलाई सोध्नुहोस्।",
     "{barn} កំពុងផ្អាកថ្នាំ (ចប់ {date})។ សូមពិនិត្យមុនលក់។",
     "{barn} อยู่ในระยะหยุดยา (สิ้นสุด {date}) ตรวจก่อนส่งขาย"
   ],
@@ -12272,7 +12315,7 @@ Object.assign(TR, {
   ],
   "후보돈 도입 후 {d}일째 교배 없음": [
     "Hậu bị nhập {d} ngày, chưa phối",
-    "बच्चा माउ ल्याएको {d} दिन, प्रजनन छैन",
+    "नब्याएको माउ ल्याएको {d} दिन भयो, मिलन भएको छैन",
     "មេថ្មីចូល {d} ថ្ងៃ មិនទាន់បង្កាត់",
     "สาวเข้ามา {d} วัน ยังไม่ผสม"
   ],
@@ -12916,7 +12959,7 @@ Object.assign(TR, {
   "교배·확정 전": ["Đã phối·chưa khám", "मिलन·जाँच अघि", "បង្កាត់·មុនពិនិត្យ", "ผสม·ก่อนตรวจ"],
   "이유 후 발정 대기": ["Chờ động dục sau cai", "छुटाइपछि गर्मी पर्खाइ", "រង់ចាំកំដៅ", "รอสัดหลังหย่านม"],
   "분만 임박": ["Sắp đẻ", "ब्याँत नजिक", "ជិតកើត", "ใกล้คลอด"],
-  포유: ["Nuôi con", "दूध", "បំបៅ", "เลี้ยงลูก"],
+  포유: ["Nuôi con", "दूध खुवाउँदै", "បំបៅ", "เลี้ยงลูก"],
   "수동 조정 급여": ["Cho ăn chỉnh tay", "हाते मिलाइएको", "កែដោយដៃ", "ปรับเอง"],
   칸의: [" ô", " कोठाको", " ក្រឡា", " ช่อง"],
   "와 자리를 바꿀까요?": [" — đổi chỗ?", "सँग साट्ने?", " — ប្តូរ?", " — สลับที่?"],
@@ -12970,7 +13013,7 @@ Object.assign(TR, {
   "지금 상태": ["Trạng thái", "अहिलेको अवस्था", "ស្ថានភាព", "สถานะตอนนี้"],
   "오른쪽 = 위에서 고른 정보": [
     "Dòng dưới = thông tin đã chọn",
-    "तल = छानिएको जानकारी",
+    "दायाँ = माथि छानेको जानकारी",
     "បន្ទាត់ក្រោម = ព័ត៌មានជ្រើស",
     "บรรทัดล่าง = ข้อมูลที่เลือก"
   ],
@@ -13040,13 +13083,13 @@ Object.assign(TR, {
   "카드 정보 수정": ["Sửa thông tin thẻ", "कार्ड सम्पादन", "កែកាត", "แก้ไขการ์ด"],
   교배일자: ["Ngày phối", "मिलन मिति", "ថ្ងៃបង្កាត់", "วันผสม"],
   웅돈번호: ["Số đực", "भाले नम्बर", "លេខជ្រូកឈ្មោល", "เบอร์พ่อพันธุ์"],
-  재발: ["Lên giống lại", "फेरि बाली", "ចេញកំដៅម្តងទៀត", "กลับสัด"],
+  재발: ["Lên giống lại", "फेरि गर्मी", "ចេញកំដៅម្តងទៀត", "กลับสัด"],
   분만예정일: ["Ngày đẻ dự kiến", "ब्याउने अनुमानित", "ថ្ងៃកើតរំពឹង", "วันคลอดกำหนด"],
   분만일: ["Ngày đẻ", "ब्याएको मिति", "ថ្ងៃកើត", "วันคลอด"],
   총산자수: ["Tổng sơ sinh", "जम्मा जन्म", "សរុបកើត", "ลูกเกิดรวม"],
   포유개시두수: ["Số con bắt đầu bú", "दूध सुरु संख्या", "ចំនួនចាប់ផ្តើមបៅ", "ลูกเริ่มดูดนม"],
   이유일자: ["Ngày cai sữa", "छुटाउने मिति", "ថ្ងៃផ្តាច់", "วันหย่านม"],
-  이유두수: ["Số cai sữa", "छुटाएको संख्या", "ចំនួនផ្តាច់", "จำนวนหย่านม"],
+  이유두수: ["Số cai sữa", "दूध छुटाएको पाठा संख्या", "ចំនួនផ្តាច់", "จำนวนหย่านม"],
   특이사항: ["Ghi chú", "विशेष", "កំណត់សម្គាល់", "หมายเหตุ"],
   생년월일: ["Ngày sinh", "जन्म मिति", "ថ្ងៃកំណើត", "วันเกิด"],
   구입일: ["Ngày mua", "किनेको मिति", "ថ្ងៃទិញ", "วันซื้อ"],
@@ -13095,7 +13138,7 @@ Object.assign(TR, {
   "번식 성적": ["Kết quả sinh sản", "प्रजनन नतिजा", "លទ្ធផលបង្កាត់", "ผลการผสมพันธุ์"],
   "최근 90일": ["90 ngày qua", "पछिल्लो ९० दिन", "៩០ថ្ងៃចុងក្រោយ", "90 วันล่าสุด"],
   수태율: ["Tỷ lệ đậu thai", "गर्भ दर", "អត្រាមានផ្ទៃពោះ", "อัตราผสมติด"],
-  "재귀 일수": ["Ngày lên giống lại", "फेरि बाली दिन", "ថ្ងៃត្រឡប់", "วันกลับสัด"],
+  "재귀 일수": ["Ngày lên giống lại", "छुटाएपछि मिलनसम्मको दिन", "ថ្ងៃត្រឡប់", "วันกลับสัด"],
   "이유 → 교배": ["Cai sữa → phối", "छुटाउने → मिलन", "ផ្តាច់ → បង្កាត់", "หย่านม → ผสม"],
   "복당 실산": ["Sơ sinh sống/ổ", "जीवित/ब्याँत", "រស់/ក្រុម", "มีชีวิต/ครอก"],
   "복 판정": ["ổ đã xác định", "ब्याँत निर्णय", "ក្រុមបានវាយ", "ครอกที่ตัดสินแล้ว"],
@@ -13108,10 +13151,10 @@ Object.assign(TR, {
   ]
 });
 Object.assign(TR, {
-  "레규메이트 급여": ["Cho ăn Regumate", "रेगुमेट खुवाउने", "ផ្តល់ Regumate", "ให้ Regumate"],
+  "레규메이트 급여": ["Cho ăn Regumate", "रेग्युमेइट खुवाउने", "ផ្តល់ Regumate", "ให้ Regumate"],
   "레규메이트 급여 (발정동기화)": [
     "Cho ăn Regumate (đồng bộ động dục)",
-    "रेगुमेट (बाली मिलाउने)",
+    "रेग्युमेइट खुवाउने (गर्मी एकैचोटि ल्याउने)",
     "Regumate (ធ្វើសមកាលកម្ម)",
     "Regumate (เหนี่ยวนำการเป็นสัด)"
   ],
@@ -13157,14 +13200,14 @@ Object.assign(TR, {
     "លេខឡាន·ឈ្មោះ (ជម្រើស)",
     "ทะเบียนรถ·ชื่อ (ไม่บังคับ)"
   ],
-  소독함: ["Đã sát trùng", "सफा गरियो", "បានសម្លាប់មេរោគ", "ฆ่าเชื้อแล้ว"],
+  소독함: ["Đã sát trùng", "कीटाणुनाशक छरियो", "បានសម្លាប់មេរោគ", "ฆ่าเชื้อแล้ว"],
   "안 함": ["Không", "गरिएन", "មិនបាន", "ไม่ได้ทำ"],
-  "어디를 소독했나요?": ["Sát trùng ở đâu?", "कहाँ सफा गर्नुभयो?", "សម្លាប់មេរោគនៅណា?", "ฆ่าเชื้อที่ไหน?"],
+  "어디를 소독했나요?": ["Sát trùng ở đâu?", "कहाँ कीटाणुनाशक छर्नुभयो?", "សម្លាប់មេរោគនៅណា?", "ฆ่าเชื้อที่ไหน?"],
   "농장 입구·차량": ["Cổng trại·xe", "फार्म ढोका·गाडी", "ច្រកចូល·ឡាន", "ทางเข้าฟาร์ม·รถ"],
   방법: ["Cách", "तरिका", "វិធី", "วิธี"],
   "분무 소독": ["Phun sát trùng", "स्प्रे", "បាញ់ថ្នាំ", "พ่นยา"],
-  "세척 후 소독": ["Rửa rồi sát trùng", "धोएर सफा", "លាងហើយសម្លាប់មេរោគ", "ล้างแล้วฆ่าเชื้อ"],
-  "발판 소독조 교체": ["Thay bể nhúng chân", "खुट्टा कुण्ड फेर्ने", "ប្តូរអាងជ្រលក់ជើង", "เปลี่ยนอ่างจุ่มเท้า"],
+  "세척 후 소독": ["Rửa rồi sát trùng", "धोएपछि कीटाणुनाशक छर्ने", "លាងហើយសម្លាប់មេរោគ", "ล้างแล้วฆ่าเชื้อ"],
+  "발판 소독조 교체": ["Thay bể nhúng chân", "जुत्ता डुबाउने औषधि पानी फेर्ने", "ប្តូរអាងជ្រលក់ជើង", "เปลี่ยนอ่างจุ่มเท้า"],
   "생석회 살포": ["Rải vôi sống", "चुन छर्ने", "រោយកំបោរ", "โรยปูนขาว"],
   소독약: ["Thuốc sát trùng", "कीटाणुनाशक", "ថ្នាំសម្លាប់មេរោគ", "ยาฆ่าเชื้อ"],
   생석회: ["Vôi sống", "चुन", "កំបោរ", "ปูนขาว"],
@@ -13185,7 +13228,7 @@ Object.assign(TR, {
   예정일: ["Ngày dự kiến", "अपेक्षित मिति", "ថ្ងៃគ្រោង", "วันกำหนด"],
   "오늘 예정": ["Dự kiến hôm nay", "आज अपेक्षित", "គ្រោងថ្ងៃនេះ", "กำหนดวันนี้"],
   "일 후 예정": [" ngày nữa", " दिनपछि", " ថ្ងៃទៀត", " วันข้างหน้า"],
-  "휴약 종료": ["hết ngưng thuốc", "औषधि रोक्ने अवधि सकिन्छ", "បញ្ចប់ការផ្អាកថ្នាំ", "สิ้นสุดระยะหยุดยา"],
+  "휴약 종료": ["hết ngưng thuốc", "बेच्न नमिल्ने अवधि (औषधि) सकिन्छ", "បញ្ចប់ការផ្អាកថ្នាំ", "สิ้นสุดระยะหยุดยา"],
   재고: ["Tồn kho", "भण्डार", "ស្តុក", "สต็อก"],
   "웅돈·모돈·후보돈": ["Đực · nái · hậu bị", "भाले · माउ · बच्चा माउ", "ជ្រូកឈ្មោល · មេ · មេថ្មី", "พ่อพันธุ์ · แม่พันธุ์ · สาว"],
   "날짜가 바뀌었습니다. 이 입력을 마치면 오늘 날짜로 새로 열립니다.": [
@@ -13246,7 +13289,7 @@ Object.assign(TR, {
   실: ["Sống ", "जीवित ", "រស់ ", "มีชีวิต "],
   "점선 위 = 첫 교배, 아래 = 재발 후 마지막 교배 · ×2 = 같은 발정에 2번 교배 · 주황 날짜 = 아직 분만 전 예정": [
     "Trên vạch chấm = phối lần đầu, dưới = phối cuối sau khi động dục lại · ×2 = phối 2 lần cùng kỳ · ngày cam = dự kiến, chưa đẻ",
-    "थोप्लो रेखा माथि = पहिलो बाली, तल = फेरि राँकी पछिको अन्तिम बाली · ×2 = एउटै राँकीमा २ पटक · सुन्तला मिति = ब्याउन बाँकी अनुमान",
+    "थोप्लो रेखा माथि = पहिलो मिलन, तल = फेरि गर्मी आएपछिको अन्तिम मिलन · ×2 = एउटै गर्मीमा २ पटक मिलन · सुन्तला रङको मिति = ब्याउने अनुमानित दिन",
     "លើបន្ទាត់ចុច = បង្កាត់ដំបូង, ក្រោម = បង្កាត់ចុងក្រោយក្រោយត្រឡប់កំដៅ · ×2 = បង្កាត់ ២ដងក្នុងកំដៅតែមួយ · កាលបរិច្ឆេទពណ៌ទឹកក្រូច = គ្រោងទុក មិនទាន់កើត",
     "เหนือเส้นประ = ผสมครั้งแรก, ใต้ = ผสมครั้งสุดท้ายหลังกลับสัด · ×2 = ผสม 2 ครั้งในรอบเดียว · วันที่สีส้ม = คาดการณ์ ยังไม่คลอด"
   ]
@@ -13255,11 +13298,11 @@ Object.assign(TR, {
 Object.assign(TR, {
   "분만 입력": ["Nhập đẻ", "ब्याउने प्रविष्टि", "បញ្ចូលការកើត", "บันทึกคลอด"],
   "이유 입력": ["Nhập cai sữa", "दूध छुटाउने प्रविष्टि", "បញ្ចូលការផ្តាច់ដោះ", "บันทึกหย่านม"],
-  "교배 입력": ["Nhập phối giống", "बाली प्रविष्टि", "បញ្ចូលការបង្កាត់", "บันทึกผสม"],
+  "교배 입력": ["Nhập phối giống", "मिलन लेख्ने", "បញ្ចូលការបង្កាត់", "บันทึกผสม"],
   "백신·투약": ["Vắc-xin · thuốc", "खोप · औषधि", "វ៉ាក់សាំង · ថ្នាំ", "วัคซีน · ยา"],
   "현재 산차": ["Lứa hiện tại", "हालको ब्यात", "ក្រឡាបច្ចុប្បន្ន", "ท้องปัจจุบัน"],
   "기본 정보 수정": ["Sửa thông tin", "जानकारी सच्याउनुहोस्", "កែព័ត៌មាន", "แก้ไขข้อมูล"],
-  "분만사 입식": ["Vào chuồng đẻ", "ब्याउने घरमा सार्ने", "ចូលក្រោលកើត", "ย้ายเข้าคอกคลอด"],
+  "분만사 입식": ["Vào chuồng đẻ", "ब्याउने खोरमा सार्ने", "ចូលក្រោលកើត", "ย้ายเข้าคอกคลอด"],
   "입식 완료": ["Đã vào chuồng", "सारियो", "ចូលរួច", "ย้ายเข้าแล้ว"],
   "일 후": [" ngày nữa", " दिन पछि", " ថ្ងៃទៀត", " วันข้างหน้า"],
   "번식 성적 요약 (기록된 {n}산)": [
@@ -13320,18 +13363,18 @@ Object.assign(TR, {
   펼치기: ["Mở rộng", "खोल्नुहोस्", "ពង្រីក", "ขยาย"],
   "발정동기화 (레규메이트)": [
     "Đồng bộ động dục (Regumate)",
-    "राँकी सिंक (रेगुमेट)",
+    "गर्मी एकैचोटि ल्याउने (रेग्युमेइट)",
     "សមកាលកំដៅ (Regumate)",
     "เหนี่ยวนำการเป็นสัด (Regumate)"
   ],
   "동기화 시작": ["Bắt đầu đồng bộ", "सिंक सुरु", "ចាប់ផ្តើមសមកាល", "เริ่มเหนี่ยวนำ"],
   "진행 중인 동기화 그룹이 없습니다. 후보돈 여러 두를 한 번에 발정 오게 할 때 씁니다.": [
     "Không có nhóm đồng bộ đang chạy. Dùng khi muốn nhiều hậu bị động dục cùng lúc.",
-    "चलिरहेको सिंक समूह छैन। धेरै बच्चा माउलाई एकैपटक राँकी ल्याउन प्रयोग गर्नुहोस्।",
+    "अहिले रेग्युमेइट खुवाइरहेको समूह छैन। धेरै नब्याएका माउलाई एकैचोटि गर्मीमा ल्याउन प्रयोग गरिन्छ।",
     "គ្មានក្រុមសមកាលកំពុងដំណើរការ។ ប្រើពេលចង់ឱ្យមេថ្មីច្រើនក្បាលមានកំដៅព្រមគ្នា។",
     "ไม่มีกลุ่มเหนี่ยวนำที่กำลังทำ ใช้เมื่อต้องการให้สาวหลายตัวเป็นสัดพร้อมกัน"
   ],
-  "다음 발정 예상": ["Dự kiến động dục", "अर्को राँकी", "គ្រោងកំដៅបន្ទាប់", "คาดเป็นสัดครั้งต่อไป"]
+  "다음 발정 예상": ["Dự kiến động dục", "अर्को गर्मी (अनुमान)", "គ្រោងកំដៅបន្ទាប់", "คาดเป็นสัดครั้งต่อไป"]
 });
 // 모돈 상세 임신·재발·공태 버튼 알림 (밤 점검 2026-12-27)
 Object.assign(TR, {
@@ -13378,7 +13421,7 @@ Object.assign(TR, {
   "가나비강·바이트릴·단미·포세리스·거세를 한 번에 합니다. 견치는 하지 않습니다. 아픈 새끼는 건너뛰고 팀장에게 알립니다.":
     [
       "Làm một lần: Ganabigang, Baytril, cắt đuôi, Forceris, thiến. Không cắt răng nanh. Bỏ qua heo con bị bệnh và báo tổ trưởng.",
-      "गानाबिगाङ, बायट्रिल, पुच्छर काट्ने, फोर्सेरिस र खसी पार्ने काम एकैपटक गर्नुहोस्। दाँत नकाट्नुहोस्। बिरामी पाठालाई छोडेर टोली प्रमुखलाई भन्नुहोस्।",
+      "गानाबिगाङ, बाइट्रिल, पुच्छर काट्ने, फोसेरिस र खसी पार्ने काम एकैपटक गर्नुहोस्। दाँत नकाट्नुहोस्। बिरामी पाठालाई यी काम नगर्नुहोस्, टिम लिडरलाई भन्नुहोस्।",
       "ធ្វើម្តង៖ ហ្គាណាប៊ីកាំង បាយទ្រីល កាត់កន្ទុយ ហ្វសេរីស និងក្រៀវ។ កុំកាត់ធ្មេញ។ រំលងកូនជ្រូកឈឺ ហើយប្រាប់ប្រធានក្រុម។",
       "ทำครั้งเดียว: กานาบีกัง ไบทริล ตัดหาง ฟอร์เซริส และตอน ไม่ตัดเขี้ยว ข้ามลูกหมูที่ป่วยและแจ้งหัวหน้าทีม"
     ],
@@ -13403,7 +13446,7 @@ Object.assign(TR, {
     "ផ្លាស់ទីហ្វូងចាស់មុន ដើម្បីទុកកន្លែងទំនេរ។ រាប់ចំនួនក្បាល ហើយកត់ត្រាការផ្លាស់ទី។",
     "ย้ายฝูงที่อายุมากก่อนเพื่อให้ที่ว่าง นับจำนวนที่ย้ายแล้วบันทึกการย้าย"
   ],
-  "분만사 입식": ["Chuyển nái vào chuồng đẻ", "प्रसूति गोठमा सार्ने", "បញ្ចូលមេទៅទ្រុងកើត", "นำแม่เข้าเล้าคลอด"],
+  "분만사 입식": ["Chuyển nái vào chuồng đẻ", "ब्याउने खोरमा सार्ने", "បញ្ចូលមេទៅទ្រុងកើត", "นำแม่เข้าเล้าคลอด"],
   "분만사 입식하는 날": [
     "Ngày chuyển nái vào chuồng đẻ",
     "प्रसूति गोठमा सार्ने दिन",
@@ -13412,14 +13455,14 @@ Object.assign(TR, {
   ],
   "다음 주에 분만할 모돈을 깨끗이 씻고 말린 분만틀로 옮깁니다. 물이 나오는지 확인합니다.": [
     "Chuyển nái sẽ đẻ tuần sau vào ô đẻ đã rửa sạch và khô. Kiểm tra nước có chảy không.",
-    "अर्को हप्ता ब्याउने माउलाई धोएर सुकाएको प्रसूति खोरमा सार्नुहोस्। पानी आउँछ कि जाँच गर्नुहोस्।",
+    "अर्को हप्ता ब्याउने माउलाई, धोएर सुकाइसकेको ब्याउने पिंजडामा सार्नुहोस्। धारामा पानी आउँछ कि हेर्नुहोस्।",
     "ផ្លាស់មេដែលនឹងកើតសប្តាហ៍ក្រោយ ទៅទ្រុងកើតដែលលាងស្អាត និងស្ងួត។ ពិនិត្យថាទឹកហូរឬអត់។",
     "ย้ายแม่ที่จะคลอดสัปดาห์หน้าเข้าซองคลอดที่ล้างและแห้งแล้ว ตรวจว่าน้ำไหลหรือไม่"
   ],
   "이유하는 날": ["Ngày cai sữa", "दूध छुटाउने दिन", "ថ្ងៃផ្តាច់ដោះ", "วันหย่านม"],
   "새끼 두수를 세어 이유 기록에 넣고 인큐베이터로 옮깁니다. 모돈은 교배사로 옮깁니다.": [
     "Đếm số heo con, ghi vào mục cai sữa rồi chuyển sang chuồng úm. Chuyển nái sang chuồng phối.",
-    "पाठाको संख्या गनेर दूध छुटाउने रेकर्डमा राखी इन्क्युबेटरमा सार्नुहोस्। माउलाई प्रजनन गोठमा सार्नुहोस्।",
+    "पाठा गनेर संख्या दूध छुटाउने रेकर्डमा लेख्नुहोस्, अनि पाठालाई इन्क्युबेटरमा सार्नुहोस्। माउलाई प्रजनन खोरमा सार्नुहोस्।",
     "រាប់កូនជ្រូក កត់ត្រាការផ្តាច់ដោះ រួចផ្លាស់ទៅបន្ទប់កម្តៅ។ ផ្លាស់មេទៅទ្រុងបង្កាត់។",
     "นับลูกหมู บันทึกการหย่านม แล้วย้ายไปห้องอนุบาล ย้ายแม่ไปเล้าผสมพันธุ์"
   ],
@@ -13427,7 +13470,7 @@ Object.assign(TR, {
   "분만하는 날": ["Ngày nái đẻ", "ब्याउने दिन", "ថ្ងៃកើតកូន", "วันคลอด"],
   "난산이 없는지 자주 보고, 갓 난 새끼를 말려 초유를 먹입니다. 총산·사산 두수를 분만 기록에 넣습니다.": [
     "Thường xuyên xem nái có đẻ khó không, lau khô heo con mới sinh và cho bú sữa đầu. Ghi tổng số con và số con chết khi sinh vào mục đẻ.",
-    "ब्याउन गाह्रो भएको छ कि बारम्बार हेर्नुहोस्, भर्खर जन्मेको पाठा सुकाएर बिगौती खुवाउनुहोस्। जम्मा जन्मेको र मरेको संख्या रेकर्डमा राख्नुहोस्।",
+    "ब्याउन गाह्रो भएको छ कि बारम्बार हेर्नुहोस्। भर्खर जन्मेको पाठालाई पुछेर सुकाई बिगौती खुवाउनुहोस्। जम्मा जन्मेको र मरेर जन्मेको संख्या ब्याउने रेकर्डमा लेख्नुहोस्।",
     "មើលញឹកញាប់ថាមានពិបាកកើតឬអត់ ជូតកូនទើបកើតឲ្យស្ងួត ហើយឲ្យបៅទឹកដោះដំបូង។ កត់ត្រាចំនួនកើតសរុប និងចំនួនងាប់ពេលកើត។",
     "ดูบ่อยๆ ว่าคลอดยากหรือไม่ เช็ดลูกแรกเกิดให้แห้งและให้กินนมน้ำเหลือง บันทึกจำนวนเกิดทั้งหมดและตายคลอด"
   ],
@@ -13460,7 +13503,7 @@ Object.assign(TR, {
     "จัดการรายครอก (วันที่ 3)"
   ],
   "이동 기록": ["Ghi chuyển chuồng", "सार्ने रेकर्ड", "កត់ត្រាការផ្លាស់ទី", "บันทึกการย้าย"],
-  "분만 유도제": ["Thuốc kích đẻ", "ब्याउने औषधि", "ថ្នាំជំរុញកើត", "ยาเร่งคลอด"],
+  "분만 유도제": ["Thuốc kích đẻ", "चाँडो ब्याउन लगाउने सुई", "ថ្នាំជំរុញកើត", "ยาเร่งคลอด"],
   "분만 유도제 (대표)": ["Thuốc kích đẻ (chủ trại)", "ब्याउने औषधि (मालिक)", "ថ្នាំជំរុញកើត (ម្ចាស់)", "ยาเร่งคลอด (เจ้าของ)"],
   "호르몬 주사": ["Tiêm hormone", "हर्मोन सुई", "ចាក់អ័រម៉ូន", "ฉีดฮอร์โมน"],
   "호르몬 주사 (정시 수정)": [
@@ -13714,7 +13757,7 @@ Object.assign(TR, {
   "모돈 정보 입력": ["Nhập thông tin nái", "माउको जानकारी हाल्नुहोस्", "បញ្ចូលព័ត៌មានមេជ្រូក", "บันทึกข้อมูลแม่สุกร"],
   "이 칸에는 이미 모돈이 있습니다": [
     "Ô này đã có nái",
-    "यो खोरमा माउ पहिले नै छ",
+    "यो कोठामा माउ पहिले नै छ",
     "ទ្រុងនេះមានមេជ្រូករួចហើយ",
     "ช่องนี้มีแม่สุกรอยู่แล้ว"
   ],
@@ -13739,7 +13782,7 @@ Object.assign(TR, {
   "＋ − 를 눌러 주세요": ["Hãy bấm ＋ −", "＋ − थिच्नुहोस्", "សូមចុច ＋ −", "กรุณากด ＋ −"],
   "부족한 품목이 없습니다.": ["Không có mặt hàng nào thiếu.", "कम भएको सामान छैन।", "គ្មានទំនិញខ្វះទេ។", "ไม่มีรายการที่ขาด"],
   "남은 수량보다 많습니다": ["Nhiều hơn số còn lại", "बाँकी भन्दा बढी छ", "ច្រើនជាងចំនួននៅសល់", "มากกว่าจำนวนที่เหลือ"],
-  "기록 확인": ["Kiểm tra ghi chép", "अभिलेख जाँच", "ពិនិត្យកំណត់ត្រា", "ตรวจบันทึก"],
+  "기록 확인": ["Kiểm tra ghi chép", "रेकर्ड जाँच", "ពិនិត្យកំណត់ត្រា", "ตรวจบันทึก"],
   "적었는지, 없었는지만 누르세요": [
     "Chỉ bấm đã ghi hay không có",
     "लेखिएको वा भएन मात्र थिच्नुहोस्",
@@ -13870,8 +13913,13 @@ Object.assign(TR, {
   돈단독: ["Đóng dấu lợn", "एरिसिपेलास", "ជំងឺក្រហមស្បែក", "ไฟลามทุ่ง"],
   사독: ["bất hoạt", "निष्क्रिय", "អសកម្ម", "เชื้อตาย"],
   생독: ["sống", "जीवित", "រស់", "เชื้อเป็น"],
-  흉막: ["viêm phổi màng phổi", "फोक्सो झिल्ली रोग", "រលាកស្រោមសួត", "ปอดและเยื่อหุ้มปอด"],
-  "좌우 이근부 각각": ["Mỗi bên cổ sau tai một mũi", "दुवै कानपछाडि एक-एक", "ម្ខាងម្តងក្រោយត្រចៀក", "หลังหูซ้ายขวาข้างละเข็ม"],
+  흉막: ["viêm phổi màng phổi", "प्लुरोन्युमोनिया (फोक्सोको रोग)", "រលាកស្រោមសួត", "ปอดและเยื่อหุ้มปอด"],
+  "좌우 이근부 각각": [
+    "Mỗi bên cổ sau tai một mũi",
+    "दायाँ र बायाँ कानपछाडिको घाँटीमा एक-एक सुई",
+    "ម្ខាងម្តងក្រោយត្រចៀក",
+    "หลังหูซ้ายขวาข้างละเข็ม"
+  ],
   가나비강: ["Ganabigang", "गानाबिगाङ", "Ganabigang", "กานาบีกัง"],
   바이트릴: ["Baiteuril (Baytril)", "बाइट्रिल", "Baytril", "ไบทริล"],
   단미: ["Cắt đuôi", "पुच्छर काट्ने", "កាត់កន្ទុយ", "ตัดหาง"],
@@ -13934,9 +13982,9 @@ Object.assign(TR, {
   재교배: ["Phối lại", "फेरि मिलन", "បង្កាត់ឡើងវិញ", "ผสมใหม่"],
   "임신 진단": ["Khám thai", "गर्भ जाँच", "ពិនិត្យដើម", "ตรวจท้อง"],
   "급여량 변경": ["Đổi lượng cám", "दाना मात्रा फेर्ने", "ប្តូរបរិមាណចំណី", "เปลี่ยนปริมาณอาหาร"],
-  "복별 처치": ["Xử lý theo ổ", "झोलअनुसार उपचार", "ព្យាបាលតាមសំបុក", "จัดการรายครอก"],
-  단콜: ["Dankol", "दानकोल", "Dankol", "ดันคอล"],
-  "HE(단콜)": ["HE (Dankol)", "HE (दानकोल)", "HE (Dankol)", "HE (ดันคอล)"],
+  "복별 처치": ["Xử lý theo ổ", "प्रति ब्याँत पाठाको उपचार", "ព្យាបាលតាមសំបុក", "จัดการรายครอก"],
+  단콜: ["Dankol", "दानकोल (स्वाइन फिभर + एरिसिपेलास)", "Dankol", "ดันคอล"],
+  "HE(단콜)": ["HE (Dankol)", "HE (दानकोल · स्वाइन फिभर + एरिसिपेलास)", "HE (Dankol)", "HE (ดันคอล)"],
   // 고유명사(제품 이름)는 뜻이 아니라 한국어 발음대로 (대표 2027-01-01)
   "인겔백 써코플렉스": ["Ingelvac Circoflex", "इङ्गेलब्याक सर्कोफ्लेक्स", "Ingelvac Circoflex", "อินเกลแบก เซอร์โคเฟล็กซ์"],
   "인겔백 마이코플렉스": ["Ingelvac Mycoflex", "इङ्गेलब्याक माइकोफ्लेक्स", "Ingelvac Mycoflex", "อินเกลแบก ไมโคเฟล็กซ์"],
@@ -14041,7 +14089,38 @@ Object.assign(TR, {
   ],
   "인터넷이 필요합니다": ["Cần có internet", "इन्टरनेट चाहिन्छ", "ត្រូវការអ៊ីនធឺណិត", "ต้องใช้อินเทอร์เน็ต"],
   "3번 틀렸습니다": ["Sai 3 lần", "३ पटक गलत भयो", "ខុស 3 ដង", "ผิด 3 ครั้ง"],
-  "비밀번호가 맞지 않습니다": ["Mật khẩu không đúng", "पासवर्ड मिलेन", "លេខសម្ងាត់មិនត្រឹមត្រូវ", "รหัสไม่ถูกต้อง"]
+  "비밀번호가 맞지 않습니다": ["Mật khẩu không đúng", "पासवर्ड मिलेन", "លេខសម្ងាត់មិនត្រឹមត្រូវ", "รหัสไม่ถูกต้อง"],
+  "온도가 맞나요?": ["Nhiệt độ đúng không?", "तापक्रम ठीक हो?", "សីតុណ្ហភាពត្រឹមត្រូវទេ?", "อุณหภูมิถูกไหม?"],
+  "쓴 것은 − , 들어온 것은 + 를 눌러 주세요": [
+    "Đã dùng thì bấm −, nhập về thì bấm +",
+    "चलाएको भए − , आएको भए + थिच्नुहोस्",
+    "បានប្រើចុច − , ចូលមកចុច +",
+    "ใช้ไปกด − รับเข้ากด +"
+  ],
+  "아직 저장하지 않았어요. 그냥 나갈까요?": [
+    "Chưa lưu. Vẫn thoát?",
+    "अझै सेभ भएको छैन। त्यसै निस्कने?",
+    "មិនទាន់រក្សាទុកទេ។ ចេញមែនទេ?",
+    "ยังไม่ได้บันทึก จะออกเลยไหม?"
+  ],
+  "요일·백신 주기 바꾸기": [
+    "Đổi ngày · chu kỳ vắc-xin",
+    "बार · खोप चक्र बदल्ने",
+    "ប្តូរថ្ងៃ · វដ្តវ៉ាក់សាំង",
+    "เปลี่ยนวัน · รอบวัคซีน"
+  ],
+  "대표만 바꿀 수 있습니다": [
+    "Chỉ giám đốc mới đổi được",
+    "मालिकले मात्र बदल्न सक्नुहुन्छ",
+    "មានតែថៅកែទេដែលអាចប្តូរបាន",
+    "เฉพาะเจ้าของเท่านั้นที่เปลี่ยนได้"
+  ],
+  "내가 넣은 것만 고칠 수 있습니다. 대표님께 말씀해 주세요.": [
+    "Chỉ sửa được mục mình đã nhập. Hãy báo giám đốc.",
+    "आफूले लेखेको मात्र बदल्न मिल्छ। मालिकलाई भन्नुहोस्।",
+    "កែបានតែអ្វីដែលខ្លួនបានបញ្ចូល។ សូមប្រាប់ថៅកែ។",
+    "แก้ได้เฉพาะที่ตัวเองบันทึก กรุณาแจ้งเจ้าของ"
+  ]
 });
 /* ================= v0.3 · 목록·계정·권한 ================= */
 const SEMENS = ["듀록 정액", "요크셔 정액", "랜드레이스 정액", "자연교배"],
@@ -14112,12 +14191,65 @@ function pTitle(a) {
       .join(" ");
   return `${t(r)} ${pName(n)}`.trim();
 }
+// 고칠 권한(대표 2027-01-01): 설정·대표가 넣은 정보 = 대표만 · 직원은 자기가 만든 것만 고치기·지우기·옮기기, 나머지는 보기
+// uid = 만든 계정(이름이 바뀌어도 그대로) · uid 가 없는 옛 기록은 이름으로(바꾸기 전 이름 = state.accWas)
+function mineR(r) {
+  const m = me();
+  if (!r || !m) return false;
+  return r.uid ? r.uid === m.id : r.user === m.name || ((state.accWas || {})[m.id] || []).includes(r.user);
+}
+const sowMine = id => can("admin") || (state.sows.find(x => x.id === id) || {}).by === ME;
+// 방 정보(주령·두수): 비어 있거나 자기가 넣은 방만
+const penMine = v => {
+  const [b, id] = v.split("|");
+  return (
+    can("admin") || ((state.penAge || {})[v] || {}).by === ME || (penWeeks(b, id) == null && !(state.penN || {})[v])
+  );
+};
+// 방에 남이 놓은 백신 기록이 있으면 비우기·옮기기 못 함
+const penVaxMine = v => {
+  const [b, id] = v.split("|");
+  return !recsOf("돈군백신").some(r => r.data.barn === b && (r.data.pens || []).includes(id) && !mineR(r));
+};
+// 대표만 누를 수 있는 것(설정·기준) — 직원 화면에서는 버튼이 안 보이고 값만 보임
+const BOSS_ACTS =
+  "stStep tdMust tdRank supDose supNum gfOv gfWhy gfOvClr parG fOpt fCut holiAdd holiDel intk intkReset binSpec binDens fcByT flReset gSet gReset pySave memoEdit memoSave assign wdStep skPar skParSave itemHide niSave cfgStage cfgProg cfgSemen dashTog dashMove sgoal dashGoal closeBy accName accLang accActive naSave listHide listAdd qHide cfgDead bkSave mbAdd mbDel restoreOk cullR bmShow bmThird bmIss stOn stMv stReset suEmpty suApply syNotif alTest alTestOff peOpen peSave scEdit wkEdit wkSet wkBi taiTog reguStop reguUnstop".split(
+    " "
+  );
+const recId = id => state.records.find(x => x.id === id);
+const OWN_ACTS = {
+  edit: v => can("edit", recId(v)),
+  editRec: v => can("edit", recId(v)),
+  del: v => can("delete", recId(v)),
+  delOk: v => can("delete", recId(v)),
+  decReset: v => can("edit", recId(v)),
+  loc: (v, el) => sowMine(el.dataset.sow),
+  bmMove: v => sowMine(v),
+  stallPut: v => sowMine(v.split("|")[2]),
+  stallNew: v => !v.split("|")[2] || sowMine(v.split("|")[2]),
+  penSave: penMine,
+  pvClear: v => penMine(v) && penVaxMine(v),
+  pvMove: v => !v || (penMine(v) && penVaxMine(v)),
+  baPen: penMine,
+  amOpen: v => !amDay(TODAY)[v] || can("edit", amDay(TODAY)[v]),
+  wkDone: v => {
+    const l = (state.todoLog || {})[wkKey(v)];
+    return !l || can("edit", l);
+  }
+};
+const actOk = (a, v, el) => can("admin") || (!BOSS_ACTS.includes(a) && (!OWN_ACTS[a] || OWN_ACTS[a](v || "", el)));
+const actNo = a =>
+  t(BOSS_ACTS.includes(a) ? "대표만 바꿀 수 있습니다" : "내가 넣은 것만 고칠 수 있습니다. 대표님께 말씀해 주세요.");
+document.head.insertAdjacentHTML(
+  "beforeend",
+  `<style>${BOSS_ACTS.map(a => `body.staff [data-a="${a}"]:not(.on)`).join(",")}{display:none!important}</style>`
+);
 function can(x, r) {
   const m = me();
   if (!m) return false;
   const R = m.role;
   if (x === "admin") return R === "admin";
-  if (x === "edit") return R !== "worker" || (r && r.user === m.name);
+  if ((x === "edit" || x === "delete") && r) return R === "admin" || mineR(r);
   return R !== "worker"; // delete · cull · assign
 }
 const navLabel = k =>
@@ -14337,6 +14469,7 @@ const BEFORE_RENDER = [],
   AFTER_RENDER = [];
 let RT = []; // RT = 최근 20번 그리기 시간(설정 '데이터 상태')
 function render() {
+  document.body.classList.toggle("staff", !!me() && !can("admin")); // 직원: 설정 버튼 숨김(52 BOSS_ACTS)
   const s = performance.now();
   BEFORE_RENDER.forEach(f => f());
   drawView();
@@ -14581,6 +14714,10 @@ function openTodo(k) {
       return { it, key, log: tdLog(key) };
     })
     .sort((a, b) => (a.log ? 1 : 0) - (b.log ? 1 : 0));
+  // 창이 열려 있는 동안은 처음 순서 그대로(체크한 줄이 내려가 같은 자리를 또 누르면 다음 일이 완료되던 것)
+  if (!ui.tdOrd || ui.tdOrd.k !== k) ui.tdOrd = { k, L: rows.map(r => r.key) };
+  const pos = r => (ui.tdOrd.L.includes(r.key) ? ui.tdOrd.L.indexOf(r.key) : 999);
+  rows.sort((a, b) => pos(a) - pos(b));
   const done = rows.filter(r => r.log).length;
   const items = rows
     .map(({ it, key, log }) => {
@@ -14719,7 +14856,7 @@ function sowCard(s, opts = {}) {
     <div class="sow-top"><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">${opts.noLink ? `<span class="sow-no">${s.id}</span>` : `<button type="button" class="sow-no" data-a="sowd" data-v="${s.id}" aria-label="${s.id}">${s.id}<span class="chev">›</span></button>`}<span class="sow-meta">${i.gilt ? t("후보돈") : i.parity + t("산")}</span></div>
       <span class="tags">${i.heat ? `<span class="heat">${t("발정 관찰")}</span>` : ""}${s.cullPlan && i.key !== "도태됨" ? `<span class="ptag">${t("도태 예정")}</span>` : ""}<span class="stage ${i.cls}">${i.label}</span></span></div>
     <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><span class="sow-sub ${sowNextTxt(s, i)[1] ? "late" : ""}">${sowNextTxt(s, i)[0]}</span><span class="sow-loc">${t(s.loc)}</span></div>${opts.noDid ? "" : sowDid(s, i)}
-    ${opts.noLoc || i.key === "도태됨" ? "" : `<div class="seg" role="group" aria-label="${s.id}">${SOW_LOCS.map(l => `<button type="button" class="${s.loc === l ? "on" : ""}" data-a="loc" data-v="${l}" data-sow="${s.id}">${t(l)}</button>`).join("")}</div>`}
+    ${opts.noLoc || i.key === "도태됨" || !sowMine(s.id) ? "" : `<div class="seg" role="group" aria-label="${s.id}">${SOW_LOCS.map(l => `<button type="button" class="${s.loc === l ? "on" : ""}" data-a="loc" data-v="${l}" data-sow="${s.id}">${t(l)}</button>`).join("")}</div>`}
     ${opts.acts || ""}
   </div>`;
 }
@@ -15001,7 +15138,9 @@ function saCommit() {
   c.done = true;
   const ev = W.evict && W.evict !== c.id ? W.evict : null;
   if (ev && suS().cards[ev]) delete suS().cards[ev].stall;
-  suApplyAll();
+  const isNew = !state.sows.some(x => x.id === c.id);
+  suApplyAll(c.id);
+  if (isNew) (state.sows.find(x => x.id === c.id) || {}).by = ME;
   if (ev) {
     const s2 = state.sows.find(x => x.id === ev);
     if (s2) delete s2.stall;
@@ -15142,7 +15281,7 @@ Object.assign(A, {
       id = saNo(v);
     if (!id) return toast(t("번호를 6-001 ~ 6-999 처럼 넣어 주세요"));
     const s = state.sows.find(x => x.id === id);
-    if (s && sowHasRec(id) && ui.sa.map && statusOf(s).key !== "도태됨" && s.stall !== ui.sa.st) {
+    if (s && sowMine(id) && sowHasRec(id) && ui.sa.map && statusOf(s).key !== "도태됨" && s.stall !== ui.sa.st) {
       // 배치도 빈 칸에서 이미 있는 모돈 번호를 넣음 = 그 칸으로 옮기기
       const { b, st } = ui.sa;
       if (saAt(b, st) && saAt(b, st) !== id) return toast(t("이 칸에는 이미 모돈이 있습니다"));
@@ -15154,6 +15293,7 @@ Object.assign(A, {
       }
       return;
     }
+    if (s && !sowMine(id)) return toast(actNo("edit"));
     if (s && sowHasRec(id)) return toast(t("이미 앱에 기록이 있는 모돈입니다. 모돈 상세에서 고쳐 주세요."));
     // 한 칸에 모돈 한 마리(밤 점검 2026-11-07): 다른 모돈이 있으면 묻고, 그 모돈은 칸에서 뺌(돈사는 그대로)
     const cur = ui.sa.st ? saAt(ui.sa.b, ui.sa.st) : "";
@@ -15165,6 +15305,7 @@ Object.assign(A, {
         )
       )
         return;
+      if (!sowMine(cur)) return toast(actNo("edit"));
       ui.sa.evict = cur;
     }
     ui.sa.no = v;
@@ -15270,11 +15411,19 @@ function baCommit() {
     old = (state.penOf || {})[pk];
   state.penOf = state.penOf || {};
   state.penN = state.penN || {};
+  // 아직 방을 안 정한 두수(돈군 전체 − 방 합)는 그대로 남김: 방 하나만 넣었다고 돈군 전체가 줄지 않게
+  const rest = {};
+  [k, old].filter(Boolean).forEach(kk => {
+    const b = batches().find(x => x.k === kk);
+    rest[kk] = b && (state.mbatches || []).some(x => x.k === kk) ? Math.max(0, bHeads(b, bAge(b)) - baPenSum(kk)) : 0;
+  });
+  if (old !== k) rest[k] = Math.max(0, rest[k] - n); // 새로 넣는 방의 두수는 안 정한 두수에서 나온 것
   state.penOf[pk] = k;
   state.penN[pk] = n;
-  if (state.penAge) delete state.penAge[pk];
+  if (!can("admin")) (state.penAge = state.penAge || {})[pk] = { born, at: TODAY, by: ME };
+  else if (state.penAge) delete state.penAge[pk];
   const fix = kk => {
-    const tot = baPenSum(kk),
+    const tot = baPenSum(kk) + (rest[kk] || 0),
       m = (state.mbatches || []).find(x => x.k === kk);
     state.mbatches = (state.mbatches || []).filter(x => x.k !== kk);
     if (tot) state.mbatches.push({ ...(m || {}), k: kk, age: bAgeAt(kk, TODAY), n: tot, at: TODAY });
@@ -15288,7 +15437,7 @@ function baCommit() {
   // 맞은 백신: 돈군 하나에 한 번씩(다시 저장해도 안 겹침)
   const want = new Set(d.vax || []);
   state.records = state.records.filter(
-    r => !(r.type === "돈군백신" && r.data.init && r.data.batch === k && !want.has(r.data.vax))
+    r => !(r.type === "돈군백신" && r.data.init && r.data.batch === k && can("delete", r) && !want.has(r.data.vax))
   );
   state.cfg.prog.forEach(p => {
     if (!want.has(p.name) || recsOf("돈군백신").some(r => r.data.batch === k && r.data.vax === p.name)) return;
@@ -15299,6 +15448,7 @@ function baCommit() {
       workDate: wd,
       createdAt: new Date().toISOString(),
       user: state.user,
+      uid: ME,
       data: { batch: k, vax: p.name, prod: p.prod, n: m.n, init: true }
     });
   });
@@ -15505,7 +15655,7 @@ function stackRow(r) {
     flash = I.flash.includes(r.id),
     late = r.workDate < localDateOf(r.createdAt);
   let h = `<div class="srow ${flash ? "flash" : ""}" id="r-${r.id}"><div class="top"><span class="tm">${kTime(r.createdAt)}</span><div class="txt">${esc(summary(r))}${r.data && r.data.photo ? `<button type="button" class="pthumb" data-a="photoView" data-v="${r.id}"><img src="${r.data.photo}" alt=""></button>` : ""}<div class="who2">${esc(pName(r.user))}${late ? " · " + t("지연 입력") : ""}${r.edited ? " · " + t("수정됨") : ""}</div></div>
-    <div class="rbtns">${ui.delId === r.id ? `<button class="sbtn bad" type="button" data-a="delOk" data-v="${r.id}">${t("삭제 확정")}</button><button class="sbtn" type="button" data-a="delNo">${t("취소")}</button>` : `${can("edit", r) ? `<button class="sbtn" type="button" data-a="edit" data-v="${r.id}">${t("수정")}</button>` : ""}${can("delete") ? `<button class="sbtn" type="button" data-a="del" data-v="${r.id}">${t("삭제")}</button>` : ""}`}</div></div>`;
+    <div class="rbtns">${ui.delId === r.id ? `<button class="sbtn bad" type="button" data-a="delOk" data-v="${r.id}">${t("삭제 확정")}</button><button class="sbtn" type="button" data-a="delNo">${t("취소")}</button>` : `${can("edit", r) ? `<button class="sbtn" type="button" data-a="edit" data-v="${r.id}">${t("수정")}</button>` : ""}${can("delete", r) ? `<button class="sbtn" type="button" data-a="del" data-v="${r.id}">${t("삭제")}</button>` : ""}`}</div></div>`;
   if (r.type === "폐사") h += decisionHtml(r);
   return h + `</div>`;
 }
@@ -15530,7 +15680,7 @@ function decisionHtml(r) {
       ? decBox(r.id, [d.cause])
       : `<div><button class="sbtn" type="button" data-a="decNeed" data-v="${r.id}">+ ${t("조치 추가")}</button></div>`;
   if (d.decision === "none")
-    return `<div style="display:flex;gap:8px;align-items:center"><span class="dstate ds-none">${t("조치 필요 없음")}</span><button class="sbtn" type="button" data-a="decReset" data-v="${r.id}">${t("변경")}</button></div>`;
+    return `<div style="display:flex;gap:8px;align-items:center"><span class="dstate ds-none">${t("조치 필요 없음")}</span>${can("edit", r) ? `<button class="sbtn" type="button" data-a="decReset" data-v="${r.id}">${t("변경")}</button>` : ""}</div>`;
   const tk = (state.tasks || []).find(x => x.id === d.decision);
   if (!tk) return "";
   const done = tdLog(tdKey("task", tk.id));
@@ -15538,7 +15688,7 @@ function decisionHtml(r) {
 }
 function recRow(r) {
   return `<div class="srow"><div class="top">${icon(r.type, 1)}<div class="txt">${esc(summary(r))}${r.data && r.data.photo ? `<button type="button" class="pthumb" data-a="photoView" data-v="${r.id}"><img src="${r.data.photo}" alt=""></button>` : ""}<div class="who2">${kDate(r.workDate)} · ${esc(pName(r.user))}${r.edited ? " · " + t("수정됨") : ""}</div></div>
-  <div class="rbtns">${ui.delId === r.id ? `<button class="sbtn bad" type="button" data-a="delOk" data-v="${r.id}">${t("삭제 확정")}</button><button class="sbtn" type="button" data-a="delNo">${t("취소")}</button>` : `${EDITABLE(r.type) && !r.data.pens && can("edit", r) ? `<button class="sbtn" type="button" data-a="editRec" data-v="${r.id}">${t("수정")}</button>` : ""}${can("delete") ? `<button class="sbtn" type="button" data-a="del" data-v="${r.id}">${t("삭제")}</button>` : ""}`}</div></div></div>`;
+  <div class="rbtns">${ui.delId === r.id ? `<button class="sbtn bad" type="button" data-a="delOk" data-v="${r.id}">${t("삭제 확정")}</button><button class="sbtn" type="button" data-a="delNo">${t("취소")}</button>` : `${EDITABLE(r.type) && !r.data.pens && can("edit", r) ? `<button class="sbtn" type="button" data-a="editRec" data-v="${r.id}">${t("수정")}</button>` : ""}${can("delete", r) ? `<button class="sbtn" type="button" data-a="del" data-v="${r.id}">${t("삭제")}</button>` : ""}`}</div></div></div>`;
 }
 
 /* ================= v0.3 · 돈군 · 재고 보조 ================= */
@@ -16423,7 +16573,7 @@ function vMorning() {
         <div class="f"><label for="amMemo">${t("메모 (선택)")}</label><input type="text" id="amMemo" value="${esc(O.memo)}" placeholder="${t("예: 3번 급수기 막힘 → 교체")}"></div>
         <div class="acts"><button class="act pri" type="button" data-a="amSave">${t("저장")}</button><button class="act" type="button" data-a="amCancel">${t("취소")}</button></div>`;
     } else if (x)
-      h += `<div class="sow-meta">${x.time} · ${x.temp !== "" ? x.temp + "℃ · " : ""}${esc(pName(x.user))}${x.memo ? " · " + esc(x.memo) : ""}</div><div class="sow-meta" style="font-weight:700;color:${iss.length ? "var(--red)" : "var(--accent)"}">${iss.length ? iss.join(" · ") : t("이상 없음")}</div><div class="acts"><button class="act" type="button" data-a="amOpen" data-v="${esc(r.barn)}">${t("고치기")}</button></div>`;
+      h += `<div class="sow-meta">${x.time} · ${x.temp !== "" ? x.temp + "℃ · " : ""}${esc(pName(x.user))}${x.memo ? " · " + esc(x.memo) : ""}</div><div class="sow-meta" style="font-weight:700;color:${iss.length ? "var(--red)" : "var(--accent)"}">${iss.length ? iss.join(" · ") : t("이상 없음")}</div><div class="acts">${can("edit", x) ? `<button class="act" type="button" data-a="amOpen" data-v="${esc(r.barn)}">${t("고치기")}</button>` : ""}</div>`;
     else
       h += `<div class="acts"><button class="act pri" type="button" data-a="amOpen" data-v="${esc(r.barn)}">${t("점검 기록")}</button></div>`;
     h += `</div>`;
@@ -16440,8 +16590,46 @@ function amHomeCard() {
       .map(r => `${t(r.barn)} ${amIssues(r, D[r.barn]).join("·")}`);
   return `<button class="todo ${fin ? "alldone" : ""}" type="button" data-a="tab" data-v="morning"><span class="bar" style="background:${fin ? "var(--accent)" : late ? "var(--red)" : "var(--amber)"}"></span><span><b>${t("아침 점검")}</b><small>${fin ? esc([t("모두 완료"), ...iss].join(" · ")) : `${FARM.morning.due}${t("까지")} · ${t("남은")} ${P.all - P.done}`}</small></span><span class="n">${P.done}<small>/${P.all}</small></span></button>`;
 }
+// 적던 돈사(ui.am) 저장. 다른 돈사·큰 버튼·뒤로를 눌러 나갈 때도 적은 것이 있으면 이것으로 저장(말없이 사라지던 것 · 2027-01-01)
+function amPut() {
+  const O = ui.am,
+    val = id => $("#" + id).value;
+  state.am = state.am || {};
+  (state.am[TODAY] = state.am[TODAY] || {})[O.barn] = {
+    time: val("amTime") || nowHM(),
+    temp: val("amTemp"),
+    water: val("amWater"),
+    bad: O.bad,
+    memo: val("amMemo").trim(),
+    user: state.user,
+    uid: ME,
+    at: new Date().toISOString()
+  };
+  ui.am = null;
+  save();
+}
+function amKeep() {
+  const O = ui.am;
+  if (!O) return;
+  if (!$("#amTemp")) return (ui.am = null);
+  const x = amDay(TODAY)[O.barn] || {},
+    s = v => String(v == null ? "" : v).trim(),
+    same =
+      s($("#amTemp").value) === s(x.temp) &&
+      s($("#amWater").value) === s(x.water) &&
+      s($("#amMemo").value) === s(x.memo) &&
+      O.bad.join() === (x.bad || []).join();
+  if (same) return (ui.am = null);
+  const b = O.barn;
+  amPut();
+  toast(`${t(b)} ${t("저장했습니다")}`);
+}
+BEFORE_RENDER.push(() => {
+  if (ui.am && tab !== "morning") amKeep();
+});
 Object.assign(A, {
   amOpen: v => {
+    amKeep();
     const x = amDay(TODAY)[v];
     ui.am = {
       barn: v,
@@ -16467,19 +16655,9 @@ Object.assign(A, {
     render();
   },
   amSave: () => {
-    const O = ui.am;
-    state.am = state.am || {};
-    (state.am[TODAY] = state.am[TODAY] || {})[O.barn] = {
-      time: $("#amTime").value || nowHM(),
-      temp: $("#amTemp").value,
-      water: $("#amWater").value,
-      bad: O.bad,
-      memo: $("#amMemo").value.trim(),
-      user: state.user,
-      at: new Date().toISOString()
-    };
-    ui.am = null;
-    save();
+    const T = $("#amTemp").value;
+    if (T !== "" && (+T < -20 || +T > 45) && !confirm(`${T}℃ — ${t("온도가 맞나요?")}`)) return;
+    amPut();
     toast(t("저장했습니다"));
     render();
     setTimeout(feedOrderPop, 250); /* 아침 점검 끝 → 주말·휴일 앞날이면 사료 주문 팝업(82) */
@@ -17929,7 +18107,7 @@ function vRookieHome() {
   h += dayCard() + questGauge(buildTodos()) + amHomeCard();
   h += `<div class="sec-t">${t("나에게 맡긴 일")}</div>`;
   h += mine.length ? mine.map(todoBtn).join("") : `<div class="empty">${t("오늘 나에게 맡긴 일이 없습니다.")}</div>`;
-  h += `<div class="sec-t">${t("오늘 입력")}</div><div class="qgrid">${ROOKIE_Q.filter(
+  h += `<div class="sec-t">${t("즐겨찾기")}</div><div class="qgrid">${ROOKIE_Q.filter(
     q => QUICK.includes(q) && !(state.labels.hide || {})[q]
   )
     .map(quickBtn)
@@ -18329,7 +18507,7 @@ function dayCard() {
             : `<span>${t("오늘 대상 없음")}</span>`,
       go = s.left
         ? `<button class="act pri" type="button" data-a="todo" data-v="${s.open}">${t("하기")}</button>`
-        : s.manual
+        : s.manual && !(s.lg && !can("edit", s.lg))
           ? `<button class="act ${s.lg ? "" : "pri"}" type="button" data-a="wkDone" data-v="${j.k}">${s.lg ? t("취소") : t("했어요")}</button>`
           : "";
     return `<div class="wk-row ${s.done ? "done" : ""}"><b class="wk-n">${i + 1}</b><div class="wk-t"><b>${t(j.n)}${wkWho(j) ? ` <i class="wk-b">${wkWho(j)}</i>` : ""}</b><small>${st}</small>${s.who.length ? `<small class="wk-who">${esc(s.who.slice(0, 5).join(", "))}${s.who.length > 5 ? " …" : ""}</small>` : ""}</div><button class="act" type="button" data-a="wkHow" data-v="${j.k}" aria-expanded="${op}">${t("방법")}</button>${go}</div>${op ? `<div class="wk-how">${t(j.how)}</div>` : ""}`;
@@ -18344,6 +18522,7 @@ function dayCard() {
   );
 }
 function vWeek() {
+  if (ui.wkEdit && wkBoss()) return vWeekSet();
   const wd = wkNo(TODAY);
   let h = `<div class="pagehd"><button class="back" type="button" data-a="tab" data-v="home">‹ ${t("홈")}</button><h2>${t("요일표")}</h2></div>`;
   if (vaxBi().on)
@@ -18353,28 +18532,36 @@ function vWeek() {
     return `<div class="panel wk-day ${i + 1 === wd ? "on" : ""}"><b>${t(n + "요일")}${i + 1 === wd ? ` · ${t("오늘")}` : ""}</b><div>${J.map(j => t(j.n) + (wkWho(j) ? `(${wkWho(j)})` : "")).join(" · ") || t("기본 관리만 하는 날")}</div>${wkOff(i + 1) ? `<div class="wk-off">🌙 ${wkOff(i + 1)}</div>` : ""}</div>`;
   }).join("");
   h += `<div class="note">${t("매일: 아침 점검 · 사료 확인 · 폐사 확인")}</div>`;
-  if (can("admin") && !ROOKIE)
-    h +=
-      `<div class="sec-t">${t("백신 주기")}</div><div class="panel"><div class="chipwrap">${[
-        ["", "매주"],
-        ["0", "격주 · 이번 주부터"],
-        ["7", "격주 · 다음 주부터"]
-      ]
-        .map(
-          ([v, n]) =>
-            `<button type="button" class="chip wrap ${(vaxBi().on ? (vaxWeek(TODAY) ? "0" : "7") : "") === v ? "on" : ""}" data-a="wkBi" data-v="${v}">${t(n)}</button>`
-        )
-        .join(
-          ""
-        )}</div><div class="note">${t("두 주에 태어난 새끼를 한 돈군(약 100두)으로 묶어 같은 날 놓습니다. 모돈 백신은 분만에 너무 가까워지면 일주일 당깁니다.")}</div></div><div class="sec-t">${t("요일 바꾸기")}</div><div class="panel">` +
-      WK_JOBS.filter(j => FARM.week[j.k])
-        .map(
-          j =>
-            `<div class="f"><span class="lb">${t(j.n)}</span><div class="chipwrap">${WK_NAMES.map((n, i) => `<button type="button" class="chip wrap ${wkD(j.k).includes(i + 1) ? "on" : ""}" data-a="wkSet" data-v="${j.k}" data-k="${i + 1}">${t(n)}</button>`).join("")}</div></div>`
-        )
-        .join("") +
-      `</div>`;
+  // 직원은 그날 할 일만, 대표는 아래 버튼 안에서 요일·백신 주기를 바꿈 (대표 2027-01-01)
+  if (wkBoss())
+    h += `<button class="act" type="button" data-a="wkEdit" data-v="1" style="width:100%;padding:15px;font-size:16px;margin-top:6px">⚙ ${t("요일·백신 주기 바꾸기")} ›</button>`;
   return h;
+}
+const wkBoss = () => can("admin") && !ROOKIE;
+function vWeekSet() {
+  const h = `<div class="pagehd"><button class="back" type="button" data-a="wkEdit" data-v="">‹ ${t("요일표")}</button><h2>${t("요일·백신 주기 바꾸기")}</h2></div>`;
+  return (
+    h +
+    `<div class="sec-t">${t("백신 주기")}</div><div class="panel"><div class="chipwrap">${[
+      ["", "매주"],
+      ["0", "격주 · 이번 주부터"],
+      ["7", "격주 · 다음 주부터"]
+    ]
+      .map(
+        ([v, n]) =>
+          `<button type="button" class="chip wrap ${(vaxBi().on ? (vaxWeek(TODAY) ? "0" : "7") : "") === v ? "on" : ""}" data-a="wkBi" data-v="${v}">${t(n)}</button>`
+      )
+      .join(
+        ""
+      )}</div><div class="note">${t("두 주에 태어난 새끼를 한 돈군(약 100두)으로 묶어 같은 날 놓습니다. 모돈 백신은 분만에 너무 가까워지면 일주일 당깁니다.")}</div></div><div class="sec-t">${t("요일 바꾸기")}</div><div class="panel">` +
+    WK_JOBS.filter(j => FARM.week[j.k])
+      .map(
+        j =>
+          `<div class="f"><span class="lb">${t(j.n)}</span><div class="chipwrap">${WK_NAMES.map((n, i) => `<button type="button" class="chip wrap ${wkD(j.k).includes(i + 1) ? "on" : ""}" data-a="wkSet" data-v="${j.k}" data-k="${i + 1}">${t(n)}</button>`).join("")}</div></div>`
+      )
+      .join("") +
+    `</div>`
+  );
 }
 
 // ---- 정시 수정 호르몬 주사 ----
@@ -18501,9 +18688,14 @@ Object.assign(A, {
     const k = wkKey(v);
     state.todoLog = state.todoLog || {};
     if (state.todoLog[k]) delete state.todoLog[k];
-    else state.todoLog[k] = { memo: "", user: state.user, at: new Date().toISOString() };
+    else state.todoLog[k] = { memo: "", user: state.user, uid: ME, at: new Date().toISOString() };
     save();
     render();
+  },
+  wkEdit: v => {
+    ui.wkEdit = !!v && wkBoss();
+    render();
+    window.scrollTo(0, 0);
   },
   wkSet: (v, el) => {
     if (!can("admin")) return;
@@ -18513,7 +18705,9 @@ Object.assign(A, {
     if (!nx.length) return toast(t("요일을 하나는 골라야 합니다"));
     state.wk = { ...(state.wk || {}), [v]: nx };
     save();
-    render();
+    keepScroll(render);
+    const nm = L => L.map(x => t(WK_NAMES[x - 1])).join("·");
+    toast(`${t((WK_JOBS.find(j => j.k === v) || {}).n || "")}: ${nm(cur)} → ${nm(nx)}`);
   },
   wkBi: v => {
     if (!can("admin")) return;
@@ -18582,6 +18776,11 @@ function bfPlace() {
   document.querySelectorAll(sh ? ".sa-pad" : ".dock,.su-end,#skSave,.sa-pad").forEach(e => {
     const r = e.getBoundingClientRect();
     if (r.height && r.top < innerHeight && r.bottom > top - 30) top = Math.min(top, r.top);
+  });
+  // 꽉 찬 [저장] 버튼을 덮지 않게 그 위로
+  document.querySelectorAll(sh ? "#sheetRoot .save" : "#view .save").forEach(e => {
+    const r = e.getBoundingClientRect();
+    if (r.height && r.top < top && r.bottom > top - 64) top = Math.min(top, r.top);
   });
   const L = bfSide() === "left";
   b.style.left = L ? (side && !sh ? nav.right : 0) + 14 + "px" : "auto";
@@ -19221,7 +19420,7 @@ Object.assign(A, {
     go(v);
   },
   peSave: () => {
-    if (!can("cull")) return;
+    if (!can("admin")) return;
     peKeep();
     const s = state.sows.find(x => x.id === ui.sowId),
       nid = ui.pe.id || s.id;
@@ -19285,6 +19484,7 @@ function renameAcc(id) {
   const n = v.trim().slice(0, 20);
   if (!n || n === a.name) return;
   if (state.accounts.some(x => x.id !== id && x.name === n)) return toast(t("같은 이름의 계정이 있습니다"));
+  (state.accWas = state.accWas || {})[id] = [...new Set([...(state.accWas[id] || []), a.name])]; // 옛 이름으로 남은 기록도 자기 것으로(52 mineR)
   a.name = n;
   syncLists();
   save();
@@ -19472,7 +19672,7 @@ function vSow() {
     loc = `<div class="sc-now"><span class="stage ${i.cls}">${i.label}</span><b>${esc(sowNextTxt(s, i)[0])}</b>${sowNextTxt(s, i)[0] !== i.sub ? `<span>${esc(i.sub || "")}</span>` : ""}<span>· ${esc(t(s.loc || ""))}${s.stall ? " " + esc(s.stall) : ""}</span></div>`;
   if (ROOKIE) return head + loc + vSowCard(s);
   const ed =
-    ui.pe || !can("cull") ? "" : `<button class="act" type="button" data-a="scEdit">${t("카드 정보 수정")}</button>`;
+    ui.pe || !can("admin") ? "" : `<button class="act" type="button" data-a="scEdit">${t("카드 정보 수정")}</button>`;
   const form = ui.pe
     ? `<div class="cullbox"><h4>${t("카드 정보 수정")}</h4>
     <div class="f"><label for="peBirth">${t("생년월일")}</label><input type="date" id="peBirth" value="${esc(ui.pe.birth || "")}"></div>
@@ -20515,14 +20715,24 @@ function suBuild(dry) {
   return { recs, sows, warn, cards: C.length };
 }
 // 카드 전부 → 기록·모돈 (초기 등록 '기록 만들기' · 모돈 탭 '모돈 추가' 저장(61a)이 함께 씀). 다시 해도 겹치지 않음
-function suApplyAll() {
+// only = 모돈 번호 하나: 그 카드만(‘모돈 추가’ 저장이 다른 모돈의 산차·위치를 예전 카드 값으로 되돌리던 것 · 2027-01-01)
+function suApplyAll(only) {
   const B = suBuild();
+  if (only) {
+    B.recs = B.recs.filter(r => r.data.sow === only || r.data.to === only);
+    B.sows = B.sows.filter(x => x.id === only);
+  }
   // 카드가 있는 모돈의 초기 등록 기록만 새로 만듦 — 카드가 없는 모돈(다른 휴대폰과 동시에 저장해 카드가 덮인 경우 등)의 기록은 지우지 않음 (밤 점검 2026-12-21)
-  const has = new Set(Object.values(suS().cards).map(c => c.id));
+  const has = new Set(only ? [only] : Object.values(suS().cards).map(c => c.id));
   state.records = state.records.filter(r => !(r.data && r.data.setup && has.has(r.data.sow))).concat(B.recs);
   B.sows.forEach(n => {
     const s = state.sows.find(x => x.id === n.id),
       v = Object.fromEntries(Object.entries(n).filter(([, x]) => x !== undefined));
+    // 분만 기록이 없는 카드는 이미 있는 모돈의 산차·후보 표시를 못 바꿈
+    if (s && v.gilt) {
+      delete v.gilt;
+      delete v.baseParity;
+    }
     if (s) Object.assign(s, v);
     else state.sows.push(v);
   });

@@ -86,7 +86,7 @@ function vSowApp() {
       <div><small>${t("위치")}</small><b style="font-size:14px">${t(s.loc)}</b></div>
     </div>
     ${s.memo ? `<div class="sow-meta">메모: ${esc(s.memo)}</div>` : ""}
-    ${culled ? "" : `<div class="seg" role="group" aria-label="${id} 위치">${SOW_LOCS.map(l => `<button type="button" class="${s.loc === l ? "on" : ""}" data-a="loc" data-v="${l}" data-sow="${id}">${t(l)}</button>`).join("")}</div>`}
+    ${culled || !sowMine(id) ? "" : `<div class="seg" role="group" aria-label="${id} 위치">${SOW_LOCS.map(l => `<button type="button" class="${s.loc === l ? "on" : ""}" data-a="loc" data-v="${l}" data-sow="${id}">${t(l)}</button>`).join("")}</div>`}
     ${acts ? `<div class="acts">${acts}</div>` : ""}
     ${
       ui.pe
@@ -96,7 +96,7 @@ function vSowApp() {
       <div class="f"><label for="peId">모돈 번호 (임시 번호를 실제 번호로)</label><input type="text" id="peId" value="${esc(ui.pe.id || ui.sowId)}"></div><div class="f"><label for="peIntro">도입일</label><input type="date" id="peIntro" value="${ui.pe.intro || ""}"></div>
       <div class="f"><label for="peMemo">메모</label><input type="text" id="peMemo" value="${esc(ui.pe.memo || "")}" placeholder="예: 왼쪽 뒷다리 약함"></div>
       <div class="acts"><button class="act pri" type="button" data-a="peSave">저장</button><button class="act" type="button" data-a="peCancel">취소</button></div></div>`
-        : !can("cull")
+        : !can("admin")
           ? ""
           : `<button class="act" type="button" data-a="peOpen" style="justify-self:start">${t("기본 정보 수정")}</button>`
     }

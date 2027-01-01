@@ -165,7 +165,7 @@ function load() {
 // 같은 화면·같은 데이터 안에서 무거운 계산 한 번만(저사양 기기) — 저장·화면 그리기·기록 수 변화 때 비움
 let MEMO = {};
 function memo(k, f) {
-  k += "|" + state.records.length + "|" + state.sows.length;
+  k += "|" + state.records.length + "|" + state.sows.length + (EXCL ? "|x" + EXCL : ""); // EXCL = 고치는 중인 기록을 뺀 계산(20)
   return k in MEMO ? MEMO[k] : (MEMO[k] = f());
 }
 // 기록 종류별 묶음(순서 그대로) — state.records 전체를 매번 훑지 않게

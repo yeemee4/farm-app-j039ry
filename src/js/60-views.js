@@ -18,6 +18,7 @@ const BEFORE_RENDER = [],
   AFTER_RENDER = [];
 let RT = []; // RT = 최근 20번 그리기 시간(설정 '데이터 상태')
 function render() {
+  document.body.classList.toggle("staff", !!me() && !can("admin")); // 직원: 설정 버튼 숨김(52 BOSS_ACTS)
   const s = performance.now();
   BEFORE_RENDER.forEach(f => f());
   drawView();
@@ -262,6 +263,10 @@ function openTodo(k) {
       return { it, key, log: tdLog(key) };
     })
     .sort((a, b) => (a.log ? 1 : 0) - (b.log ? 1 : 0));
+  // 창이 열려 있는 동안은 처음 순서 그대로(체크한 줄이 내려가 같은 자리를 또 누르면 다음 일이 완료되던 것)
+  if (!ui.tdOrd || ui.tdOrd.k !== k) ui.tdOrd = { k, L: rows.map(r => r.key) };
+  const pos = r => (ui.tdOrd.L.includes(r.key) ? ui.tdOrd.L.indexOf(r.key) : 999);
+  rows.sort((a, b) => pos(a) - pos(b));
   const done = rows.filter(r => r.log).length;
   const items = rows
     .map(({ it, key, log }) => {
@@ -400,7 +405,7 @@ function sowCard(s, opts = {}) {
     <div class="sow-top"><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">${opts.noLink ? `<span class="sow-no">${s.id}</span>` : `<button type="button" class="sow-no" data-a="sowd" data-v="${s.id}" aria-label="${s.id}">${s.id}<span class="chev">›</span></button>`}<span class="sow-meta">${i.gilt ? t("후보돈") : i.parity + t("산")}</span></div>
       <span class="tags">${i.heat ? `<span class="heat">${t("발정 관찰")}</span>` : ""}${s.cullPlan && i.key !== "도태됨" ? `<span class="ptag">${t("도태 예정")}</span>` : ""}<span class="stage ${i.cls}">${i.label}</span></span></div>
     <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><span class="sow-sub ${sowNextTxt(s, i)[1] ? "late" : ""}">${sowNextTxt(s, i)[0]}</span><span class="sow-loc">${t(s.loc)}</span></div>${opts.noDid ? "" : sowDid(s, i)}
-    ${opts.noLoc || i.key === "도태됨" ? "" : `<div class="seg" role="group" aria-label="${s.id}">${SOW_LOCS.map(l => `<button type="button" class="${s.loc === l ? "on" : ""}" data-a="loc" data-v="${l}" data-sow="${s.id}">${t(l)}</button>`).join("")}</div>`}
+    ${opts.noLoc || i.key === "도태됨" || !sowMine(s.id) ? "" : `<div class="seg" role="group" aria-label="${s.id}">${SOW_LOCS.map(l => `<button type="button" class="${s.loc === l ? "on" : ""}" data-a="loc" data-v="${l}" data-sow="${s.id}">${t(l)}</button>`).join("")}</div>`}
     ${opts.acts || ""}
   </div>`;
 }

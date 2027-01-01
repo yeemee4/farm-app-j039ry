@@ -164,7 +164,7 @@ function vSow() {
     loc = `<div class="sc-now"><span class="stage ${i.cls}">${i.label}</span><b>${esc(sowNextTxt(s, i)[0])}</b>${sowNextTxt(s, i)[0] !== i.sub ? `<span>${esc(i.sub || "")}</span>` : ""}<span>· ${esc(t(s.loc || ""))}${s.stall ? " " + esc(s.stall) : ""}</span></div>`;
   if (ROOKIE) return head + loc + vSowCard(s);
   const ed =
-    ui.pe || !can("cull") ? "" : `<button class="act" type="button" data-a="scEdit">${t("카드 정보 수정")}</button>`;
+    ui.pe || !can("admin") ? "" : `<button class="act" type="button" data-a="scEdit">${t("카드 정보 수정")}</button>`;
   const form = ui.pe
     ? `<div class="cullbox"><h4>${t("카드 정보 수정")}</h4>
     <div class="f"><label for="peBirth">${t("생년월일")}</label><input type="date" id="peBirth" value="${esc(ui.pe.birth || "")}"></div>

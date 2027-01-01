@@ -389,10 +389,11 @@ body.sa-padon{padding-bottom:250px}
 .wkcard.mini .wk-n{width:20px;height:20px;font-size:12px}.wkcard.mini .wk-t b{font-size:14px}.wkcard.mini .wk-t small{font-size:12px}.wkcard.mini .wk-off{margin:2px 0;font-size:12.5px;font-weight:600}
 .wk-more{width:100%;min-height:40px;background:none;border:0;border-top:1px solid var(--line);color:var(--accent);font:inherit;font-size:13px;font-weight:700}
 /* 떠 있는 뒤로 버튼(77): 모든 화면·팝업 오른쪽 아래(설정에서 왼쪽) */
-.backfab{position:fixed;right:14px;bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:18;display:flex;align-items:center;gap:5px;height:48px;padding:0 17px 0 13px;border:0;border-radius:24px;background:#1D2420;color:#fff;font:inherit;font-size:16px;font-weight:800;box-shadow:0 3px 12px rgba(0,0,0,.3);opacity:.94}
-.backfab[hidden],body.login .backfab,body.tv .backfab{display:none}.backfab i{font-style:normal;font-size:25px;line-height:1;margin-top:-4px}.backfab:active{transform:scale(.96)}
+.backfab{position:fixed;right:14px;bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:18;display:flex;align-items:center;gap:3px;height:36px;padding:0 12px 0 9px;border:0;border-radius:18px;background:rgba(29,36,32,.56);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);color:#fff;font:inherit;font-size:14px;font-weight:700}.backfab::after{content:"";position:absolute;inset:-6px}
+.backfab[hidden],body.login .backfab,body.tv .backfab{display:none}.backfab i{font-style:normal;font-size:20px;line-height:1;margin-top:-3px}.backfab:active{transform:scale(.96)}
 .backfab.on-sheet{z-index:45}body.bf-right .tagbtn{right:auto;left:10px}
-body:has(#backFab:not([hidden])) main{padding-bottom:calc(146px + env(safe-area-inset-bottom,0px))}
-body:has(#backFab.on-sheet) .sheet{padding-bottom:calc(68px + env(safe-area-inset-bottom,0px))}
+body:has(#backFab:not([hidden])) main{padding-bottom:calc(128px + env(safe-area-inset-bottom,0px))}
+body:has(#backFab.on-sheet) .sheet{padding-bottom:calc(58px + env(safe-area-inset-bottom,0px))}
 .fi-row{margin-bottom:8px}.fi-row.hit{border:2px solid var(--accent)}.setrow .stepper.fi{grid-template-columns:48px 84px 48px}.setrow .stepper.fi button{height:48px;font-size:24px}.setrow .stepper.fi input{height:48px}
 .rk-hi{display:flex;align-items:center;gap:8px;font-size:20px}.rk-hi b{flex:1;font-weight:800}.rk-off{min-height:44px;padding:0 14px;color:var(--muted);font-size:14px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.sk-st input.ask{border-color:var(--red);color:var(--red)}

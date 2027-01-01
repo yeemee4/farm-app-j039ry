@@ -76,11 +76,19 @@ function baCommit() {
     old = (state.penOf || {})[pk];
   state.penOf = state.penOf || {};
   state.penN = state.penN || {};
+  // 아직 방을 안 정한 두수(돈군 전체 − 방 합)는 그대로 남김: 방 하나만 넣었다고 돈군 전체가 줄지 않게
+  const rest = {};
+  [k, old].filter(Boolean).forEach(kk => {
+    const b = batches().find(x => x.k === kk);
+    rest[kk] = b && (state.mbatches || []).some(x => x.k === kk) ? Math.max(0, bHeads(b, bAge(b)) - baPenSum(kk)) : 0;
+  });
+  if (old !== k) rest[k] = Math.max(0, rest[k] - n); // 새로 넣는 방의 두수는 안 정한 두수에서 나온 것
   state.penOf[pk] = k;
   state.penN[pk] = n;
-  if (state.penAge) delete state.penAge[pk];
+  if (!can("admin")) (state.penAge = state.penAge || {})[pk] = { born, at: TODAY, by: ME };
+  else if (state.penAge) delete state.penAge[pk];
   const fix = kk => {
-    const tot = baPenSum(kk),
+    const tot = baPenSum(kk) + (rest[kk] || 0),
       m = (state.mbatches || []).find(x => x.k === kk);
     state.mbatches = (state.mbatches || []).filter(x => x.k !== kk);
     if (tot) state.mbatches.push({ ...(m || {}), k: kk, age: bAgeAt(kk, TODAY), n: tot, at: TODAY });
@@ -94,7 +102,7 @@ function baCommit() {
   // 맞은 백신: 돈군 하나에 한 번씩(다시 저장해도 안 겹침)
   const want = new Set(d.vax || []);
   state.records = state.records.filter(
-    r => !(r.type === "돈군백신" && r.data.init && r.data.batch === k && !want.has(r.data.vax))
+    r => !(r.type === "돈군백신" && r.data.init && r.data.batch === k && can("delete", r) && !want.has(r.data.vax))
   );
   state.cfg.prog.forEach(p => {
     if (!want.has(p.name) || recsOf("돈군백신").some(r => r.data.batch === k && r.data.vax === p.name)) return;
@@ -105,6 +113,7 @@ function baCommit() {
       workDate: wd,
       createdAt: new Date().toISOString(),
       user: state.user,
+      uid: ME,
       data: { batch: k, vax: p.name, prod: p.prod, n: m.n, init: true }
     });
   });

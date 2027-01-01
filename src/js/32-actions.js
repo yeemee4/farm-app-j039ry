@@ -36,6 +36,7 @@ const A = {
       round: el.dataset.round
     }),
   back: () => {
+    if (!inLeave()) return;
     const p = ui.prev || "home";
     ui.in = null;
     ui.dec = null;
@@ -207,6 +208,7 @@ const A = {
     if (r.type === "도입") I.fv.sowid = r.data.sow;
     I.sel = r.data.sow && FORMS[r.type].sow ? [r.data.sow] : [];
     I.warn = null;
+    inMark();
     render();
     window.scrollTo({ top: 0, behavior: "smooth" });
   },
@@ -215,6 +217,7 @@ const A = {
     I.editId = null;
     I.fv = defaults(I.type);
     I.sel = [];
+    inMark();
     render();
   },
   decAct: v => {
@@ -320,6 +323,7 @@ document.addEventListener("click", e => {
   if (!el) return;
   if (el.tagName === "INPUT") return;
   if (ROOKIE && ROOKIE_BLOCK.includes(el.dataset.a)) return toast(rookieNo()); // 신입 직원용 화면: 배치도 보기만
+  if (me() && !actOk(el.dataset.a, el.dataset.v, el)) return toast(actNo(el.dataset.a)); // 직원: 자기가 만든 것만(52)
   const fn = A[el.dataset.a];
   if (fn) fn(el.dataset.v, el, e);
 });

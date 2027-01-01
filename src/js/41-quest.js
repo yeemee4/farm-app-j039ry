@@ -276,9 +276,11 @@ Object.assign(A, {
     toast(t("되돌렸습니다"));
   },
   amAllOk: () => {
-    const D = amDay(TODAY),
+    amKeep(); // 열어 둔 돈사에 적던 것이 있으면 먼저 저장
+    const D = ((state.am = state.am || {})[TODAY] = state.am[TODAY] || {}),
       left = FARM.morning.route.filter(r => !D[r.barn]);
     if (!left.length) {
+      render();
       setTimeout(feedOrderPop, 250); /* 아침 점검 끝 → 주말·휴일 앞날이면 사료 주문 팝업(82) */
       return;
     }
@@ -294,6 +296,7 @@ Object.assign(A, {
           bad: [],
           memo: "",
           user: state.user,
+          uid: ME,
           at: new Date().toISOString(),
           bulk: true
         })

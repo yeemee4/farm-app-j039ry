@@ -85,6 +85,7 @@ function go(t) {
   if (ROOKIE && !ROOKIE_TABS.includes(t)) return toast(rookieNo());
   tab = t;
   if (t !== "feedchk") ui.fcIn = ui.fcPlan = null; // 사료 점검 안 화면(입고·주문 계획)은 나가면 닫힘
+  if (t !== "week") ui.wkEdit = false;
   ui.delId = null;
   ui.dec = null;
   if (t === "todo") ui.closeDay = TODAY;
@@ -111,6 +112,7 @@ const reopen = () => {
 function closeSheet() {
   ctx = null;
   ui.cull = null;
+  ui.tdOrd = null;
   $("#sheetRoot").innerHTML = "";
 }
 function keepScroll(fn) {
@@ -122,7 +124,14 @@ function keepScroll(fn) {
   if (n) n.scrollTop = y;
   window.scrollTo(0, wy);
 }
+let tdLast = 0;
 function toggleTodo(el) {
+  // 급하게 두 번 누른 것은 한 번으로
+  if (Date.now() - tdLast < 600) {
+    el.checked = !el.checked;
+    return;
+  }
+  tdLast = Date.now();
   const key = el.dataset.tdk;
   state.todoLog = state.todoLog || {};
   const m = [...document.querySelectorAll("[data-tdm]")].find(e => e.dataset.tdm === key);
@@ -136,6 +145,7 @@ function toggleTodo(el) {
       workDate: TODAY,
       createdAt: now,
       user: state.user,
+      uid: ME,
       data: {
         task: el.dataset.tdt,
         target: el.dataset.tdtarget,
@@ -143,11 +153,15 @@ function toggleTodo(el) {
         ...(el.dataset.tdsow ? { sow: el.dataset.tdsow } : {})
       }
     });
-    state.todoLog[key] = { memo, user: state.user, at: now, rec: id };
+    state.todoLog[key] = { memo, user: state.user, uid: ME, at: now, rec: id };
     delete ui.memo[key];
     toast(t("조치 완료로 기록했습니다"));
   } else {
     const log = state.todoLog[key];
+    if (log && !can("edit", log)) {
+      el.checked = true;
+      return toast(actNo("edit"));
+    }
     if (log) {
       // 두 휴대폰이 같은 때 체크하면 조치 기록이 둘 생김(체크는 하나로 합쳐짐) → 풀 때 같은 날·같은 할 일 조치 기록을 모두 지움 (밤 점검 2026-12-28)
       const lr = state.records.find(r => r.id === log.rec),
@@ -180,7 +194,7 @@ function moveSow(id, to) {
   toast(tf("{id}번 모돈 {to}로 이동 기록", { id, to: t(to) }));
 }
 function addRecord(type, workDate, data) {
-  const rec = { id: newId(), type, workDate, createdAt: new Date().toISOString(), user: state.user, data };
+  const rec = { id: newId(), type, workDate, createdAt: new Date().toISOString(), user: state.user, uid: ME, data };
   state.records.push(rec);
   if (state.zero[workDate]) delete state.zero[workDate][type];
   save();
@@ -195,6 +209,10 @@ function defaults(type) {
   });
   return d;
 }
+// 입력 화면에서 적던 것: 저장 안 하고 나가면 묻기(말없이 사라지던 것 · 2027-01-01)
+const inSnap = () => JSON.stringify([ui.in.fv, ui.in.sel]);
+const inMark = () => (ui.inSnap = ui.in ? inSnap() : "");
+const inLeave = () => !ui.in || inSnap() === ui.inSnap || confirm(t("아직 저장하지 않았어요. 그냥 나갈까요?"));
 function openInput(type, opt = {}) {
   if (ROOKIE && !ROOKIE_Q.includes(type)) return toast(rookieNo());
   if (type === "돈군백신" && !opt.edit) return A.pvOpen("", opt); // 방별 백신 화면(48c)
@@ -233,6 +251,7 @@ function openInput(type, opt = {}) {
     const it = state.items.find(x => x.name === I0.fv.name);
     if (it && it.withdraw) I0.fv.withdraw = addDays(I0.date, it.withdraw);
   }
+  inMark();
   tab = "input";
   render();
   window.scrollTo(0, 0);
@@ -334,6 +353,7 @@ function doSave(force) {
           id: data.sow,
           baseParity: 0,
           loc: SOW_LOCS[0],
+          by: ME,
           gilt: true,
           breed: data.breed,
           intro: I.date
@@ -390,6 +410,7 @@ function doSave(force) {
     });
     if (I.type === "폐사") ui.dec = null;
   }
+  inMark();
   render();
   if (I.editId) toast(m);
   else undoToast(m, ids);
@@ -440,7 +461,7 @@ function vTimeline() {
     }
     const late = r.workDate < day;
     h += `<div class="ev">${icon(r.type)}<div style="min-width:0"><div class="meta"><span>${esc(pName(r.user))} · ${kTime(r.createdAt)}</span>${late ? `<span class="tag late">${t("지연 입력 · 작업일")} ${kDate(r.workDate)}</span>` : ""}${r.edited ? `<span class="tag zero">${t("수정됨")}</span>` : ""}${r.data && r.data.sow ? `<button type="button" class="mini-link" data-a="sowd" data-v="${r.data.sow}">${r.data.sow}${LANG === "ko" ? "번" : ""} ${t("보기")}</button>` : ""}</div><div class="txt">${esc(summary(r))}${r.data && r.data.photo ? `<button type="button" class="pthumb" data-a="photoView" data-v="${r.id}" aria-label="${t("사진")}"><img src="${r.data.photo}" alt=""></button>` : ""}</div></div>
-      <div class="del">${ROOKIE ? "" : ui.delId === r.id ? `<button class="act bad" type="button" data-a="delOk" data-v="${r.id}">${t("삭제 확정")}</button><button class="act" type="button" data-a="delNo">${t("취소")}</button>` : can("delete") ? `<button class="act" type="button" data-a="del" data-v="${r.id}" style="font-size:12px;padding:4px 10px">${t("삭제")}</button>` : ""}</div></div>`;
+      <div class="del">${ROOKIE ? "" : ui.delId === r.id ? `<button class="act bad" type="button" data-a="delOk" data-v="${r.id}">${t("삭제 확정")}</button><button class="act" type="button" data-a="delNo">${t("취소")}</button>` : can("delete", r) ? `<button class="act" type="button" data-a="del" data-v="${r.id}" style="font-size:12px;padding:4px 10px">${t("삭제")}</button>` : ""}</div></div>`;
   });
   if (!list.length) h += `<div class="empty">${t("기록이 없습니다.")}</div>`;
   if (all.length > N)

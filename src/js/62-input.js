@@ -110,7 +110,7 @@ function stackRow(r) {
     flash = I.flash.includes(r.id),
     late = r.workDate < localDateOf(r.createdAt);
   let h = `<div class="srow ${flash ? "flash" : ""}" id="r-${r.id}"><div class="top"><span class="tm">${kTime(r.createdAt)}</span><div class="txt">${esc(summary(r))}${r.data && r.data.photo ? `<button type="button" class="pthumb" data-a="photoView" data-v="${r.id}"><img src="${r.data.photo}" alt=""></button>` : ""}<div class="who2">${esc(pName(r.user))}${late ? " · " + t("지연 입력") : ""}${r.edited ? " · " + t("수정됨") : ""}</div></div>
-    <div class="rbtns">${ui.delId === r.id ? `<button class="sbtn bad" type="button" data-a="delOk" data-v="${r.id}">${t("삭제 확정")}</button><button class="sbtn" type="button" data-a="delNo">${t("취소")}</button>` : `${can("edit", r) ? `<button class="sbtn" type="button" data-a="edit" data-v="${r.id}">${t("수정")}</button>` : ""}${can("delete") ? `<button class="sbtn" type="button" data-a="del" data-v="${r.id}">${t("삭제")}</button>` : ""}`}</div></div>`;
+    <div class="rbtns">${ui.delId === r.id ? `<button class="sbtn bad" type="button" data-a="delOk" data-v="${r.id}">${t("삭제 확정")}</button><button class="sbtn" type="button" data-a="delNo">${t("취소")}</button>` : `${can("edit", r) ? `<button class="sbtn" type="button" data-a="edit" data-v="${r.id}">${t("수정")}</button>` : ""}${can("delete", r) ? `<button class="sbtn" type="button" data-a="del" data-v="${r.id}">${t("삭제")}</button>` : ""}`}</div></div>`;
   if (r.type === "폐사") h += decisionHtml(r);
   return h + `</div>`;
 }
@@ -135,7 +135,7 @@ function decisionHtml(r) {
       ? decBox(r.id, [d.cause])
       : `<div><button class="sbtn" type="button" data-a="decNeed" data-v="${r.id}">+ ${t("조치 추가")}</button></div>`;
   if (d.decision === "none")
-    return `<div style="display:flex;gap:8px;align-items:center"><span class="dstate ds-none">${t("조치 필요 없음")}</span><button class="sbtn" type="button" data-a="decReset" data-v="${r.id}">${t("변경")}</button></div>`;
+    return `<div style="display:flex;gap:8px;align-items:center"><span class="dstate ds-none">${t("조치 필요 없음")}</span>${can("edit", r) ? `<button class="sbtn" type="button" data-a="decReset" data-v="${r.id}">${t("변경")}</button>` : ""}</div>`;
   const tk = (state.tasks || []).find(x => x.id === d.decision);
   if (!tk) return "";
   const done = tdLog(tdKey("task", tk.id));
@@ -143,7 +143,7 @@ function decisionHtml(r) {
 }
 function recRow(r) {
   return `<div class="srow"><div class="top">${icon(r.type, 1)}<div class="txt">${esc(summary(r))}${r.data && r.data.photo ? `<button type="button" class="pthumb" data-a="photoView" data-v="${r.id}"><img src="${r.data.photo}" alt=""></button>` : ""}<div class="who2">${kDate(r.workDate)} · ${esc(pName(r.user))}${r.edited ? " · " + t("수정됨") : ""}</div></div>
-  <div class="rbtns">${ui.delId === r.id ? `<button class="sbtn bad" type="button" data-a="delOk" data-v="${r.id}">${t("삭제 확정")}</button><button class="sbtn" type="button" data-a="delNo">${t("취소")}</button>` : `${EDITABLE(r.type) && !r.data.pens && can("edit", r) ? `<button class="sbtn" type="button" data-a="editRec" data-v="${r.id}">${t("수정")}</button>` : ""}${can("delete") ? `<button class="sbtn" type="button" data-a="del" data-v="${r.id}">${t("삭제")}</button>` : ""}`}</div></div></div>`;
+  <div class="rbtns">${ui.delId === r.id ? `<button class="sbtn bad" type="button" data-a="delOk" data-v="${r.id}">${t("삭제 확정")}</button><button class="sbtn" type="button" data-a="delNo">${t("취소")}</button>` : `${EDITABLE(r.type) && !r.data.pens && can("edit", r) ? `<button class="sbtn" type="button" data-a="editRec" data-v="${r.id}">${t("수정")}</button>` : ""}${can("delete", r) ? `<button class="sbtn" type="button" data-a="del" data-v="${r.id}">${t("삭제")}</button>` : ""}`}</div></div></div>`;
 }
 
 /* ================= v0.3 · 돈군 · 재고 보조 ================= */

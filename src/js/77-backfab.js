@@ -44,6 +44,11 @@ function bfPlace() {
     const r = e.getBoundingClientRect();
     if (r.height && r.top < innerHeight && r.bottom > top - 30) top = Math.min(top, r.top);
   });
+  // 꽉 찬 [저장] 버튼을 덮지 않게 그 위로
+  document.querySelectorAll(sh ? "#sheetRoot .save" : "#view .save").forEach(e => {
+    const r = e.getBoundingClientRect();
+    if (r.height && r.top < top && r.bottom > top - 64) top = Math.min(top, r.top);
+  });
   const L = bfSide() === "left";
   b.style.left = L ? (side && !sh ? nav.right : 0) + 14 + "px" : "auto";
   b.style.right = L ? "auto" : "14px";
