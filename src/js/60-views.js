@@ -101,7 +101,7 @@ function quickBtn(q) {
     cnt = "";
   if (q === "사료") {
     const left = fcLeft().length;
-    return `<button class="qbtn ${left && nowHM() >= feedCheckBy() ? "miss" : ""}${iconStyle() === "pic" && ICON_IMG[q] ? " pic" : " qx"}${left ? "" : " zero"}" type="button" data-a="tab" data-v="feedchk">${icon(q)}<span class="qlb">${esc(t("사료 점검"))}</span><span class="cnt">${left || "✓"}</span></button>`;
+    return `<button class="qbtn ${left && nowHM() >= feedCheckBy() ? "miss" : ""}${ICON_IMG[q] ? " pic" : " qx"}${left ? "" : " zero"}" type="button" data-a="tab" data-v="feedchk">${icon(q)}<span class="qlb">${esc(t("사료 점검"))}</span><span class="cnt">${left || "✓"}</span></button>`;
   }
   if (DAILY.includes(q)) {
     const s = dayStatus(TODAY, q);
@@ -111,7 +111,7 @@ function quickBtn(q) {
     const n = state.records.filter(r => r.type === q && r.workDate === TODAY).length;
     cnt = n || "";
   }
-  return `<button class="qbtn ${cls}${iconStyle() === "pic" && ICON_IMG[q] ? " pic" : " qx"}" type="button" data-a="input" data-v="${q}">${icon(q)}<span class="qlb">${esc(L(q))}</span><span class="cnt">${cnt}</span></button>`;
+  return `<button class="qbtn ${cls}${ICON_IMG[q] ? " pic" : " qx"}" type="button" data-a="input" data-v="${q}">${icon(q)}<span class="qlb">${esc(L(q))}</span><span class="cnt">${cnt}</span></button>`;
 }
 function vHome() {
   if (ROOKIE) return vRookieHome();

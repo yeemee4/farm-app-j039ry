@@ -451,4 +451,3 @@ FARM.birthKg = 1.5; // npd = 모돈당 연간 비생산일수 목표(낮을수�
 
 // 기본 디자인 테마 (설정 › 디자인 테마에서 기기마다 바꿀 수 있음)
 FARM.skin = "fresh";
-FARM.iconStyle = "pic"; // 기본 아이콘 스타일

@@ -13,20 +13,17 @@ PROD = '--prod' in sys.argv              # 기본은 시험용(test/)
 DEMO = '--demo' in sys.argv              # 시연용 가상 농장(demo/) 만 만듦
 
 icons = {os.path.basename(p)[:-4]: read(p).strip() for p in sorted(glob.glob(src('icons', '*.svg')))}
-# 그림 아이콘(.png)이 있으면 .svg 보다 우선
-polys = {os.path.basename(p)[:-4]: read(p).strip() for p in sorted(glob.glob(src('icons', 'poly', '*.svg')))}
-# 저사양 기기용: 그림 아이콘은 빌드할 때 압축(원본 PNG 는 그대로) — 그림 타일 WebP, 오려낸 그림 64색 PNG. PIL 이 없으면 원본
-def pic(p, webp):
+# 저사양 기기용: 그림 아이콘은 빌드할 때 압축(원본 PNG 는 그대로) — 그림 타일 WebP. PIL 이 없으면 원본
+def pic(p):
     try:
         import io
         from PIL import Image
         im, b = Image.open(p).convert('RGBA'), io.BytesIO()
-        if webp: im.save(b, 'WEBP', quality=80, method=6); return 'data:image/webp;base64,' + base64.b64encode(b.getvalue()).decode()
-        im.quantize(64, method=Image.Quantize.FASTOCTREE).save(b, 'PNG', optimize=True); return 'data:image/png;base64,' + base64.b64encode(b.getvalue()).decode()
+        im.save(b, 'WEBP', quality=80, method=6); return 'data:image/webp;base64,' + base64.b64encode(b.getvalue()).decode()
     except ImportError:
         return 'data:image/png;base64,' + base64.b64encode(open(p, 'rb').read()).decode()
-cuts = {os.path.basename(p)[:-4]: pic(p, False) for p in sorted(glob.glob(src('icons', 'cut', '*.png')))}
-imgs = {os.path.basename(p)[:-4]: pic(p, True) for p in sorted(glob.glob(src('icons', '*.png')))}
+imgs = {os.path.basename(p)[:-4]: pic(p) for p in sorted(glob.glob(src('icons', '*.png')))}
+icons = {k: v for k, v in icons.items() if k not in imgs}  # 그림(.png)이 있는 종류는 .svg 를 넣지 않음
 
 # PC 화면 설정(설정 › 화면 배치): 넓은 화면 규칙(@media min-width ≥700)을
 #   자동 = 그대로 · 휴대폰(data-pc=off) = 끔 · PC(data-pc=on) = 창이 좁아도 켬
@@ -61,7 +58,7 @@ def pc_css(css):
 css = pc_css(''.join(read(p) for p in sorted(glob.glob(src('css', '*.css')))))
 js = ''.join(read(p) for p in sorted(glob.glob(src('js', '*.js'))))
 js = js.replace('%GATE%', GATE)
-pre = 'const ICON_SVG=%s;\nconst ICON_IMG=%s;\nconst ICON_CUT=%s;\nconst ICON_POLY=%s;\nconst BUILD_TAGS=%s;\nconst ENV=%s;\nconst BUILD_AT=%s;\n' % (json.dumps(icons, ensure_ascii=False), json.dumps(imgs, ensure_ascii=False), json.dumps(cuts, ensure_ascii=False), json.dumps(polys, ensure_ascii=False), 'true' if TAGS else 'false', '"demo"' if DEMO else '"prod"' if PROD else '"test"', json.dumps(__import__('datetime').datetime.now(__import__('datetime').timezone(__import__('datetime').timedelta(hours=9))).strftime('%m-%d %H:%M')))
+pre = 'const ICON_SVG=%s;\nconst ICON_IMG=%s;\nconst BUILD_TAGS=%s;\nconst ENV=%s;\nconst BUILD_AT=%s;\n' % (json.dumps(icons, ensure_ascii=False), json.dumps(imgs, ensure_ascii=False), 'true' if TAGS else 'false', '"demo"' if DEMO else '"prod"' if PROD else '"test"', json.dumps(__import__('datetime').datetime.now(__import__('datetime').timezone(__import__('datetime').timedelta(hours=9))).strftime('%m-%d %H:%M')))
 
 out = (read(src('head.html')) + read(src('meta.html')) + '<style>\n' + css + '</style>\n</head>\n<body>\n'
        + read(src('body.html')) + '<script>\n' + pre + js + '</script>\n</body>\n</html>\n')

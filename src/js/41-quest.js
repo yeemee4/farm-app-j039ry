@@ -263,21 +263,14 @@ Object.assign(A, {
       localStorage.setItem("farm-skin", v);
     } catch (e) {}
     render();
-  },
-  icostyle: v => {
-    try {
-      localStorage.setItem("farm-icon", v);
-    } catch (e) {}
-    render();
   }
 });
 // 개인 설정: 화면 디자인 (이 기기에만 적용)
 function vMyDesign() {
-  const s = mySkin(),
-    i = iconStyle();
+  const s = mySkin();
   return (
     pcSet() +
-    `<div class="f"><span class="lb">${t("화면 디자인")} <small class="sow-meta">${t("이 기기에만 적용")}</small></span><div class="chipwrap">${SKINS.map(([k, n]) => `<button type="button" class="chip wrap ${s === k ? "on" : ""}" data-a="skin" data-v="${k}">${t(n)}</button>`).join("")}</div></div><div class="f"><span class="lb">${t("입력 아이콘")}</span><div class="chipwrap">${ICON_STYLES.map(([k, n]) => `<button type="button" class="chip wrap ${i === k ? "on" : ""}" data-a="icostyle" data-v="${k}">${t(n)}</button>`).join("")}</div></div>`
+    `<div class="f"><span class="lb">${t("화면 디자인")} <small class="sow-meta">${t("이 기기에만 적용")}</small></span><div class="chipwrap">${SKINS.map(([k, n]) => `<button type="button" class="chip wrap ${s === k ? "on" : ""}" data-a="skin" data-v="${k}">${t(n)}</button>`).join("")}</div></div>`
   );
 }
 // ---- 저장 후 5초 '되돌리기' ----

@@ -35,7 +35,7 @@
   - 06 demo(**시연용 가상 농장 ‘햇살농장’** = `python3 tools/build.py --demo --no-tags` → demo/index.html, ENV="demo"(IS_DEMO): 300두·주 13복·상위 10%(최근 12개월 PSY 28.3·MSY 25.3·분만율 86·NPD 27), 입장 키·서버·라벨 없음, 계정 PIN 없이 선택, 설정 ‘시연 처음으로’, 저장 공간 farm-demo-v3. 예시 기록은 seedFarm 의 FARM.seed(forward: 주간 배치 교배 목표 mateWk·재발·공태 비율 고정·후보돈 순치·주 3회 나눠 출하)) · 목표 성적은 demo 열어 rangeMetrics 로 확인
   - 50 i18n(TR 사전) · **51 i18n-v04: 새 문구 번역은 여기에 추가** · 52 accounts(권한)
   - 60 views(render·홈) · 62 input · 64 login/settings · 66 guide · 68 아침 점검 · 70 seed(예시 데이터) · 80 actions(v0.3) · 98 gate · 99 start
-- `src/icons/poly/<종류>.svg` 폴리곤 아이콘(생성기 `tools/polyicons.py` — 돼지 얼굴·색을 고치면 15개 함께 바뀜) · `src/icons/<종류>.png` (그림) 또는 `.svg` — 입력 종류별 아이콘. **파일 하나 = 아이콘 하나**. 지금은 이미지 생성 AI 그림(128px PNG)을 씀. 파일 이름이 TYPES 키(폐사, 교배…)와 같아야 함. 없으면 글자 아이콘.
+- `src/icons/<종류>.png` — 입력 종류별 그림 타일. **파일 하나 = 아이콘 하나**, 이름은 TYPES 키(폐사, 교배…)와 같게. 모양은 이것 하나뿐(대표 2027-01-01: 폴리곤·투톤·초록 선·앱 아이콘형·동그라미·오려낸 그림과 고르는 설정은 없앰, `icons/cut`·`icons/poly` 는 보관만 하고 빌드에 안 들어감). **새 그림은 SVG 로 직접 그리지 않음**(대표 ‘쓸모없다’) → 이미지 생성 AI 그림을 받아 넣음. 그림 없는 종류(도태·조치·급여 등)만 .svg 나 글자.
 - `index.html` — **본서버 빌드 결과물(직접 고치지 말 것)**. `test/index.html` — 시험용 빌드. GitHub Pages가 둘 다 배포.
 - `tools/build.py` — src → index.html. 넓은 화면 규칙 `@media (min-width:≥700px)` 은 `pc_css` 가 html[data-pc] 설정으로도 켜고 끔(PC 전용 규칙은 그냥 min-width:1024px 안에 쓰면 됨). `--no-tags` 로 테스트 라벨 제거.
 - `tools/smoke.js` — `FARM_PIN=<대표PIN> node tools/smoke.js <폴더>` 전 탭·입력 화면 열어서 오류 점검 + 스크린샷.
