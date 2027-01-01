@@ -4,6 +4,7 @@ const NAV = [
   ["todo", "할 일"],
   ["sows", "모돈"],
   ["batch", "돈군"],
+  ["week", "요일표"],
   ["drug", "약품·재고"],
   ["stats", "성적"],
   ["board", "현황판"],
@@ -17,6 +18,7 @@ const ICONS = {
   sows: '<circle cx="12" cy="12" r="8"/><circle cx="10" cy="12" r="1"/><circle cx="14" cy="12" r="1"/>',
   batch: '<circle cx="7" cy="9" r="3"/><circle cx="17" cy="9" r="3"/><circle cx="12" cy="16" r="3"/>',
   drug: '<rect x="4" y="9" width="16" height="7" rx="3.5"/><path d="M12 9v7"/>',
+  week: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
   stats: '<path d="M5 20V10M12 20V4M19 20v-7"/>',
   board: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
   tl: '<path d="M4 6h16M4 12h16M4 18h10"/>',
@@ -407,6 +409,7 @@ function soon(title, stage, lines) {
 function vMore() {
   const items = [
     ["drug", "약품·재고", "입고·사용·부족 · 백신 · 사료", ""],
+    ["week", "요일표", "요일별 할 일 · 백신 주기(매주·격주)", ""],
     ["stats", "성적", "기간별 성적과 차트", ""],
     ["board", "현황판 (TV)", "내일 할 일 · 담당 · 회의 메모", ""],
     ["tl", "타임라인", "모든 기록을 시간순으로", ""],
