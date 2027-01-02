@@ -89,7 +89,7 @@ const penVaxMine = v => {
 };
 // 대표만 누를 수 있는 것(설정·기준) — 직원 화면에서는 버튼이 안 보이고 값만 보임
 const BOSS_ACTS =
-  "stStep tdMust tdRank supDose supNum gfOv gfWhy gfOvClr parG fOpt fCut holiAdd holiDel intk intkReset binSpec binDens fcByT flReset gSet gReset pySave memoEdit memoSave assign wdStep skPar skParSave itemHide niSave cfgStage cfgProg cfgSemen dashTog dashMove sgoal dashGoal closeBy accName accLang accActive naSave listHide listAdd qHide cfgDead bkSave mbAdd mbDel restoreOk cullR bmShow bmThird bmIss stOn stMv stReset suEmpty suApply syNotif alTest alTestOff peOpen peSave scEdit wkEdit wkSet wkBi taiTog reguStop reguUnstop".split(
+  "realCopy stStep tdMust tdRank supDose supNum gfOv gfWhy gfOvClr parG fOpt fCut holiAdd holiDel intk intkReset binSpec binDens fcByT flReset gSet gReset pySave memoEdit memoSave assign wdStep skPar skParSave itemHide niSave cfgStage cfgProg cfgSemen dashTog dashMove sgoal dashGoal closeBy accName accLang accActive naSave listHide listAdd qHide cfgDead bkSave mbAdd mbDel restoreOk cullR bmShow bmThird bmIss stOn stMv stReset suEmpty suApply syNotif alTest alTestOff peOpen peSave scEdit wkEdit wkSet wkBi taiTog reguStop reguUnstop".split(
     " "
   );
 const recId = id => state.records.find(x => x.id === id);

@@ -419,6 +419,20 @@ Object.assign(A, {
     ui.resetPick = v || null;
     render();
   },
+  realCopy: () => {
+    const R = ENV === "test" && realState();
+    if (!R) return render();
+    const old = state;
+    state = { ...R.s, accounts: old.accounts };
+    save();
+    if (!storageOK) {
+      state = old;
+      save();
+      toast("저장 공간이 모자라 가져오지 못했습니다. 시험용 앱은 그대로입니다.");
+      return render();
+    }
+    location.reload(); // 처음 열 때의 정리(품목 채우기 등)를 그대로 거치게
+  },
   resetDo: v => {
     if (syOn() && SY.token) {
       toast(t("서버 연결 중에는 이 휴대폰만 다시 받을 수 있습니다"));
