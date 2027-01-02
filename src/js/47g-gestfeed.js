@@ -122,6 +122,80 @@ function gfTodos() {
     { k: "bcsdue", t: "BCS 측정", items: bcsDue(), act: "tab:bcsmap" }
   ];
 }
+// 할 일 창(대표 2027-01-02 ‘하나씩 말고 늘리는 것·줄이는 것, 몇 kg에서 몇 kg 구간별로 · 현장에서는 쭈루룩 걸어가며 한다’)
+//   구간별 = 늘리기/줄이기 › 몇 kg → 몇 kg › 모돈(칸 순서) · 칸 순서 = 돈사마다 1번 칸부터 걸어가며 보는 목록. 누르면 바로 완료(다시 누르면 취소)
+// 칸 번호는 배치도에서 입구 쪽 1번부터 줄을 따라 이어짐(네 돈사 모두) → 번호 순서 = 입구부터 걷는 순서
+const gfStall = a => parseInt(a.s.stall, 10) || 999;
+function gfTodoBody(x, rows) {
+  const walk = ui.gfWalk,
+    step = r => `${r.it.gf.prev.toFixed(1)} → ${r.it.gf.kg.toFixed(1)}`,
+    L = rows
+      .slice()
+      .sort(
+        (a, b) =>
+          GF_BARNS().indexOf(a.it.s.loc) - GF_BARNS().indexOf(b.it.s.loc) ||
+          gfStall(a.it) - gfStall(b.it) ||
+          a.it.s.id.localeCompare(b.it.s.id)
+      ),
+    chk = r =>
+      `<input type="checkbox" data-tdk="${r.key}" data-tdt="${esc(x.t)}" data-tdtarget="${esc(tdName(r.it))}" data-tdsow="${r.it.s.id}" ${r.log ? "checked" : ""}>`,
+    no = r => `<small>${r.it.s.stall ? `${esc(r.it.s.stall)}${t("번 칸")}` : t("칸 모름")}</small>`,
+    byBarn = (M, f) =>
+      GF_BARNS()
+        .map(b => [b, M.filter(r => r.it.s.loc === b)])
+        .filter(y => y[1].length)
+        .map(f)
+        .join("");
+  let h = `<div class="gft-tabs">${[
+    [0, "구간별로"],
+    [1, "칸 순서로"]
+  ]
+    .map(
+      ([v, n]) =>
+        `<button type="button" class="${!!v === !!walk ? "on" : ""}" aria-pressed="${!!v === !!walk}" data-a="gfWalk" data-v="${v}">${t(n)}</button>`
+    )
+    .join("")}</div>`;
+  if (walk)
+    return (
+      h +
+      byBarn(
+        L,
+        ([b, M]) =>
+          `<div class="gft-barn">${esc(t(b))} <span>${M.filter(r => r.log).length}/${M.length}</span></div>${M.map(
+            r => {
+              const up = r.it.gf.chg > 0;
+              return `<label class="gft-row ${up ? "up" : "dn"} ${r.log ? "done" : ""}">${chk(r)}${no(r)}<b>${esc(r.it.s.id)}</b><span>${up ? "▲" : "▼"} ${step(r)}kg<small>${gfUnit(b, r.it.gf.kg)}</small></span><i></i></label>`;
+            }
+          ).join("")}`
+      )
+    );
+  [
+    [1, "늘리는 모돈"],
+    [-1, "줄이는 모돈"]
+  ].forEach(([sg, n]) => {
+    const M = L.filter(r => r.it.gf.chg * sg > 0),
+      G = {};
+    if (!M.length) return;
+    M.forEach(r => (G[step(r)] = G[step(r)] || []).push(r));
+    h += `<div class="gft-hd ${sg > 0 ? "up" : "dn"}"><b>${sg > 0 ? "▲" : "▼"} ${t(n)}</b><span>${M.length}${t("두")}</span></div>`;
+    h += Object.entries(G)
+      .sort((a, b) => Math.abs(b[1][0].it.gf.chg) - Math.abs(a[1][0].it.gf.chg))
+      .map(([k, R]) => {
+        const left = R.filter(r => !r.log);
+        return `<section class="gft-sec ${sg > 0 ? "up" : "dn"}"><header><b>${k}kg</b><span>${sg > 0 ? "+" : "−"}${Math.abs(R[0].it.gf.chg).toFixed(1)} · ${R.length}${t("두")}</span>${
+          left.length
+            ? `<button type="button" class="act" data-a="gfAll" data-v="${esc(left.map(r => r.it.s.id).join(","))}">${t("모두 했음")}</button>`
+            : `<em>✓ ${t("완료")}</em>`
+        }</header>${byBarn(
+          R,
+          ([b, Q]) =>
+            `<div class="gft-b">${esc(t(b))}</div><div class="gft-chips">${Q.map(r => `<label class="gft-c ${r.log ? "done" : ""}">${chk(r)}${no(r)}<b>${esc(r.it.s.id)}</b></label>`).join("")}</div>`
+        )}</section>`;
+      })
+      .join("");
+  });
+  return h;
+}
 // BCS 측정 시점: 교배 0~3일, 임신 28~32일, 83~87일, 이유 당일~3일 · 최근 7일 안에 측정 없으면
 function bcsDue() {
   const L = [];
@@ -269,6 +343,25 @@ Object.assign(A, {
     } else o[v] = Math.round((C[v] + k) * 100) / 100;
     save();
     render();
+  },
+  gfWalk: v => {
+    ui.gfWalk = v === "1";
+    reopen();
+  },
+  // 한 구간을 한꺼번에 완료: 모돈마다 조치 기록 하나(하나씩 누른 것과 같아서 따로 취소됨)
+  gfAll: v => {
+    const ids = v.split(","),
+      x = buildTodos().find(q => q.k === "gfchg");
+    (x ? x.items : []).forEach(it => {
+      const key = tdKey("gfchg", itemTarget(it));
+      if (!ids.includes(it.s.id) || tdLog(key)) return;
+      const rec = addRecord("조치", TODAY, { task: x.t, target: tdName(it), memo: "", sow: it.s.id });
+      state.todoLog[key] = { memo: "", user: state.user, uid: ME, at: rec.createdAt, rec: rec.id };
+    });
+    save();
+    toast(t("조치 완료로 기록했습니다"));
+    render();
+    reopen();
   },
   gReset: () => {
     state.gest = {};
