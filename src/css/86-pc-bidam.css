@@ -20,8 +20,8 @@
   nav.tabs .badge{position:static;margin-left:auto;min-width:26px;height:24px;border-radius:12px;font-size:13px;background:var(--rose1);color:var(--rose7)}
   nav.tabs .in.d [data-v="sows"]{margin-top:13px}
   nav.tabs .in.d [data-v="drug"]{margin-top:13px}
-  nav.tabs .in.d [data-v="sows"]::before{content:"";position:absolute;left:8px;right:8px;top:-8px;height:1px;background:var(--line)}
-  nav.tabs .in.d [data-v="drug"]::before{content:"";position:absolute;left:8px;right:8px;top:-8px;height:1px;background:var(--line)}
+  nav.tabs .in.d [data-v="sows"]::after{content:"";position:absolute;left:8px;right:8px;top:-8px;height:1px;background:var(--line)}
+  nav.tabs .in.d [data-v="drug"]::after{content:"";position:absolute;left:8px;right:8px;top:-8px;height:1px;background:var(--line)}
   .pc-box .ic.tile img{display:block}
   /* 위쪽 줄 · 본문 */
   header.hd{background:var(--bg);border-bottom:0;padding-top:16px;padding-bottom:6px}

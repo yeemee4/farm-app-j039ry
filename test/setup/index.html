@@ -1252,8 +1252,8 @@ body.tv .d-vx button{font-size:1.9vh;grid-template-columns:1fr auto 6vw}
 :where(html:not([data-pc="off"])) nav.tabs .badge{position:static;margin-left:auto;min-width:26px;height:24px;border-radius:12px;font-size:13px;background:var(--rose1);color:var(--rose7)}
 :where(html:not([data-pc="off"])) nav.tabs .in.d [data-v="sows"]{margin-top:13px}
 :where(html:not([data-pc="off"])) nav.tabs .in.d [data-v="drug"]{margin-top:13px}
-:where(html:not([data-pc="off"])) nav.tabs .in.d [data-v="sows"]::before{content:"";position:absolute;left:8px;right:8px;top:-8px;height:1px;background:var(--line)}
-:where(html:not([data-pc="off"])) nav.tabs .in.d [data-v="drug"]::before{content:"";position:absolute;left:8px;right:8px;top:-8px;height:1px;background:var(--line)}
+:where(html:not([data-pc="off"])) nav.tabs .in.d [data-v="sows"]::after{content:"";position:absolute;left:8px;right:8px;top:-8px;height:1px;background:var(--line)}
+:where(html:not([data-pc="off"])) nav.tabs .in.d [data-v="drug"]::after{content:"";position:absolute;left:8px;right:8px;top:-8px;height:1px;background:var(--line)}
 :where(html:not([data-pc="off"])) .pc-box .ic.tile img{display:block}
 :where(html:not([data-pc="off"])) header.hd{background:var(--bg);border-bottom:0;padding-top:16px;padding-bottom:6px}
 :where(html:not([data-pc="off"])) .hd h1{display:none}
@@ -1551,8 +1551,8 @@ body.tv .d-vx button{font-size:1.9vh;grid-template-columns:1fr auto 6vw}
 :where(html[data-pc="on"]) nav.tabs .badge{position:static;margin-left:auto;min-width:26px;height:24px;border-radius:12px;font-size:13px;background:var(--rose1);color:var(--rose7)}
 :where(html[data-pc="on"]) nav.tabs .in.d [data-v="sows"]{margin-top:13px}
 :where(html[data-pc="on"]) nav.tabs .in.d [data-v="drug"]{margin-top:13px}
-:where(html[data-pc="on"]) nav.tabs .in.d [data-v="sows"]::before{content:"";position:absolute;left:8px;right:8px;top:-8px;height:1px;background:var(--line)}
-:where(html[data-pc="on"]) nav.tabs .in.d [data-v="drug"]::before{content:"";position:absolute;left:8px;right:8px;top:-8px;height:1px;background:var(--line)}
+:where(html[data-pc="on"]) nav.tabs .in.d [data-v="sows"]::after{content:"";position:absolute;left:8px;right:8px;top:-8px;height:1px;background:var(--line)}
+:where(html[data-pc="on"]) nav.tabs .in.d [data-v="drug"]::after{content:"";position:absolute;left:8px;right:8px;top:-8px;height:1px;background:var(--line)}
 :where(html[data-pc="on"]) .pc-box .ic.tile img{display:block}
 :where(html[data-pc="on"]) header.hd{background:var(--bg);border-bottom:0;padding-top:16px;padding-bottom:6px}
 :where(html[data-pc="on"]) .hd h1{display:none}
@@ -1877,7 +1877,7 @@ const ICON_IMG={"BCS": "data:image/webp;base64,UklGRmQIAABXRUJQVlA4IFgIAAAQKgCdA
 const BUILD_TAGS=true;
 const MODE="setup";
 const ENV="test";
-const BUILD_AT="01-02 23:28";
+const BUILD_AT="01-02 23:32";
 /* ================= 농장 설정 (비담농장) =================
    농장마다 다른 값은 모두 여기. 피드백으로 바뀌는 값은 이 파일만 고친다. */
 const APP_VER = "v1.0";
