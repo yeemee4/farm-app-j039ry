@@ -1249,7 +1249,7 @@ const ICON_IMG={"BCS": "data:image/webp;base64,UklGRmQIAABXRUJQVlA4IFgIAAAQKgCdA
 const BUILD_TAGS=true;
 const MODE="setup";
 const ENV="test";
-const BUILD_AT="01-02 20:11";
+const BUILD_AT="01-02 20:19";
 /* ================= 농장 설정 (비담농장) =================
    농장마다 다른 값은 모두 여기. 피드백으로 바뀌는 값은 이 파일만 고친다. */
 const APP_VER = "v1.0";
@@ -1264,8 +1264,8 @@ const FARM = {
   sowLocs: ["후보·격리칸", "교배사", "임신사 1동", "임신사 2동", "분만사"],
   // 돈군 단계: [돈사, 주수] — 분만 주차부터 차례로
   stage: [
-    ["분만사", 4],
-    ["인큐베이터", 2],
+    ["분만사", 3], // 3주 포유(대표 2027-01-02) · 일주일 일찍 이유한 만큼 인큐베이터 3주 → 자돈사로 가는 나이(6주)는 그대로
+    ["인큐베이터", 3],
     ["자돈사", 4],
     ["군사방", 6],
     ["육성비육사", 10]
@@ -1273,7 +1273,7 @@ const FARM = {
   stageLoss: [0.08, 0.03, 0.02, 0.015, 0.015], // 단계별 예상 폐사율(두수 추정용)
   stageOf: { 분만사: "포유자돈", 인큐베이터: "이유자돈", 자돈사: "이유자돈", 군사방: "육성돈", 육성비육사: "비육돈" },
   gest: 114,
-  // 요일표(대표 2026-12-31): 1=월 … 7=일 · 이유는 분만한 주의 4주 뒤 목요일 고정 · 설정은 요일표 화면(state.wk)
+  // 요일표(대표 2026-12-31): 1=월 … 7=일 · 이유는 분만한 주의 3주 뒤 목요일 고정(3주 포유, 대표 2027-01-02 · 전에는 4주) · 설정은 요일표 화면(state.wk)
   week: {
     mate: [1, 2],
     lit: [1, 6],
@@ -1293,7 +1293,7 @@ const FARM = {
   vaxBi: { on: true, week: "2027-01-04", log: [{ from: "2027-01-11", on: true, week: "2027-01-04" }] },
   off: { staff: [7], boss: [5] }, // 쉬는 요일: 직원 일요일 · 대표 금요일(대표 2026-12-31)
   induceDay: 113, // 분만 유도제는 이 임신 일수부터만(대표 2026-12-31)
-  weanDay: 28,
+  weanDay: 21,
   farrowIn: 7,
   checkDays: [18, 24],
   pregDays: [21, 23], // 재발 확인 18~24일 중 21~23일이 임신진단 적기
@@ -1414,7 +1414,7 @@ FARM.feed = {
   // 돈군 일령별 급여 (분만 주 월요일부터 일수)
   piglet: [
     { from: 7, to: 15, feed: "특호", note: "분만사 · 생후 7~14일 (입질사료)" },
-    { from: 15, to: 29, feed: "1호", note: "분만사 · 15~28일 이유 직전까지" },
+    { from: 15, to: 29, feed: "1호", note: "분만사·인큐베이터 · 15~28일 이유 앞뒤" },
     { from: 29, to: 36, feed: "2호", note: "인큐베이터 · 29~35일" },
     { from: 36, to: 43, feed: "3호", note: "인큐베이터 · 36~42일" },
     { from: 43, to: 76, feed: "젖먹이", note: "자돈사" },
@@ -2653,7 +2653,7 @@ function buildTodos0() {
     { k: "ret", t: "재발·임신 확인 (교배 18일~ · 진단 21~23일)", items: g.ret, act: "check" },
     { k: "movein", t: "분만사 입식 (분만 7일 전)", items: g.movein, act: "movein" },
     { k: "farrow", t: "분만 예정", items: g.farrow, act: "분만" },
-    { k: "wean", t: "이유 예정 (포유 28일~)", items: g.wean, act: "이유" },
+    { k: "wean", t: "이유 예정 (포유 3주)", items: g.wean, act: "이유" },
     { k: "cull", t: "도태 예정", items: g.cull, act: "cull" },
     { k: "withdraw", t: "휴약 종료 예정", items: g.withdraw, act: null },
     ...extraTodos()
@@ -7861,9 +7861,10 @@ setInterval(() => {
   if (me()) wxLoad();
 }, 60e3);
 /* ===== 사료 계획: 주수별 섭취량 → 8주 필요량 → 빈마다 주문일·주문량·구매 주기 =====
-   모돈 주기: 임신 115 → 포유 28 → 공태 5 (148일). 임신 중 모돈은 분만 예정일에 새 돈군(최근 평균 실산) 생김 */
+   모돈 주기: 임신 115 → 포유 CFG.weanDay(21) → 공태 5 (141일). 임신 중 모돈은 분만 예정일에 새 돈군(최근 평균 실산) 생김 */
 const FP_H = 56,
-  FP_CYC = 148;
+  FP_WEAN = 115 + CFG.weanDay, // 이유하는 자리
+  FP_CYC = FP_WEAN + 5;
 // 안전 재고·도착·신선도 일수: 대표 설정(state.feedOpt)이 있으면 그 값
 [
   "orderDays",
@@ -7902,7 +7903,7 @@ function sowAnchor(s) {
     i = statusOf(s);
   if (i.key === "도태됨") return null;
   if (st.stage === "포유") return { pos0: 115, at: st.farrow };
-  if (st.stage === "이유") return { pos0: 143, at: st.since };
+  if (st.stage === "이유") return { pos0: FP_WEAN, at: st.since };
   if ((st.stage === "임신" || st.stage === "교배") && st.mate) return { pos0: 0, at: st.mate };
   return { gilt: st.stage === "후보", open: true };
 }
@@ -7916,7 +7917,7 @@ function sowNeed(a, day, I, C = gCfg()) {
     const ph = C.phases.find(x => p <= x.to) || C.phases[C.phases.length - 1];
     return [ph.kg, gestBinFeed(p)];
   }
-  if (p < 143) return [I.lact[Math.min(3, Math.floor((p - 115) / 7))], "포유모돈"];
+  if (p < FP_WEAN) return [I.lact[Math.min(3, Math.floor((p - 115) / 7))], "포유모돈"];
   return [C.flush, gestBinFeed(0)];
 }
 function avgLive() {
@@ -11770,11 +11771,11 @@ Object.assign(TR, {
     "ពិនិត្យកំដៅវិញ · ពពោះ (១៨ ថ្ងៃ~ · ពិនិត្យ ២១~២៣ ថ្ងៃ)",
     "ตรวจกลับสัด · ตรวจท้อง (18 วันขึ้นไป · ตรวจ 21~23 วัน)"
   ],
-  "이유 예정 (포유 28일~)": [
-    "Sắp cai sữa (từ 28 ngày)",
-    "दूध छुटाउने (२८ दिन~)",
-    "គ្រោងផ្ដាច់ដោះ (២៨ ថ្ងៃ~)",
-    "กำหนดหย่านม (28 วันขึ้นไป)"
+  "이유 예정 (포유 3주)": [
+    "Sắp cai sữa (3 tuần)",
+    "दूध छुटाउने (३ हप्ता)",
+    "គ្រោងផ្ដាច់ដោះ (៣ សប្តាហ៍)",
+    "กำหนดหย่านม (3 สัปดาห์)"
   ],
   "이번 주": ["Tuần này", "यो हप्ता", "សប្តាហ៍នេះ", "สัปดาห์นี้"],
   "후보·격리칸": ["Ô hậu bị · cách ly", "नयाँ · अलग कोठा", "ក្រោលជ្រូកថ្មី · ដាច់ដោយឡែក", "คอกสาวทดแทน · กักโรค"],
@@ -14043,11 +14044,11 @@ Object.assign(TR, {
     "អាយុ 7~14 ថ្ងៃ (ចំណីហាត់ស៊ី)",
     "อายุ 7~14 วัน (อาหารเลียราง)"
   ],
-  "15~28일 이유 직전까지": [
-    "15~28 ngày, đến trước cai sữa",
-    "१५~२८ दिन, छुटाउनुअघिसम्म",
-    "15~28 ថ្ងៃ មុនផ្តាច់ដោះ",
-    "15~28 วัน จนก่อนหย่านม"
+  "15~28일 이유 앞뒤": [
+    "15~28 ngày, trước và sau cai sữa",
+    "१५~२८ दिन, छुटाउनुअघि र पछि",
+    "15~28 ថ្ងៃ មុននិងក្រោយផ្តាច់ដោះ",
+    "15~28 วัน ก่อนและหลังหย่านม"
   ],
   "분만 {n}주 전": ["{n} tuần trước đẻ", "ब्याउनु {n} हप्ता अघि", "{n} សប្តាហ៍មុនសម្រាល", "{n} สัปดาห์ก่อนคลอด"],
   "{n}차": ["lần {n}", "{n} औं पटक", "លើកទី {n}", "ครั้งที่ {n}"],
@@ -17535,7 +17536,7 @@ function seedFarm() {
     let m = M;
     for (let n = 0; n < 6; n++) {
       const W = addDays(m, -ri(S.wmi[0], S.wmi[1])),
-        wd = ri(26, 28),
+        wd = ri(CFG.weanDay - 2, CFG.weanDay),
         F = addDays(W, -wd);
       if (F < addDays(H0, -40)) break;
       farrow(id, F, wd);
@@ -17607,7 +17608,7 @@ function seedFarm() {
         mate(id, d, true);
         const F = addDays(d, G + ri(-1, 1));
         if (F > TODAY) return;
-        const W = addDays(F, ri(26, 28));
+        const W = addDays(F, ri(CFG.weanDay - 2, CFG.weanDay));
         farrow(id, F, W <= TODAY ? diff(F, W) : null);
         o.par++;
         if (W > TODAY) return;
@@ -17669,10 +17670,10 @@ function seedFarm() {
     for (let k = 0; k < q(2); k++) {
       const id = mk("분만사"),
         W = addDays(TODAY, -ri(0, 2)),
-        F = addDays(W, -28),
+        F = addDays(W, -CFG.weanDay),
         M = addDays(F, -G);
       mate(id, M);
-      farrow(id, F, 28);
+      farrow(id, F, CFG.weanDay);
       cycleBack(id, M);
     }
     for (let k = 0; k < q(4); k++) {
@@ -17693,10 +17694,10 @@ function seedFarm() {
     for (let k = 0; k < q(3); k++) {
       const id = mk("교배사"),
         W = addDays(TODAY, -(2 + (k % 3))),
-        F = addDays(W, -28),
+        F = addDays(W, -CFG.weanDay),
         M = addDays(F, -G);
       mate(id, M);
-      farrow(id, F, 28);
+      farrow(id, F, CFG.weanDay);
       cycleBack(id, M);
     }
     for (let k = 0; k < q(15); k++) {
@@ -18942,7 +18943,7 @@ function wkOn(k, d) {
   for (let i = 0; i < 7; i++) if (wkD(k).includes(wkNo(addDays(d, i)))) return addDays(d, i);
   return d;
 }
-const weanOn = f => addDays(weekStart(f), CFG.weanDay + wkD("wean")[0] - 1); // 분만한 주의 4주 뒤 그 요일
+const weanOn = f => addDays(weekStart(f), CFG.weanDay + wkD("wean")[0] - 1); // 분만한 주의 3주 뒤(CFG.weanDay) 그 요일
 const mateOn = w => {
   const P = taiWean(w); // 정시 수정을 쓰면 주사 다음 날
   return P ? P.ai.date : wkOn("mate", addDays(w, CFG.weanMateLimit - 1));
@@ -23504,6 +23505,13 @@ if (state.cfg && state.cfg.prog && !state.cfg.progV) {
     b.day = 28;
   }
   state.cfg.progV = 1;
+  save();
+}
+// 3주 포유(대표 2027-01-02): 분만사 4 → 3주, 인큐베이터 2 → 3주 · 한 번만, 대표가 따로 바꾼 값은 그대로
+if (state.cfg && state.cfg.stage && !state.cfg.stageV) {
+  const S = state.cfg.stage;
+  if (S[0][0] === "분만사" && S[0][1] === 4 && S[1][0] === "인큐베이터" && S[1][1] === 2) S[0][1] = S[1][1] = 3;
+  state.cfg.stageV = 1;
   save();
 }
 syncLists();

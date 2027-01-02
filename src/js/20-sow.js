@@ -323,7 +323,7 @@ function buildTodos0() {
     { k: "ret", t: "재발·임신 확인 (교배 18일~ · 진단 21~23일)", items: g.ret, act: "check" },
     { k: "movein", t: "분만사 입식 (분만 7일 전)", items: g.movein, act: "movein" },
     { k: "farrow", t: "분만 예정", items: g.farrow, act: "분만" },
-    { k: "wean", t: "이유 예정 (포유 28일~)", items: g.wean, act: "이유" },
+    { k: "wean", t: "이유 예정 (포유 3주)", items: g.wean, act: "이유" },
     { k: "cull", t: "도태 예정", items: g.cull, act: "cull" },
     { k: "withdraw", t: "휴약 종료 예정", items: g.withdraw, act: null },
     ...extraTodos()

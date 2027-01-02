@@ -159,7 +159,7 @@ function seedFarm() {
     let m = M;
     for (let n = 0; n < 6; n++) {
       const W = addDays(m, -ri(S.wmi[0], S.wmi[1])),
-        wd = ri(26, 28),
+        wd = ri(CFG.weanDay - 2, CFG.weanDay),
         F = addDays(W, -wd);
       if (F < addDays(H0, -40)) break;
       farrow(id, F, wd);
@@ -231,7 +231,7 @@ function seedFarm() {
         mate(id, d, true);
         const F = addDays(d, G + ri(-1, 1));
         if (F > TODAY) return;
-        const W = addDays(F, ri(26, 28));
+        const W = addDays(F, ri(CFG.weanDay - 2, CFG.weanDay));
         farrow(id, F, W <= TODAY ? diff(F, W) : null);
         o.par++;
         if (W > TODAY) return;
@@ -293,10 +293,10 @@ function seedFarm() {
     for (let k = 0; k < q(2); k++) {
       const id = mk("분만사"),
         W = addDays(TODAY, -ri(0, 2)),
-        F = addDays(W, -28),
+        F = addDays(W, -CFG.weanDay),
         M = addDays(F, -G);
       mate(id, M);
-      farrow(id, F, 28);
+      farrow(id, F, CFG.weanDay);
       cycleBack(id, M);
     }
     for (let k = 0; k < q(4); k++) {
@@ -317,10 +317,10 @@ function seedFarm() {
     for (let k = 0; k < q(3); k++) {
       const id = mk("교배사"),
         W = addDays(TODAY, -(2 + (k % 3))),
-        F = addDays(W, -28),
+        F = addDays(W, -CFG.weanDay),
         M = addDays(F, -G);
       mate(id, M);
-      farrow(id, F, 28);
+      farrow(id, F, CFG.weanDay);
       cycleBack(id, M);
     }
     for (let k = 0; k < q(15); k++) {

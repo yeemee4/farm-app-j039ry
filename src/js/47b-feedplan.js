@@ -1,7 +1,8 @@
 /* ===== 사료 계획: 주수별 섭취량 → 8주 필요량 → 빈마다 주문일·주문량·구매 주기 =====
-   모돈 주기: 임신 115 → 포유 28 → 공태 5 (148일). 임신 중 모돈은 분만 예정일에 새 돈군(최근 평균 실산) 생김 */
+   모돈 주기: 임신 115 → 포유 CFG.weanDay(21) → 공태 5 (141일). 임신 중 모돈은 분만 예정일에 새 돈군(최근 평균 실산) 생김 */
 const FP_H = 56,
-  FP_CYC = 148;
+  FP_WEAN = 115 + CFG.weanDay, // 이유하는 자리
+  FP_CYC = FP_WEAN + 5;
 // 안전 재고·도착·신선도 일수: 대표 설정(state.feedOpt)이 있으면 그 값
 [
   "orderDays",
@@ -40,7 +41,7 @@ function sowAnchor(s) {
     i = statusOf(s);
   if (i.key === "도태됨") return null;
   if (st.stage === "포유") return { pos0: 115, at: st.farrow };
-  if (st.stage === "이유") return { pos0: 143, at: st.since };
+  if (st.stage === "이유") return { pos0: FP_WEAN, at: st.since };
   if ((st.stage === "임신" || st.stage === "교배") && st.mate) return { pos0: 0, at: st.mate };
   return { gilt: st.stage === "후보", open: true };
 }
@@ -54,7 +55,7 @@ function sowNeed(a, day, I, C = gCfg()) {
     const ph = C.phases.find(x => p <= x.to) || C.phases[C.phases.length - 1];
     return [ph.kg, gestBinFeed(p)];
   }
-  if (p < 143) return [I.lact[Math.min(3, Math.floor((p - 115) / 7))], "포유모돈"];
+  if (p < FP_WEAN) return [I.lact[Math.min(3, Math.floor((p - 115) / 7))], "포유모돈"];
   return [C.flush, gestBinFeed(0)];
 }
 function avgLive() {

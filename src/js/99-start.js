@@ -33,6 +33,13 @@ if (state.cfg && state.cfg.prog && !state.cfg.progV) {
   state.cfg.progV = 1;
   save();
 }
+// 3주 포유(대표 2027-01-02): 분만사 4 → 3주, 인큐베이터 2 → 3주 · 한 번만, 대표가 따로 바꾼 값은 그대로
+if (state.cfg && state.cfg.stage && !state.cfg.stageV) {
+  const S = state.cfg.stage;
+  if (S[0][0] === "분만사" && S[0][1] === 4 && S[1][0] === "인큐베이터" && S[1][1] === 2) S[0][1] = S[1][1] = 3;
+  state.cfg.stageV = 1;
+  save();
+}
 syncLists();
 state.cfgSt = state.cfgSt || { ...CFG.st };
 state.tasks = state.tasks || [];

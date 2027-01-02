@@ -10,7 +10,7 @@ function wkOn(k, d) {
   for (let i = 0; i < 7; i++) if (wkD(k).includes(wkNo(addDays(d, i)))) return addDays(d, i);
   return d;
 }
-const weanOn = f => addDays(weekStart(f), CFG.weanDay + wkD("wean")[0] - 1); // 분만한 주의 4주 뒤 그 요일
+const weanOn = f => addDays(weekStart(f), CFG.weanDay + wkD("wean")[0] - 1); // 분만한 주의 3주 뒤(CFG.weanDay) 그 요일
 const mateOn = w => {
   const P = taiWean(w); // 정시 수정을 쓰면 주사 다음 날
   return P ? P.ai.date : wkOn("mate", addDays(w, CFG.weanMateLimit - 1));
