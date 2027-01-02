@@ -408,3 +408,5 @@ body:has(#backFab.on-sheet) .sheet{padding-bottom:calc(58px + env(safe-area-inse
 .pn.vx{opacity:.72}.pn.sel{outline:3px solid var(--accent);outline-offset:-3px;opacity:1}.pn.sel .pn-t em{font-size:18px;color:var(--accent)}
 .pn-top{min-height:84px}.pn-n{font-size:24px;font-weight:900}.pn-n small{font-size:14px;color:var(--muted)}.pn-l{margin-top:42px}.pn-l{gap:5px;align-items:stretch}.pn-l .bl-aisle{margin:0}.pn-l .bl-col.two{grid-template-rows:auto;grid-auto-rows:1fr}
 .pen2 rect{fill:#F1F1F1;stroke:#7B877F;stroke-width:1}.pen2.on rect{fill:#BFE6CF}.bm-pn,.bm-pi{text-anchor:middle;font-weight:800;fill:#1D2420;pointer-events:none}.bm-pi{font-weight:700}
+/* 이유자돈 모아 둔 분만사 칸(62c) */
+.bl-st.c-wean{background:#FFE9F0}.bl-st.c-wean b{font-family:inherit;white-space:nowrap}.bl-st.c-wean::before{background:#E0709A}.c-wean rect:first-child,.bm-sw.c-wean{fill:#FFE9F0;background:#FFE9F0}

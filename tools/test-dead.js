@@ -30,6 +30,21 @@ const { chromium } = require("playwright"), assert = require("assert"), path = r
     return o;
   });
   assert.deepStrictEqual(r, { litter: 10, pen: 25, bat: [100, 97], warn: true, ask: true, gone: true, back: true, none: true });
+  // 분만사 빈 칸에 이유자돈 모아 두기(62c): 넣기 → 폐사만큼 빠짐 → 일부 옮기기 → 모돈이 들어오면 비움
+  const w = await p.evaluate(() => {
+    const o = {}, n = id => wpCnt("분만사", id);
+    openStall("분만사", "3"); o.opt = !!$('[data-a="wpNew"]') && !!$('[data-a="stallNew"]');
+    A.wpNew("분만사|3"); $("#wpN").value = 15; A.wpSave("분만사|3"); o.put = n("3");
+    openInput("폐사"); A.deadAt("분만사|3|"); o.stage = ui.in.fv.stage; Object.assign(ui.in.fv, { n: 2, cause: "허약" });
+    return new Promise(r => setTimeout(r, 20)).then(() => {
+      doSave(); o.dead = n("3");
+      A.wpMove("분만사|3|자돈사"); $("#wpM").value = 5; A.wpTo("분만사|3|자돈사|2"); o.mv = [n("3"), penCnt("자돈사", "2")];
+      A.wpMove("분만사|3|분만사"); $("#wpM").value = 99; A.wpTo("분만사|3|분만사|4"); o.over = [n("3"), n("4")];
+      closeSheet(); A.wpSow("분만사|3"); o.sow = n("3"); closeSheet();
+      return o;
+    });
+  });
+  assert.deepStrictEqual(w, { opt: true, put: 15, stage: "이유자돈", dead: 13, mv: [8, 5], over: [8, 0], sow: 0 });
   // 직원(네팔어) 화면에 한글이 안 남음
   const ko = await p.evaluate(() => {
     const w = state.accounts.find(a => a.role === "worker" && a.active !== false) || (state.accounts.push({ id: "w9", name: "Ram", role: "worker", lang: "ne", pin: "0" }), state.accounts[state.accounts.length - 1]);

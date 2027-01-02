@@ -72,7 +72,7 @@ function barnOcc(b) {
     if (s.stall && ids.has(s.stall) && !occ[s.stall]) occ[s.stall] = { s, auto: false };
     else left.push(s);
   });
-  const free = S.filter(x => !occ[x.id]);
+  const free = S.filter(x => !occ[x.id] && !wpCnt(b, x.id)); // 이유자돈 모아 둔 칸(62c)에는 자동으로 안 놓음
   left.forEach((s, i) => {
     if (free[i]) occ[free[i].id] = { s, auto: true };
   });
@@ -342,9 +342,10 @@ function bmPlan(b, z, big, mode) {
       }
       const o = occ[x.id],
         y = q.y + q.h / 2,
+        wn = o ? 0 : wpCnt(b, x.id),
         [a, v] = stallTap(b, x, o, mode),
         mk = big && o && mode === "pick" ? pickInfo(o.s).cls : big && o && mode === "bcs" ? bcsInfo(o.s, due).cls : "";
-      return `<g class="bm-st ${o ? "c-" + stallLook(o.s, b).c : "empty"} ${mk}"${big && a ? ` data-a="bmTap" data-v="${a}:${esc(v)}" role="button" tabindex="0"` : ""}>${R(q, "")}${big ? tx(q.x + q.w * 0.25, y, "bm-id2", x.id, f) + (o ? tx(q.x + q.w * 0.67, y, "bm-no2", esc(o.s.id.replace(/^\d+-/, "").replace("이표없음-", "없음")), f) : "") : ""}</g>`;
+      return `<g class="bm-st ${o ? "c-" + stallLook(o.s, b).c : wn ? "c-wean" : "empty"} ${mk}"${big && a ? ` data-a="bmTap" data-v="${a}:${esc(v)}" role="button" tabindex="0"` : ""}>${R(q, "")}${big ? tx(q.x + q.w * 0.25, y, "bm-id2", x.id, f) + (o ? tx(q.x + q.w * 0.67, y, "bm-no2", esc(o.s.id.replace(/^\d+-/, "").replace("이표없음-", "없음")), f) : wn ? tx(q.x + q.w * 0.67, y, "bm-no2", wn + t("두"), f) : "") : ""}</g>`;
     })
     .join("")}${T.doors
     .map(([x, y]) => {
@@ -406,11 +407,12 @@ function vBarnList(b, mode) {
             const o = occ[x.id],
               lk = o ? stallLook(o.s, b) : null,
               sel = ui.moving && o && o.s.id === ui.moving;
-            const ni = NX.indexOf(x.id),
+            const wn = o ? 0 : wpCnt(b, x.id),
+              ni = wn ? -1 : NX.indexOf(x.id),
               [ta, tv] = stallTap(b, x, o, mode),
               bc = mode === "bcs" && o ? bcsInfo(o.s, due) : null,
               pk = mode === "pick" && o ? pickInfo(o.s) : null;
-            return `<button type="button" class="bl-st ${lk ? "c-" + lk.c : "empty"} ${o && o.auto ? "auto" : ""} ${sel ? "sel" : ""} ${ni >= 0 ? "next" : ""} ${bc ? bc.cls : ""} ${pk ? pk.cls : ""}" data-a="${ta}" data-v="${esc(tv)}"><i class="bl-id">${x.id}</i>${o ? `<b>${esc(o.s.id)}${lk.cull ? ' <small class="bl-cull">⚠</small>' : ""}</b><span>${esc(lk.ph)}</span><em>${bc ? bc.txt : pk ? pk.txt : mode === "dead" ? deadDay(b, x.id) || (lk.live != null ? `${t("새끼")} ${lk.live}${t("두")}` : "") : esc(stallVal(lk))}</em>${!mode && lk.iss && lk.iss.length ? `<u class="bl-iss">${lk.iss.map(x => `<i title="${esc(t(x[1]))}">${x[0]}</i>`).join("")}</u>` : ""}` : `<span class="bl-em">${ni >= 0 ? `${"①②③"[ni]} ${t("다음 입식")}` : (mode === "dead" && deadDay(b, x.id)) || t("빈 칸")}</span>`}</button>`;
+            return `<button type="button" class="bl-st ${lk ? "c-" + lk.c : wn ? "c-wean" : "empty"} ${o && o.auto ? "auto" : ""} ${sel ? "sel" : ""} ${ni >= 0 ? "next" : ""} ${bc ? bc.cls : ""} ${pk ? pk.cls : ""}" data-a="${ta}" data-v="${esc(tv)}"><i class="bl-id">${x.id}</i>${o ? `<b>${esc(o.s.id)}${lk.cull ? ' <small class="bl-cull">⚠</small>' : ""}</b><span>${esc(lk.ph)}</span><em>${bc ? bc.txt : pk ? pk.txt : mode === "dead" ? deadDay(b, x.id) || (lk.live != null ? `${t("새끼")} ${lk.live}${t("두")}` : "") : esc(stallVal(lk))}</em>${!mode && lk.iss && lk.iss.length ? `<u class="bl-iss">${lk.iss.map(x => `<i title="${esc(t(x[1]))}">${x[0]}</i>`).join("")}</u>` : ""}` : wn ? `<b>${t("이유자돈")} ${wn}${t("두")}</b><span>${t("모아 둔 새끼")}</span><em>${mode === "dead" ? deadDay(b, x.id) : ""}</em>` : `<span class="bl-em">${ni >= 0 ? `${"①②③"[ni]} ${t("다음 입식")}` : (mode === "dead" && deadDay(b, x.id)) || t("빈 칸")}</span>`}</button>`;
           }
         ).join("")}</div>`
     ).join("") +
@@ -520,6 +522,7 @@ function vBarnMap() {
     L = barnLayout(b),
     { S, occ, over } = barnOcc(b),
     n = Object.keys(occ).length,
+    W = S.filter(x => !occ[x.id] && wpCnt(b, x.id)), // 이유자돈 모아 둔 칸(62c)
     auto = Object.values(occ).some(o => o.auto);
   let h = `<div class="pagehd"><button class="back" type="button" data-a="tab" data-v="${FARM.pens[b] ? "batch" : "sows"}">‹ ${t(FARM.pens[b] ? "돈군" : "모돈")}</button><h2>${t("돈사 배치도")}</h2><button class="act" type="button" data-a="tab" data-v="board" style="margin-left:auto">${t("현황판에서 보기")} ›</button></div>`;
   h += `<div class="chipwrap bm-barns">${B.map(x => {
@@ -529,7 +532,7 @@ function vBarnMap() {
   if (FARM.pens[b]) return h + vPenMap(b);
   if (ui.moving)
     h += `<div class="banner warn-b"><b>${t("옮기기")} ${esc(ui.moving)}</b><span>${t("옮길 칸을 누르세요 (다른 돈사는 위 칩으로 바꾼 뒤)")} · <button type="button" class="sbtn" data-a="bmCancel">${t("취소")}</button></span></div>`;
-  h += `${bmFloat(b)}<div class="bm-head bl-room"><span>${n}${t("두")} / ${S.length}${t("칸")} · ${t("빈 칸")} ${S.length - n}${over ? ` · <b class="dv-bad">${t("칸 부족")} ${over}${t("두")}</b>` : ""}${!L.sure ? ` · <b class="dv-warn">${t("가배치 (돈사 그림 받기 전)")}</b>` : ""}${auto ? ` · <span class="sow-meta">${t("흐린 칸 = 칸 번호 미지정(자동 배치)")}</span>` : ""}</span></div>`;
+  h += `${bmFloat(b)}<div class="bm-head bl-room"><span>${n}${t("두")} / ${S.length}${t("칸")} · ${W.length ? `${t("이유자돈")} ${W.reduce((a, x) => a + wpCnt(b, x.id), 0)}${t("두")} · ` : ""}${t("빈 칸")} ${S.length - n - W.length}${over ? ` · <b class="dv-bad">${t("칸 부족")} ${over}${t("두")}</b>` : ""}${!L.sure ? ` · <b class="dv-warn">${t("가배치 (돈사 그림 받기 전)")}</b>` : ""}${auto ? ` · <span class="sow-meta">${t("흐린 칸 = 칸 번호 미지정(자동 배치)")}</span>` : ""}</span></div>`;
   h += vBarnList(b);
   h += `<div class="legend bm-lg">${[
     ["preg", "임신"],
@@ -538,7 +541,8 @@ function vBarnMap() {
     ["ret", "재발·공태"],
     ["due", "분만 임박"],
     ["lact", "포유"],
-    ["gilt", "후보"]
+    ["gilt", "후보"],
+    ...(b === WP_BARN ? [["wean", "이유자돈"]] : [])
   ]
     .map(([c, l]) => `<span><i class="bm-sw c-${c}"></i>${t(l)}</span>`)
     .join("")}<span>* ${t("수동 조정 급여")}</span></div>`;
@@ -550,7 +554,7 @@ function openStall(b, sid) {
   if (ui.moving) {
     const id = ui.moving,
       s = state.sows.find(x => x.id === id);
-    if (!s) return;
+    if (!s || (!o && !wpOut(b, sid))) return;
     if (o && o.s.id !== id) {
       if (!confirm(`${sid} ${t("칸의")} ${o.s.id}${t("와 자리를 바꿀까요?")}`)) return;
       o.s.stall = s.loc === b ? s.stall : null;
@@ -568,13 +572,14 @@ function openStall(b, sid) {
     toast(`${id} → ${t(b)} ${sid}`);
     return;
   }
+  if (!o && wpCnt(b, sid)) return wpOpen(b, sid);
   if (!o) {
     const cand = activeSows()
       .filter(s => !(s.loc === b && s.stall))
       .sort((x, y) => (x.loc === b ? 0 : 1) - (y.loc === b ? 0 : 1) || x.id.localeCompare(y.id));
     ui.stallQ = ui.stallQ || "";
     $("#sheetRoot").innerHTML =
-      `<div class="scrim" data-a="scrim"><div class="sheet" role="dialog" aria-modal="true"><div class="sh-hd"><h2>${esc(t(b))} ${sid} · ${t("빈 칸")}</h2><button class="x" type="button" data-a="closeSheet">${t("닫기")}</button></div><div class="sh-bd"><button class="act pri" type="button" data-a="stallNew" data-v="${esc(b)}|${sid}" style="width:100%;padding:16px;font-size:17px">＋ ${t("이 칸 모돈 입력")}</button><div class="sec-t">${t("앱에 있는 모돈이면")}</div><div class="note">${t("이 칸에 넣을 모돈을 고르세요. 다른 돈사 모돈이면 위치 이동도 기록됩니다.")}</div><div class="chipwrap">${cand
+      `<div class="scrim" data-a="scrim"><div class="sheet" role="dialog" aria-modal="true"><div class="sh-hd"><h2>${esc(t(b))} ${sid} · ${t("빈 칸")}</h2><button class="x" type="button" data-a="closeSheet">${t("닫기")}</button></div><div class="sh-bd"><button class="act pri" type="button" data-a="stallNew" data-v="${esc(b)}|${sid}" style="width:100%;padding:16px;font-size:17px">＋ ${t("이 칸 모돈 입력")}</button>${b === WP_BARN ? `<button class="act" type="button" data-a="wpNew" data-v="${esc(b)}|${sid}" style="width:100%;padding:11px;margin-top:8px">${t("이유자돈 모아 두기")}</button>` : ""}<div class="sec-t">${t("앱에 있는 모돈이면")}</div><div class="note">${t("이 칸에 넣을 모돈을 고르세요. 다른 돈사 모돈이면 위치 이동도 기록됩니다.")}</div><div class="chipwrap">${cand
         .slice(0, 60)
         .map(
           s =>

@@ -949,6 +949,8 @@ body:has(#backFab.on-sheet) .sheet{padding-bottom:calc(58px + env(safe-area-inse
 .pn.vx{opacity:.72}.pn.sel{outline:3px solid var(--accent);outline-offset:-3px;opacity:1}.pn.sel .pn-t em{font-size:18px;color:var(--accent)}
 .pn-top{min-height:84px}.pn-n{font-size:24px;font-weight:900}.pn-n small{font-size:14px;color:var(--muted)}.pn-l{margin-top:42px}.pn-l{gap:5px;align-items:stretch}.pn-l .bl-aisle{margin:0}.pn-l .bl-col.two{grid-template-rows:auto;grid-auto-rows:1fr}
 .pen2 rect{fill:#F1F1F1;stroke:#7B877F;stroke-width:1}.pen2.on rect{fill:#BFE6CF}.bm-pn,.bm-pi{text-anchor:middle;font-weight:800;fill:#1D2420;pointer-events:none}.bm-pi{font-weight:700}
+/* 이유자돈 모아 둔 분만사 칸(62c) */
+.bl-st.c-wean{background:#FFE9F0}.bl-st.c-wean b{font-family:inherit;white-space:nowrap}.bl-st.c-wean::before{background:#E0709A}.c-wean rect:first-child,.bm-sw.c-wean{fill:#FFE9F0;background:#FFE9F0}
 /* ===== v0.5 현황판 대시보드 ===== */
 .dash{--bg:#0E1411;--sf:#17201B;--ln:#2A3630;--fg:#EEF3EF;--mu:#9DB0A5;--tr:#22302a;background:var(--bg);color:var(--fg);border-radius:16px;padding:14px;display:grid;gap:12px;grid-template-columns:1fr;grid-template-areas:"top" "main" "side" "strip"}
 .dash.has-side{grid-template-columns:minmax(0,1fr) minmax(300px,24%);grid-template-areas:"top top" "main side" "strip side"}
@@ -1247,7 +1249,7 @@ const ICON_IMG={"BCS": "data:image/webp;base64,UklGRmQIAABXRUJQVlA4IFgIAAAQKgCdA
 const BUILD_TAGS=true;
 const MODE="setup";
 const ENV="test";
-const BUILD_AT="01-02 20:02";
+const BUILD_AT="01-02 20:11";
 /* ================= 농장 설정 (비담농장) =================
    농장마다 다른 값은 모두 여기. 피드백으로 바뀌는 값은 이 파일만 고친다. */
 const APP_VER = "v1.0";
@@ -2751,7 +2753,12 @@ const FORMS = {
     warn: (d, wd) => {
       if (d.stage === "모돈" && d.sow && !EXCL)
         return tf("{s}번 모돈이 죽은 것으로 저장합니다. 모돈 목록과 할 일에서 빠집니다.", { s: d.sow });
-      const live = EXCL || !d.pen ? 0 : isPenBarn(d.barn) ? penCnt(d.barn, d.pen) : (d.sow && weanGuess(d.sow)) || 0;
+      const live =
+        EXCL || !d.pen
+          ? 0
+          : isPenBarn(d.barn) || (!d.sow && wpCnt(d.barn, d.pen))
+            ? penCnt(d.barn, d.pen)
+            : (d.sow && weanGuess(d.sow)) || 0;
       if (live && d.n > live) return tf("지금 {a}두인데 {b}두를 넣었습니다.", { a: live, b: d.n });
       const dup = state.records.find(
         r =>
@@ -5098,7 +5105,7 @@ function barnOcc(b) {
     if (s.stall && ids.has(s.stall) && !occ[s.stall]) occ[s.stall] = { s, auto: false };
     else left.push(s);
   });
-  const free = S.filter(x => !occ[x.id]);
+  const free = S.filter(x => !occ[x.id] && !wpCnt(b, x.id)); // 이유자돈 모아 둔 칸(62c)에는 자동으로 안 놓음
   left.forEach((s, i) => {
     if (free[i]) occ[free[i].id] = { s, auto: true };
   });
@@ -5368,9 +5375,10 @@ function bmPlan(b, z, big, mode) {
       }
       const o = occ[x.id],
         y = q.y + q.h / 2,
+        wn = o ? 0 : wpCnt(b, x.id),
         [a, v] = stallTap(b, x, o, mode),
         mk = big && o && mode === "pick" ? pickInfo(o.s).cls : big && o && mode === "bcs" ? bcsInfo(o.s, due).cls : "";
-      return `<g class="bm-st ${o ? "c-" + stallLook(o.s, b).c : "empty"} ${mk}"${big && a ? ` data-a="bmTap" data-v="${a}:${esc(v)}" role="button" tabindex="0"` : ""}>${R(q, "")}${big ? tx(q.x + q.w * 0.25, y, "bm-id2", x.id, f) + (o ? tx(q.x + q.w * 0.67, y, "bm-no2", esc(o.s.id.replace(/^\d+-/, "").replace("이표없음-", "없음")), f) : "") : ""}</g>`;
+      return `<g class="bm-st ${o ? "c-" + stallLook(o.s, b).c : wn ? "c-wean" : "empty"} ${mk}"${big && a ? ` data-a="bmTap" data-v="${a}:${esc(v)}" role="button" tabindex="0"` : ""}>${R(q, "")}${big ? tx(q.x + q.w * 0.25, y, "bm-id2", x.id, f) + (o ? tx(q.x + q.w * 0.67, y, "bm-no2", esc(o.s.id.replace(/^\d+-/, "").replace("이표없음-", "없음")), f) : wn ? tx(q.x + q.w * 0.67, y, "bm-no2", wn + t("두"), f) : "") : ""}</g>`;
     })
     .join("")}${T.doors
     .map(([x, y]) => {
@@ -5432,11 +5440,12 @@ function vBarnList(b, mode) {
             const o = occ[x.id],
               lk = o ? stallLook(o.s, b) : null,
               sel = ui.moving && o && o.s.id === ui.moving;
-            const ni = NX.indexOf(x.id),
+            const wn = o ? 0 : wpCnt(b, x.id),
+              ni = wn ? -1 : NX.indexOf(x.id),
               [ta, tv] = stallTap(b, x, o, mode),
               bc = mode === "bcs" && o ? bcsInfo(o.s, due) : null,
               pk = mode === "pick" && o ? pickInfo(o.s) : null;
-            return `<button type="button" class="bl-st ${lk ? "c-" + lk.c : "empty"} ${o && o.auto ? "auto" : ""} ${sel ? "sel" : ""} ${ni >= 0 ? "next" : ""} ${bc ? bc.cls : ""} ${pk ? pk.cls : ""}" data-a="${ta}" data-v="${esc(tv)}"><i class="bl-id">${x.id}</i>${o ? `<b>${esc(o.s.id)}${lk.cull ? ' <small class="bl-cull">⚠</small>' : ""}</b><span>${esc(lk.ph)}</span><em>${bc ? bc.txt : pk ? pk.txt : mode === "dead" ? deadDay(b, x.id) || (lk.live != null ? `${t("새끼")} ${lk.live}${t("두")}` : "") : esc(stallVal(lk))}</em>${!mode && lk.iss && lk.iss.length ? `<u class="bl-iss">${lk.iss.map(x => `<i title="${esc(t(x[1]))}">${x[0]}</i>`).join("")}</u>` : ""}` : `<span class="bl-em">${ni >= 0 ? `${"①②③"[ni]} ${t("다음 입식")}` : (mode === "dead" && deadDay(b, x.id)) || t("빈 칸")}</span>`}</button>`;
+            return `<button type="button" class="bl-st ${lk ? "c-" + lk.c : wn ? "c-wean" : "empty"} ${o && o.auto ? "auto" : ""} ${sel ? "sel" : ""} ${ni >= 0 ? "next" : ""} ${bc ? bc.cls : ""} ${pk ? pk.cls : ""}" data-a="${ta}" data-v="${esc(tv)}"><i class="bl-id">${x.id}</i>${o ? `<b>${esc(o.s.id)}${lk.cull ? ' <small class="bl-cull">⚠</small>' : ""}</b><span>${esc(lk.ph)}</span><em>${bc ? bc.txt : pk ? pk.txt : mode === "dead" ? deadDay(b, x.id) || (lk.live != null ? `${t("새끼")} ${lk.live}${t("두")}` : "") : esc(stallVal(lk))}</em>${!mode && lk.iss && lk.iss.length ? `<u class="bl-iss">${lk.iss.map(x => `<i title="${esc(t(x[1]))}">${x[0]}</i>`).join("")}</u>` : ""}` : wn ? `<b>${t("이유자돈")} ${wn}${t("두")}</b><span>${t("모아 둔 새끼")}</span><em>${mode === "dead" ? deadDay(b, x.id) : ""}</em>` : `<span class="bl-em">${ni >= 0 ? `${"①②③"[ni]} ${t("다음 입식")}` : (mode === "dead" && deadDay(b, x.id)) || t("빈 칸")}</span>`}</button>`;
           }
         ).join("")}</div>`
     ).join("") +
@@ -5546,6 +5555,7 @@ function vBarnMap() {
     L = barnLayout(b),
     { S, occ, over } = barnOcc(b),
     n = Object.keys(occ).length,
+    W = S.filter(x => !occ[x.id] && wpCnt(b, x.id)), // 이유자돈 모아 둔 칸(62c)
     auto = Object.values(occ).some(o => o.auto);
   let h = `<div class="pagehd"><button class="back" type="button" data-a="tab" data-v="${FARM.pens[b] ? "batch" : "sows"}">‹ ${t(FARM.pens[b] ? "돈군" : "모돈")}</button><h2>${t("돈사 배치도")}</h2><button class="act" type="button" data-a="tab" data-v="board" style="margin-left:auto">${t("현황판에서 보기")} ›</button></div>`;
   h += `<div class="chipwrap bm-barns">${B.map(x => {
@@ -5555,7 +5565,7 @@ function vBarnMap() {
   if (FARM.pens[b]) return h + vPenMap(b);
   if (ui.moving)
     h += `<div class="banner warn-b"><b>${t("옮기기")} ${esc(ui.moving)}</b><span>${t("옮길 칸을 누르세요 (다른 돈사는 위 칩으로 바꾼 뒤)")} · <button type="button" class="sbtn" data-a="bmCancel">${t("취소")}</button></span></div>`;
-  h += `${bmFloat(b)}<div class="bm-head bl-room"><span>${n}${t("두")} / ${S.length}${t("칸")} · ${t("빈 칸")} ${S.length - n}${over ? ` · <b class="dv-bad">${t("칸 부족")} ${over}${t("두")}</b>` : ""}${!L.sure ? ` · <b class="dv-warn">${t("가배치 (돈사 그림 받기 전)")}</b>` : ""}${auto ? ` · <span class="sow-meta">${t("흐린 칸 = 칸 번호 미지정(자동 배치)")}</span>` : ""}</span></div>`;
+  h += `${bmFloat(b)}<div class="bm-head bl-room"><span>${n}${t("두")} / ${S.length}${t("칸")} · ${W.length ? `${t("이유자돈")} ${W.reduce((a, x) => a + wpCnt(b, x.id), 0)}${t("두")} · ` : ""}${t("빈 칸")} ${S.length - n - W.length}${over ? ` · <b class="dv-bad">${t("칸 부족")} ${over}${t("두")}</b>` : ""}${!L.sure ? ` · <b class="dv-warn">${t("가배치 (돈사 그림 받기 전)")}</b>` : ""}${auto ? ` · <span class="sow-meta">${t("흐린 칸 = 칸 번호 미지정(자동 배치)")}</span>` : ""}</span></div>`;
   h += vBarnList(b);
   h += `<div class="legend bm-lg">${[
     ["preg", "임신"],
@@ -5564,7 +5574,8 @@ function vBarnMap() {
     ["ret", "재발·공태"],
     ["due", "분만 임박"],
     ["lact", "포유"],
-    ["gilt", "후보"]
+    ["gilt", "후보"],
+    ...(b === WP_BARN ? [["wean", "이유자돈"]] : [])
   ]
     .map(([c, l]) => `<span><i class="bm-sw c-${c}"></i>${t(l)}</span>`)
     .join("")}<span>* ${t("수동 조정 급여")}</span></div>`;
@@ -5576,7 +5587,7 @@ function openStall(b, sid) {
   if (ui.moving) {
     const id = ui.moving,
       s = state.sows.find(x => x.id === id);
-    if (!s) return;
+    if (!s || (!o && !wpOut(b, sid))) return;
     if (o && o.s.id !== id) {
       if (!confirm(`${sid} ${t("칸의")} ${o.s.id}${t("와 자리를 바꿀까요?")}`)) return;
       o.s.stall = s.loc === b ? s.stall : null;
@@ -5594,13 +5605,14 @@ function openStall(b, sid) {
     toast(`${id} → ${t(b)} ${sid}`);
     return;
   }
+  if (!o && wpCnt(b, sid)) return wpOpen(b, sid);
   if (!o) {
     const cand = activeSows()
       .filter(s => !(s.loc === b && s.stall))
       .sort((x, y) => (x.loc === b ? 0 : 1) - (y.loc === b ? 0 : 1) || x.id.localeCompare(y.id));
     ui.stallQ = ui.stallQ || "";
     $("#sheetRoot").innerHTML =
-      `<div class="scrim" data-a="scrim"><div class="sheet" role="dialog" aria-modal="true"><div class="sh-hd"><h2>${esc(t(b))} ${sid} · ${t("빈 칸")}</h2><button class="x" type="button" data-a="closeSheet">${t("닫기")}</button></div><div class="sh-bd"><button class="act pri" type="button" data-a="stallNew" data-v="${esc(b)}|${sid}" style="width:100%;padding:16px;font-size:17px">＋ ${t("이 칸 모돈 입력")}</button><div class="sec-t">${t("앱에 있는 모돈이면")}</div><div class="note">${t("이 칸에 넣을 모돈을 고르세요. 다른 돈사 모돈이면 위치 이동도 기록됩니다.")}</div><div class="chipwrap">${cand
+      `<div class="scrim" data-a="scrim"><div class="sheet" role="dialog" aria-modal="true"><div class="sh-hd"><h2>${esc(t(b))} ${sid} · ${t("빈 칸")}</h2><button class="x" type="button" data-a="closeSheet">${t("닫기")}</button></div><div class="sh-bd"><button class="act pri" type="button" data-a="stallNew" data-v="${esc(b)}|${sid}" style="width:100%;padding:16px;font-size:17px">＋ ${t("이 칸 모돈 입력")}</button>${b === WP_BARN ? `<button class="act" type="button" data-a="wpNew" data-v="${esc(b)}|${sid}" style="width:100%;padding:11px;margin-top:8px">${t("이유자돈 모아 두기")}</button>` : ""}<div class="sec-t">${t("앱에 있는 모돈이면")}</div><div class="note">${t("이 칸에 넣을 모돈을 고르세요. 다른 돈사 모돈이면 위치 이동도 기록됩니다.")}</div><div class="chipwrap">${cand
         .slice(0, 60)
         .map(
           s =>
@@ -14344,7 +14356,20 @@ Object.assign(TR, {
     "ផុតកំណត់ · រូបដប · រាប់ស្តុក",
     "วันหมดอายุ · รูปขวด · นับสต็อก"
   ],
-  천안: ["Cheonan", "छनआन", "ឆុនអាន", "ชอนัน"]
+  천안: ["Cheonan", "छनआन", "ឆុនអាន", "ชอนัน"],
+  "이유자돈 모아 두기": ["Gom heo con cai sữa", "दूध छुटाएका पाठा राख्नुहोस्", "ដាក់កូនជ្រូកផ្តាច់ដោះ", "พักลูกหมูหย่านม"],
+  "모돈 넣기": ["Đưa nái vào", "माउ राख्नुहोस्", "ដាក់មេជ្រូកចូល", "ใส่แม่หมู"],
+  "모돈이 들어오면": ["Khi nái vào", "माउ आएपछि", "ពេលមេជ្រូកចូល", "เมื่อแม่หมูเข้ามา"],
+  "몇 두인가요?": ["Bao nhiêu con?", "कति वटा?", "ប៉ុន្មានក្បាល?", "กี่ตัว?"],
+  "두수를 넣어 주세요": ["Hãy nhập số con", "संख्या हाल्नुहोस्", "សូមបញ្ចូលចំនួនក្បាល", "กรุณาใส่จำนวนตัว"],
+  "옮길 곳을 누르세요": ["Bấm nơi chuyển đến", "सार्ने ठाउँ थिच्नुहोस्", "ចុចកន្លែងដែលត្រូវផ្លាស់ទៅ", "กดที่ที่จะย้ายไป"],
+  "새끼가 모두 나갔나요? 이 칸을 비웁니다.": [
+    "Heo con đã ra hết chưa? Ô này sẽ được làm trống.",
+    "सबै पाठापाठी निस्किसके? यो कोठा खाली हुन्छ।",
+    "កូនជ្រូកចេញអស់ហើយឬ? បន្ទប់នេះនឹងត្រូវសម្អាត។",
+    "ลูกหมูออกหมดแล้วใช่ไหม ช่องนี้จะถูกล้าง"
+  ],
+  "모아 둔 새끼": ["Heo con đang gom", "राखिएका पाठा", "កូនជ្រូកដែលដាក់ទុក", "ลูกหมูที่พักไว้"]
 });
 /* ================= v0.3 · 목록·계정·권한 ================= */
 const SEMENS = ["듀록 정액", "요크셔 정액", "랜드레이스 정액", "자연교배"],
@@ -14455,6 +14480,11 @@ const OWN_ACTS = {
   pvClear: v => penMine(v) && penVaxMine(v),
   pvMove: v => !v || (penMine(v) && penVaxMine(v)),
   baPen: penMine,
+  wpSave: v => wpMine(v),
+  wpClear: v => wpMine(v),
+  wpSow: v => wpMine(v),
+  wpMove: v => wpMine(v.split("|").slice(0, 2).join("|")),
+  wpTo: v => wpMine(v.split("|").slice(0, 2).join("|")),
   amOpen: v => !amDay(TODAY)[v] || can("edit", amDay(TODAY)[v]),
   wkDone: v => {
     const l = (state.todoLog || {})[wkKey(v)];
@@ -16194,7 +16224,12 @@ function vDead() {
     );
   }
   const sowSelf = d.stage === "모돈",
-    live = pen ? (d.pen && penCnt(b, d.pen)) || null : d.sow && !sowSelf ? weanGuess(d.sow) : null,
+    live =
+      pen || (!d.sow && wpCnt(b, d.pen))
+        ? (d.pen && penCnt(b, d.pen)) || null
+        : d.sow && !sowSelf
+          ? weanGuess(d.sow)
+          : null,
     left = live != null ? live - (+d.n || 0) : null,
     ti = d.sow
       ? sowSelf
@@ -16212,7 +16247,8 @@ function vDead() {
     .filter(Boolean)
     .join(" · ")}</div><div class="panel">`;
   // 단계: 방은 돈사로 정해짐 · 분만사 칸은 새끼/모돈만 · 모르면 모두
-  if (!pen && b === "분만사" && d.pen)
+  if (!d.sow && wpCnt(b, d.pen)); // 이유자돈 모아 둔 칸(62c)
+  else if (!pen && b === "분만사" && d.pen)
     h += `<div class="f"><span class="lb">${t("누가 죽었나요?")}</span><div class="chipwrap">${[
       ["포유자돈", "새끼"],
       ["모돈", "모돈"]
@@ -16247,7 +16283,13 @@ Object.assign(A, {
     if (!ui.in || tab !== "input" || ui.in.type !== "폐사") openInput("폐사");
     if (!ui.in || ui.in.type !== "폐사") return;
     const I = ui.in;
-    Object.assign(I.fv, { barn: b, stage: FARM.stageOf[b] || "모돈", pen: pen || "", sow: sow || "", n: 1 });
+    Object.assign(I.fv, {
+      barn: b,
+      stage: !sow && wpCnt(b, pen) ? "이유자돈" : FARM.stageOf[b] || "모돈",
+      pen: pen || "",
+      sow: sow || "",
+      n: 1
+    });
     I.warn = null;
     I.dk = 1;
     inMark();
@@ -16263,6 +16305,112 @@ Object.assign(A, {
     I.dk = 0;
     inMark();
     render();
+  }
+});
+/* ===== 분만사 칸에 이유자돈 모아 두기 (대표 2027-01-02 ‘모돈을 뺀 뒤에 돼지를 모아 놓는다’ · ‘옵션’) =====
+   빈 칸을 누르면 모돈 넣기가 먼저, 이유자돈은 그 밑 작은 선택 버튼(openStall 42b). 두수 = 방과 같은 자리 state.penN["분만사|칸"]
+   (setPenN 62b · 그 뒤 그 칸 폐사만큼 penCnt 42c 에서 빠짐). 모돈이 든 칸에는 안 보임, 모돈을 넣을 때는 비울지 물음(wpOut) */
+const WP_BARN = "분만사";
+const wpCnt = (b, id) => (b === WP_BARN && id ? penCnt(b, id) : 0);
+const wpMine = v => can("admin") || !wpCnt(...v.split("|")) || (state.wpBy || {})[v] === ME;
+const wpSet = (v, n) => {
+  setPenN(v, n);
+  if (n) (state.wpBy = state.wpBy || {})[v] = ME;
+  else if (state.wpBy) delete state.wpBy[v];
+};
+// 모돈이 들어올 칸: 새끼가 남아 있으면 나갔는지 묻고 비움. 아니라고 하면 false
+function wpOut(b, id) {
+  const n = wpCnt(b, id);
+  if (!n) return true;
+  if (!wpMine(b + "|" + id)) return (toast(actNo("wpSave")), false);
+  if (!confirm(`${t(b)} ${id} · ${t("이유자돈")} ${n}${t("두")}: ${t("새끼가 모두 나갔나요? 이 칸을 비웁니다.")}`))
+    return false;
+  wpSet(b + "|" + id, 0);
+  return true;
+}
+const wpSheet = (ti, h) =>
+  ($("#sheetRoot").innerHTML =
+    `<div class="scrim" data-a="scrim"><div class="sheet" role="dialog" aria-modal="true"><div class="sh-hd"><h2>${ti}</h2><button class="x" type="button" data-a="closeSheet">${t("닫기")}</button></div><div class="sh-bd">${h}</div></div></div>`);
+const wpStep = (id, l, n) =>
+  `<div class="panel"><div class="setrow"><span><b>${t(l)}</b></span><div class="stepper"><button type="button" data-a="vxN" data-v="-1" aria-label="${t("줄이기")}">−</button><input type="number" inputmode="numeric" min="0" id="${id}" value="${n || ""}" placeholder="0" aria-label="${t(l)}"><button type="button" data-a="vxN" data-v="1" aria-label="${t("늘리기")}">+</button></div></div></div>`;
+const wpTi = (b, id) => `${esc(t(b))} ${id}${t("번 칸")}`;
+// 새끼가 든 칸을 눌렀을 때
+function wpOpen(b, id) {
+  const v = `${b}|${id}`,
+    n = wpCnt(b, id),
+    D = recsOf("폐사").filter(
+      r =>
+        r.data.barn === b && r.data.pen === id && !r.data.sow && r.data.stage !== "모돈" && diff(r.workDate, TODAY) < 7
+    ),
+    ok = !ROOKIE && wpMine(v);
+  wpSheet(
+    wpTi(b, id),
+    `<div class="pen-big">${t("이유자돈")} ${n}${t("두")}</div>${D.length ? `<div class="sec-t">${t("최근 7일 폐사")} <span>${sumN(D)}${t("두")}</span></div>${deadRows(D)}` : ""}<div class="acts">${deadBtn(b, id)}${ok ? `<button class="act" type="button" data-a="wpMove" data-v="${v}">${t("옮기기")}</button><button class="act" type="button" data-a="wpClear" data-v="${v}">${t("비우기")}</button>` : ""}</div>${ok ? `${wpStep("wpN", "두수", n)}<button class="save" type="button" data-a="wpSave" data-v="${v}">${t("저장")}</button><div class="sec-t">${t("모돈이 들어오면")}</div><button class="act" type="button" data-a="wpSow" data-v="${v}" style="width:100%;padding:13px">${t("모돈 넣기")}</button>` : ""}`
+  );
+}
+Object.assign(A, {
+  // 빈 칸 팝업의 선택 버튼
+  wpNew: v =>
+    wpSheet(
+      `${wpTi(...v.split("|"))} · ${t("이유자돈")}`,
+      `${wpStep("wpN", "몇 두인가요?", 0)}<button class="save" type="button" data-a="wpSave" data-v="${v}">${t("저장")}</button>`
+    ),
+  wpSave: v => {
+    const [b, id] = v.split("|"),
+      n = Math.round(+$("#wpN").value || 0);
+    if (n < 1) return toast(t("두수를 넣어 주세요"));
+    if (n !== wpCnt(b, id)) wpSet(v, n);
+    save();
+    closeSheet();
+    keepScroll(render);
+    toast(`${t(b)} ${id} · ${t("이유자돈")} ${n}${t("두")} ${t("저장했습니다")}`);
+  },
+  wpClear: v => {
+    const [b, id] = v.split("|");
+    if (!wpOut(b, id)) return;
+    save();
+    closeSheet();
+    keepScroll(render);
+  },
+  wpSow: v => {
+    const [b, id] = v.split("|");
+    if (!wpOut(b, id)) return;
+    save();
+    keepScroll(render);
+    openStall(b, id);
+  },
+  // v = 돈사|칸|옮길 돈사
+  wpMove: v => {
+    const [b, id, to] = v.split("|"),
+      tb = to || "자돈사",
+      n = +($("#wpM") || {}).value || wpCnt(b, id),
+      occ = barnOcc(b).occ,
+      L = tb === b ? stallsOf(b).filter(x => x.id !== id && !occ[x.id]) : pensOf(tb);
+    wpSheet(
+      `${wpTi(b, id)} · ${t("옮기기")}`,
+      `${wpStep("wpM", "두수", n)}<div class="chipwrap">${[b, ...PEN_BARNS()].map(x => `<button type="button" class="chip ${x === tb ? "on" : ""}" data-a="wpMove" data-v="${b}|${id}|${esc(x)}">${esc(t(x))}</button>`).join("")}</div><div class="sec-t">${t("옮길 곳을 누르세요")}</div><div class="chipwrap">${L.map(
+        x => {
+          const c = penCnt(tb, x.id);
+          return `<button type="button" class="chip" data-a="wpTo" data-v="${b}|${id}|${esc(tb)}|${x.id}">${x.id}${tb === b ? "" : t("방")}${c ? ` <small>${c}${t("두")}</small>` : ""}</button>`;
+        }
+      ).join("")}</div>`
+    );
+  },
+  wpTo: v => {
+    const [b, id, tb, tid] = v.split("|"),
+      n = Math.round(+$("#wpM").value || 0),
+      has = wpCnt(b, id);
+    if (n < 1) return toast(t("두수를 넣어 주세요"));
+    if (n > has) return toast(tf("지금 {a}두인데 {b}두를 넣었습니다.", { a: has, b: n }));
+    const k = `${tb}|${tid}`,
+      sum = penCnt(tb, tid) + n;
+    if (!(tb === WP_BARN ? wpMine(k) : penMine(k))) return toast(actNo("wpSave"));
+    tb === WP_BARN ? wpSet(k, sum) : setPenN(k, sum);
+    wpSet(`${b}|${id}`, has - n);
+    save();
+    closeSheet();
+    keepScroll(render);
+    toast(`${t(b)} ${id} → ${t(tb)} ${tid} · ${n}${t("두")} ${t("저장했습니다")}`);
   }
 });
 /* ================= v0.3 · 로그인 ================= */
@@ -18597,7 +18745,7 @@ const ROOKIE_KEY = KEY + "-rookie",
     ...(
       "del delOk cullPlan cullPlanSave cullPlanDel cullDo cullUndo cullUndoOk cullConfirm dfOpen dfSet dfBack vaxAll penSave penVax nurseTog fosOpen fosSave holdOpen holdSave holdOff " +
       "itemHide niOpen niSave memoSave vxSave vxCount vxAdd vxN pvSave pvClear pvMove skN skSave cntN cntSave batchAdd baSave saSave iniStall initGo cmZero decNone decSave photoDel " +
-      "reguEmpty reguNew reguSave reguFeed reguStop reguUnstop rgmOpen rgmSave mbAdd mbDel"
+      "reguEmpty reguNew reguSave reguFeed reguStop reguUnstop rgmOpen rgmSave mbAdd mbDel wpNew wpSave wpClear wpSow wpMove wpTo"
     ).split(" ")
   ], // 성적(stats)은 아직 한국어뿐이라 신입 화면에 없음 · 보기는 일반 화면과 같고 입력·수정만 막음(대표 2027-01-02 ‘기능은 살아 있고 입력 수정만 안 되는 느낌’)
   ROOKIE_Q = ["폐사", "이동", "사료", "특이사항"],

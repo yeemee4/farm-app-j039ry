@@ -107,6 +107,11 @@ const OWN_ACTS = {
   pvClear: v => penMine(v) && penVaxMine(v),
   pvMove: v => !v || (penMine(v) && penVaxMine(v)),
   baPen: penMine,
+  wpSave: v => wpMine(v),
+  wpClear: v => wpMine(v),
+  wpSow: v => wpMine(v),
+  wpMove: v => wpMine(v.split("|").slice(0, 2).join("|")),
+  wpTo: v => wpMine(v.split("|").slice(0, 2).join("|")),
   amOpen: v => !amDay(TODAY)[v] || can("edit", amDay(TODAY)[v]),
   wkDone: v => {
     const l = (state.todoLog || {})[wkKey(v)];

@@ -77,7 +77,12 @@ const FORMS = {
     warn: (d, wd) => {
       if (d.stage === "모돈" && d.sow && !EXCL)
         return tf("{s}번 모돈이 죽은 것으로 저장합니다. 모돈 목록과 할 일에서 빠집니다.", { s: d.sow });
-      const live = EXCL || !d.pen ? 0 : isPenBarn(d.barn) ? penCnt(d.barn, d.pen) : (d.sow && weanGuess(d.sow)) || 0;
+      const live =
+        EXCL || !d.pen
+          ? 0
+          : isPenBarn(d.barn) || (!d.sow && wpCnt(d.barn, d.pen))
+            ? penCnt(d.barn, d.pen)
+            : (d.sow && weanGuess(d.sow)) || 0;
       if (live && d.n > live) return tf("지금 {a}두인데 {b}두를 넣었습니다.", { a: live, b: d.n });
       const dup = state.records.find(
         r =>

@@ -38,7 +38,7 @@ const ROOKIE_KEY = KEY + "-rookie",
     ...(
       "del delOk cullPlan cullPlanSave cullPlanDel cullDo cullUndo cullUndoOk cullConfirm dfOpen dfSet dfBack vaxAll penSave penVax nurseTog fosOpen fosSave holdOpen holdSave holdOff " +
       "itemHide niOpen niSave memoSave vxSave vxCount vxAdd vxN pvSave pvClear pvMove skN skSave cntN cntSave batchAdd baSave saSave iniStall initGo cmZero decNone decSave photoDel " +
-      "reguEmpty reguNew reguSave reguFeed reguStop reguUnstop rgmOpen rgmSave mbAdd mbDel"
+      "reguEmpty reguNew reguSave reguFeed reguStop reguUnstop rgmOpen rgmSave mbAdd mbDel wpNew wpSave wpClear wpSow wpMove wpTo"
     ).split(" ")
   ], // 성적(stats)은 아직 한국어뿐이라 신입 화면에 없음 · 보기는 일반 화면과 같고 입력·수정만 막음(대표 2027-01-02 ‘기능은 살아 있고 입력 수정만 안 되는 느낌’)
   ROOKIE_Q = ["폐사", "이동", "사료", "특이사항"],

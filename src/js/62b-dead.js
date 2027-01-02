@@ -99,7 +99,12 @@ function vDead() {
     );
   }
   const sowSelf = d.stage === "모돈",
-    live = pen ? (d.pen && penCnt(b, d.pen)) || null : d.sow && !sowSelf ? weanGuess(d.sow) : null,
+    live =
+      pen || (!d.sow && wpCnt(b, d.pen))
+        ? (d.pen && penCnt(b, d.pen)) || null
+        : d.sow && !sowSelf
+          ? weanGuess(d.sow)
+          : null,
     left = live != null ? live - (+d.n || 0) : null,
     ti = d.sow
       ? sowSelf
@@ -117,7 +122,8 @@ function vDead() {
     .filter(Boolean)
     .join(" · ")}</div><div class="panel">`;
   // 단계: 방은 돈사로 정해짐 · 분만사 칸은 새끼/모돈만 · 모르면 모두
-  if (!pen && b === "분만사" && d.pen)
+  if (!d.sow && wpCnt(b, d.pen)); // 이유자돈 모아 둔 칸(62c)
+  else if (!pen && b === "분만사" && d.pen)
     h += `<div class="f"><span class="lb">${t("누가 죽었나요?")}</span><div class="chipwrap">${[
       ["포유자돈", "새끼"],
       ["모돈", "모돈"]
@@ -152,7 +158,13 @@ Object.assign(A, {
     if (!ui.in || tab !== "input" || ui.in.type !== "폐사") openInput("폐사");
     if (!ui.in || ui.in.type !== "폐사") return;
     const I = ui.in;
-    Object.assign(I.fv, { barn: b, stage: FARM.stageOf[b] || "모돈", pen: pen || "", sow: sow || "", n: 1 });
+    Object.assign(I.fv, {
+      barn: b,
+      stage: !sow && wpCnt(b, pen) ? "이유자돈" : FARM.stageOf[b] || "모돈",
+      pen: pen || "",
+      sow: sow || "",
+      n: 1
+    });
     I.warn = null;
     I.dk = 1;
     inMark();
