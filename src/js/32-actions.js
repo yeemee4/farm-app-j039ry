@@ -4,6 +4,7 @@ const A = {
     closeSheet();
     go("todo");
     ui.closeDay = v;
+    ui.pcTd = "close"; // PC 할 일: 기록 확인 탭으로
     render();
     const b = $("#closeBox");
     if (b) b.scrollIntoView();

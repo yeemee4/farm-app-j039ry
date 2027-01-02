@@ -1465,6 +1465,20 @@ body.tv .d-vx button{font-size:1.9vh;grid-template-columns:1fr auto 6vw}
 :where(html:not([data-pc="off"])) .pc-st{display:grid;grid-template-columns:70px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;min-height:48px;padding:6px 24px;border-top:1px solid var(--line);text-align:left}
 :where(html:not([data-pc="off"])) .pc-st:last-child{border-radius:0 0 20px 20px}
 :where(html:not([data-pc="off"])) .pc-st:hover{background:var(--bg)}
+:where(html:not([data-pc="off"])) .pc-tabs>header{padding:6px 12px 0;gap:0;justify-content:stretch;border-bottom:1px solid var(--line)}
+:where(html:not([data-pc="off"])) .pc-tabs>header button{flex:1 1 auto;min-height:48px;padding:0 6px;font-size:15px;font-weight:600;color:var(--muted);white-space:nowrap;border-bottom:3px solid transparent;margin-bottom:-1px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+:where(html:not([data-pc="off"])) .pc-tabs>header button:hover{color:var(--ink)}
+:where(html:not([data-pc="off"])) .pc-tabs>header button.on{color:var(--accent);border-bottom-color:var(--accent)}
+:where(html:not([data-pc="off"])) .pc-tabs>header i{font-style:normal;font-size:12px;font-weight:700;line-height:20px;min-width:20px;padding:0 5px;border-radius:10px;background:var(--bg);color:var(--muted);text-align:center}
+:where(html:not([data-pc="off"])) .pc-tabs>header .on i{background:var(--gs,#eef6dc);color:var(--accent)}
+:where(html:not([data-pc="off"])) .pc-tab{padding:16px 20px 20px;display:grid;gap:8px}
+:where(html:not([data-pc="off"])) .pc-tab>.sec-t{display:none}
+:where(html:not([data-pc="off"])) .pc-tab>.panel{border:0;padding:0;margin:0}
+:where(html:not([data-pc="off"])) .pc-tab>*{margin:0}
+:where(html:not([data-pc="off"])) .pc-tab.k-close .cl{padding:4px 12px;min-height:48px;margin:0}
+:where(html:not([data-pc="off"])) .pc-tab.k-st{padding:0;gap:0}
+:where(html:not([data-pc="off"])) .pc-tab.k-st .pc-st{min-height:42px}
+:where(html:not([data-pc="off"])) .pc-tab.k-st .pc-st:first-child{border-top:0}
 :where(html:not([data-pc="off"])) .pc-st b{font-size:15px;font-weight:600}
 :where(html:not([data-pc="off"])) .pc-st span{font-size:13px;color:var(--amber)}
 :where(html:not([data-pc="off"])) .pc-st small{font-size:13px;color:var(--muted)}
@@ -1766,6 +1780,20 @@ body.tv .d-vx button{font-size:1.9vh;grid-template-columns:1fr auto 6vw}
 :where(html[data-pc="on"]) .pc-st{display:grid;grid-template-columns:70px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;min-height:48px;padding:6px 24px;border-top:1px solid var(--line);text-align:left}
 :where(html[data-pc="on"]) .pc-st:last-child{border-radius:0 0 20px 20px}
 :where(html[data-pc="on"]) .pc-st:hover{background:var(--bg)}
+:where(html[data-pc="on"]) .pc-tabs>header{padding:6px 12px 0;gap:0;justify-content:stretch;border-bottom:1px solid var(--line)}
+:where(html[data-pc="on"]) .pc-tabs>header button{flex:1 1 auto;min-height:48px;padding:0 6px;font-size:15px;font-weight:600;color:var(--muted);white-space:nowrap;border-bottom:3px solid transparent;margin-bottom:-1px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+:where(html[data-pc="on"]) .pc-tabs>header button:hover{color:var(--ink)}
+:where(html[data-pc="on"]) .pc-tabs>header button.on{color:var(--accent);border-bottom-color:var(--accent)}
+:where(html[data-pc="on"]) .pc-tabs>header i{font-style:normal;font-size:12px;font-weight:700;line-height:20px;min-width:20px;padding:0 5px;border-radius:10px;background:var(--bg);color:var(--muted);text-align:center}
+:where(html[data-pc="on"]) .pc-tabs>header .on i{background:var(--gs,#eef6dc);color:var(--accent)}
+:where(html[data-pc="on"]) .pc-tab{padding:16px 20px 20px;display:grid;gap:8px}
+:where(html[data-pc="on"]) .pc-tab>.sec-t{display:none}
+:where(html[data-pc="on"]) .pc-tab>.panel{border:0;padding:0;margin:0}
+:where(html[data-pc="on"]) .pc-tab>*{margin:0}
+:where(html[data-pc="on"]) .pc-tab.k-close .cl{padding:4px 12px;min-height:48px;margin:0}
+:where(html[data-pc="on"]) .pc-tab.k-st{padding:0;gap:0}
+:where(html[data-pc="on"]) .pc-tab.k-st .pc-st{min-height:42px}
+:where(html[data-pc="on"]) .pc-tab.k-st .pc-st:first-child{border-top:0}
 :where(html[data-pc="on"]) .pc-st b{font-size:15px;font-weight:600}
 :where(html[data-pc="on"]) .pc-st span{font-size:13px;color:var(--amber)}
 :where(html[data-pc="on"]) .pc-st small{font-size:13px;color:var(--muted)}
@@ -1894,7 +1922,7 @@ const ICON_IMG={"BCS": "data:image/webp;base64,UklGRmQIAABXRUJQVlA4IFgIAAAQKgCdA
 const BUILD_TAGS=true;
 const MODE="setup";
 const ENV="test";
-const BUILD_AT="01-02 23:41";
+const BUILD_AT="01-02 23:48";
 /* ================= 농장 설정 (비담농장) =================
    농장마다 다른 값은 모두 여기. 피드백으로 바뀌는 값은 이 파일만 고친다. */
 const APP_VER = "v1.0";
@@ -4285,6 +4313,7 @@ const A = {
     closeSheet();
     go("todo");
     ui.closeDay = v;
+    ui.pcTd = "close"; // PC 할 일: 기록 확인 탭으로
     render();
     const b = $("#closeBox");
     if (b) b.scrollIntoView();
@@ -15101,7 +15130,8 @@ Object.assign(TR, {
     "सार्ने कोठा थिच्नुहोस् (अर्को खोर बायाँबाट छान्नुहोस्)",
     "ចុចក្រឡាដែលត្រូវផ្លាស់ទៅ (ប្តូរទ្រុងនៅខាងឆ្វេង)",
     "กดช่องที่จะย้ายไป (เปลี่ยนโรงเรือนทางซ้าย)"
-  ]
+  ],
+  "장기 무변동": ["Lâu không ghi chép", "धेरै दिन रेकर्ड छैन", "គ្មានកំណត់ត្រាយូរ", "ไม่มีบันทึกนาน"]
 });
 /* ================= v0.3 · 목록·계정·권한 ================= */
 const SEMENS = ["듀록 정액", "요크셔 정액", "랜드레이스 정액", "자연교배"],
@@ -20412,6 +20442,28 @@ function vHomePc(alerts) {
 }
 const tyName = k => L(k); // vHomePc 안에서 L 은 할 일 목록
 // 할 일: 왼쪽 = 할 일 표, 오른쪽 = 진행률·준비물·업무 지시·마감
+// 할 일 오른쪽: 아래로 길게 쌓지 않고 제목(탭)을 누르면 그 내용으로 바뀜(대표 2027-01-02 ‘스크롤을 많이 해야 된다’)
+function pcTodoTabs(st) {
+  const df = dfBox(),
+    L = [
+      ["ho", "업무 지시", 0, hoBox],
+      ...(ROOKIE ? [] : [["close", "기록 확인", missCount(ui.closeDay), closeBox]]),
+      ...(df ? [["df", "미룬 일", dfList().length, () => df]] : []),
+      ...(st.length ? [["st", "장기 무변동", st.length, () => pcStill(st)]] : [])
+    ],
+    on = L.find(x => x[0] === ui.pcTd) || L[0];
+  return `<section class="pc-box pc-tabs"><header role="tablist">${L.map(
+    ([k, n, c]) =>
+      `<button type="button" role="tab" aria-selected="${k === on[0]}" class="${k === on[0] ? "on" : ""}" data-a="pcTd" data-v="${k}">${t(n)}${c ? `<i>${c}</i>` : ""}</button>`
+  ).join("")}</header><div class="pc-tab k-${on[0]}">${on[3]()}</div></section>`;
+}
+const pcStill = st =>
+  st
+    .map(
+      x =>
+        `<button type="button" class="pc-st" data-a="sowd" data-v="${x.s.id}"><b>${x.s.id}</b><span>${x.why}</span><small>${t(x.s.loc)}</small></button>`
+    )
+    .join("");
 function vTodoPc(todos, must, chk, st) {
   const box = (ti, sub, L) =>
     L.length
@@ -20420,16 +20472,7 @@ function vTodoPc(todos, must, chk, st) {
   return `<div class="pagehd"><h2>${t("할 일")}</h2><span class="pc-tools">${myTodoBar()}${todoSortBar()}</span></div><div class="pc-two"><div class="pc-col">${
     box(t("꼭 할 일"), `${must.reduce((s, x) => s + bLeft(x), 0)}${t("묶음")}`, must) ||
     `<div class="empty">${t("오늘 할 일이 없습니다.")}</div>`
-  }${box(t("확인만"), t("퀘스트에 넣지 않음"), chk)}</div><div class="pc-col">${questHead(todos)}${supplyCard(todos)}<section class="pc-box pc-pad"><h3>${t("업무 지시")}</h3>${hoBox()}</section>${dfBox()}${ROOKIE ? "" : closeBox()}${
-    st.length
-      ? `<section class="pc-box"><header><h3>${t("장기 무변동 개체")}</h3><span>${st.length}${t("두")}</span></header>${st
-          .map(
-            x =>
-              `<button type="button" class="pc-st" data-a="sowd" data-v="${x.s.id}"><b>${x.s.id}</b><span>${x.why}</span><small>${t(x.s.loc)}</small></button>`
-          )
-          .join("")}</section>`
-      : ""
-  }</div></div>`;
+  }${box(t("확인만"), t("퀘스트에 넣지 않음"), chk)}</div><div class="pc-col">${questHead(todos)}${supplyCard(todos)}${pcTodoTabs(st)}</div></div>`;
 }
 // 왼쪽 돈사 목록 · 가운데 배치도 · 오른쪽 = 누른 칸(방) 정보 자리 (정보 창은 휴대폰과 같은 것, 자리만 오른쪽에 고정 86 css)
 function pcBarns(names, cur, act, info) {
@@ -20521,6 +20564,10 @@ Object.assign(A, {
     if (q) q.focus();
   },
   pcBarn: v => A[BM_BARNS().includes(v) || FARM.pens[v] ? "bmBarn" : "soBarn"](v),
+  pcTd: v => {
+    ui.pcTd = v;
+    render();
+  },
   pcDay: v => {
     ui.calOpen = v;
     go("cal");

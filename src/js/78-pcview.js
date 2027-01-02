@@ -110,6 +110,28 @@ function vHomePc(alerts) {
 }
 const tyName = k => L(k); // vHomePc 안에서 L 은 할 일 목록
 // 할 일: 왼쪽 = 할 일 표, 오른쪽 = 진행률·준비물·업무 지시·마감
+// 할 일 오른쪽: 아래로 길게 쌓지 않고 제목(탭)을 누르면 그 내용으로 바뀜(대표 2027-01-02 ‘스크롤을 많이 해야 된다’)
+function pcTodoTabs(st) {
+  const df = dfBox(),
+    L = [
+      ["ho", "업무 지시", 0, hoBox],
+      ...(ROOKIE ? [] : [["close", "기록 확인", missCount(ui.closeDay), closeBox]]),
+      ...(df ? [["df", "미룬 일", dfList().length, () => df]] : []),
+      ...(st.length ? [["st", "장기 무변동", st.length, () => pcStill(st)]] : [])
+    ],
+    on = L.find(x => x[0] === ui.pcTd) || L[0];
+  return `<section class="pc-box pc-tabs"><header role="tablist">${L.map(
+    ([k, n, c]) =>
+      `<button type="button" role="tab" aria-selected="${k === on[0]}" class="${k === on[0] ? "on" : ""}" data-a="pcTd" data-v="${k}">${t(n)}${c ? `<i>${c}</i>` : ""}</button>`
+  ).join("")}</header><div class="pc-tab k-${on[0]}">${on[3]()}</div></section>`;
+}
+const pcStill = st =>
+  st
+    .map(
+      x =>
+        `<button type="button" class="pc-st" data-a="sowd" data-v="${x.s.id}"><b>${x.s.id}</b><span>${x.why}</span><small>${t(x.s.loc)}</small></button>`
+    )
+    .join("");
 function vTodoPc(todos, must, chk, st) {
   const box = (ti, sub, L) =>
     L.length
@@ -118,16 +140,7 @@ function vTodoPc(todos, must, chk, st) {
   return `<div class="pagehd"><h2>${t("할 일")}</h2><span class="pc-tools">${myTodoBar()}${todoSortBar()}</span></div><div class="pc-two"><div class="pc-col">${
     box(t("꼭 할 일"), `${must.reduce((s, x) => s + bLeft(x), 0)}${t("묶음")}`, must) ||
     `<div class="empty">${t("오늘 할 일이 없습니다.")}</div>`
-  }${box(t("확인만"), t("퀘스트에 넣지 않음"), chk)}</div><div class="pc-col">${questHead(todos)}${supplyCard(todos)}<section class="pc-box pc-pad"><h3>${t("업무 지시")}</h3>${hoBox()}</section>${dfBox()}${ROOKIE ? "" : closeBox()}${
-    st.length
-      ? `<section class="pc-box"><header><h3>${t("장기 무변동 개체")}</h3><span>${st.length}${t("두")}</span></header>${st
-          .map(
-            x =>
-              `<button type="button" class="pc-st" data-a="sowd" data-v="${x.s.id}"><b>${x.s.id}</b><span>${x.why}</span><small>${t(x.s.loc)}</small></button>`
-          )
-          .join("")}</section>`
-      : ""
-  }</div></div>`;
+  }${box(t("확인만"), t("퀘스트에 넣지 않음"), chk)}</div><div class="pc-col">${questHead(todos)}${supplyCard(todos)}${pcTodoTabs(st)}</div></div>`;
 }
 // 왼쪽 돈사 목록 · 가운데 배치도 · 오른쪽 = 누른 칸(방) 정보 자리 (정보 창은 휴대폰과 같은 것, 자리만 오른쪽에 고정 86 css)
 function pcBarns(names, cur, act, info) {
@@ -219,6 +232,10 @@ Object.assign(A, {
     if (q) q.focus();
   },
   pcBarn: v => A[BM_BARNS().includes(v) || FARM.pens[v] ? "bmBarn" : "soBarn"](v),
+  pcTd: v => {
+    ui.pcTd = v;
+    render();
+  },
   pcDay: v => {
     ui.calOpen = v;
     go("cal");
