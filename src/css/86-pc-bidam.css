@@ -169,7 +169,7 @@
   .pc-mid>header{margin:0}
   .pc-mid .bl-float{margin-right:20px;top:72px}
   .pc-mid .legend{margin-top:16px}
-  .pc-side{position:sticky;top:64px;height:calc(100vh - 88px);display:grid;place-items:center;text-align:center;padding:24px;border-style:dashed;background:none}
+  .pc-side{position:sticky;top:64px;height:calc(100vh / var(--z,1) - 88px);display:grid;place-items:center;text-align:center;padding:24px;border-style:dashed;background:none}
   .pc-side b{font-size:14px;font-weight:500;color:var(--muted)}
   .app:has(.pc3) ~ #sheetRoot .scrim:not(:has(.bm-full)):not(:has(.wide)){background:none;pointer-events:none;padding:0;inset:var(--dock,64px) 32px 24px auto;width:340px;display:block;z-index:19}
   .app:has(.pc3) ~ #sheetRoot .scrim:not(:has(.bm-full)):not(:has(.wide)) .sheet{pointer-events:auto;width:100%;max-width:none;height:100%;max-height:none;border:1px solid var(--line);box-shadow:none;animation:none}
@@ -285,7 +285,7 @@
   .v-tl .ev .del{grid-column:3;grid-row:1}
   /* 설정 */
   .pc-set{display:grid;grid-template-columns:300px minmax(0,1fr);gap:20px;align-items:start}
-  .pc-set nav{padding:10px;display:grid;gap:2px;position:sticky;top:64px;max-height:calc(100vh - 88px);overflow-y:auto}
+  .pc-set nav{padding:10px;display:grid;gap:2px;position:sticky;top:64px;max-height:calc(100vh / var(--z,1) - 88px);overflow-y:auto}
   .pc-set nav .more{gap:2px}
   .pc-set nav .mitem{border:0;border-radius:12px;padding:10px 14px;grid-template-columns:0 minmax(0,1fr) auto;gap:0;min-height:44px}
   .pc-set nav .mitem b{font-size:15px;font-weight:600}
@@ -294,6 +294,8 @@
   .pc-set nav .mitem[aria-current]{background:var(--accent-soft);color:var(--accent)}
   .pc-set nav .sec-t{font-size:13px;color:var(--muted);padding:10px 14px 4px;margin:0}
   .pc-set nav .sec-t span{display:none}
+  .app:has(.pc3) ~ #sheetRoot .sheet .panel{padding:14px}
+  .app:has(.pc3) ~ #sheetRoot .sheet .setrow{padding-left:12px;padding-right:12px}
   /* 현황판: TV 전체 화면은 어두운 그대로, PC 창에서는 밝게 */
   body:not(.tv) .dash{--bg:transparent;--sf:#fff;--ln:#e8e2d4;--fg:#2b2a20;--mu:#67644f;--tr:#f1ede1;--dc0:#9a4a41;--dc1:#d4877e;--dc2:#6f9c2c;--dc3:#e5ac2e;--dc4:#b8402f;--dc5:#67644f;--dgood:#4c7a1e;--dwarn:#b97f12;--dcrit:#b8402f;padding:0;gap:16px;border-radius:0}
   body:not(.tv) .d-main{gap:16px}
@@ -323,6 +325,7 @@
 }
 /* 작은 노트북: 메뉴와 카드 안쪽 여백을 줄여 본문을 넓게 */
 @media (min-width:1024px) and (max-width:1399px){
+  html:not([data-pc="off"]) .bl:not(.pn-l) .bl-st{grid-template-columns:24px auto minmax(0,1fr) auto;gap:6px;padding-right:8px}
   html:not([data-pc="off"]) nav.tabs{width:188px;padding:0 10px 16px}
   html:not([data-pc="off"]) .pc-brand{margin:0 -10px 12px}
   html:not([data-pc="off"]) .app{margin-left:188px}
@@ -334,3 +337,15 @@
   html:not([data-pc="off"]) .app:has(.pc3) ~ #sheetRoot .scrim:not(:has(.bm-full)):not(:has(.wide)){width:320px;right:24px}
   html:not([data-pc="off"]) .sowtiles{grid-template-columns:repeat(5,minmax(0,1fr))}
 }
+/* 21:9 처럼 옆으로 긴 모니터(html[data-wide], 78 pcFit): 칸을 옆으로 더 펼침 */
+html[data-wide] main{max-width:none}
+html[data-wide] .v-home .pc-two{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr)}
+html[data-wide] .v-home .pc-two>.pc-col:first-child{display:contents}
+html[data-wide] .v-home .qgrid.q4{grid-template-columns:repeat(4,minmax(0,1fr))}
+html[data-wide] .v-todo .pc-two{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
+html[data-wide] .pc3{grid-template-columns:280px minmax(0,1fr) 520px}
+html[data-wide] .app:has(.pc3) ~ #sheetRoot .scrim:not(:has(.bm-full)):not(:has(.wide)){width:520px}
+html[data-wide] .sowtiles{grid-template-columns:repeat(9,minmax(0,1fr))}
+html[data-wide] .v-stats .chartgrid{grid-template-columns:repeat(4,minmax(0,1fr))}
+html[data-wide] .v-breed>.pc-two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+html[data-wide] body:not(.tv) .d-main{grid-template-columns:repeat(5,minmax(0,1fr))!important}

@@ -166,19 +166,39 @@ function pcBatchMap() {
     vPenMap(b) + noPenBox(b)
   );
 }
+// 모니터 크기·비율에 맞춤(대표 2027-01-02 ‘1920 에서는 딱 좋다 · 무슨 비율인지 인식해서 알맞게’):
+//   1920 모습을 기준으로 더 큰 창에서는 화면 전체를 같은 비율로 키움(2560 = 1.33배, 글씨·간격 함께)
+//   높이도 함께 봐서 21:9 는 글씨만 알맞게 커지고, 남는 옆 공간은 칸을 더 펼침(data-wide, 86 css)
+const PC_BASE = [1920, 940]; // 1920×1080 모니터에서 브라우저 창 안쪽 크기
+function pcFit() {
+  const d = document.documentElement,
+    on = isPC() && !document.body.classList.contains("tv") && !document.body.classList.contains("login"),
+    z = on ? Math.round(Math.max(1, Math.min(2.5, innerWidth / PC_BASE[0], innerHeight / PC_BASE[1])) * 100) / 100 : 1;
+  PC_Z = z;
+  d.style.zoom = z === 1 ? "" : z;
+  d.style.setProperty("--z", z);
+  if (on && innerWidth / z >= 2200) d.dataset.wide = "1";
+  else delete d.dataset.wide;
+}
+let PC_Z = 1;
+addEventListener("resize", () => {
+  pcFit();
+  pcDock();
+});
 // 정보 창 자리 = 오른쪽 빈 칸이 지금 보이는 자리(머리줄 아래)
 function pcDock() {
   const e = $(".pc-side");
   if (e)
     document.documentElement.style.setProperty(
       "--dock",
-      Math.max($(".hd").getBoundingClientRect().bottom + 8, e.getBoundingClientRect().top) + "px"
+      Math.max($(".hd").getBoundingClientRect().bottom + 8, e.getBoundingClientRect().top) / PC_Z + "px"
     );
 }
 addEventListener("scroll", pcDock, { passive: true });
 // 오른쪽 정보 창: 다시 그려도 누른 칸 표시를 지키고, 다른 화면으로 가면 닫음(배경이 안 막혀 왼쪽 메뉴를 누를 수 있으므로)
 let PC_CUR = "";
 AFTER_RENDER.push(() => {
+  pcFit();
   pcDock();
   if (!PC_CUR) return;
   if ($(".pc-side") && $("#sheetRoot").innerHTML) pcMark(PC_CUR);

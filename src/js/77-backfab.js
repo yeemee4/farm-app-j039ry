@@ -50,10 +50,10 @@ function bfPlace() {
     if (r.height && r.top < top && r.bottom > top - 64) top = Math.min(top, r.top);
   });
   const L = bfSide() === "left";
-  b.style.left = L ? (side && !sh ? nav.right : 0) + 14 + "px" : "auto";
+  b.style.left = L ? (side && !sh ? nav.right / PC_Z : 0) + 14 + "px" : "auto";
   b.style.right = L ? "auto" : "14px";
   document.body.classList.toggle("bf-right", !L); // 시험용 ‘라벨’ 버튼은 반대쪽으로
-  b.style.bottom = innerHeight - top + 12 + "px";
+  b.style.bottom = (innerHeight - top) / PC_Z + 12 + "px";
 }
 Object.assign(A, {
   bfSide: v => {
