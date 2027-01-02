@@ -25,8 +25,33 @@ function sowCycles(id) {
     const nm = w
       ? asc.find(r => r.type === "교배" && r.workDate > w.workDate && (!nextF || r.workDate < nextF.workDate))
       : null;
-    return { parity: s.baseParity + n + 1, m, f, w, nm };
+    const d = f.data; // 사산·미라를 안 적은 기록은 0
+    return {
+      parity: s.baseParity + n + 1,
+      m,
+      f: { ...f, data: { ...d, live: +d.live || 0, still: +d.still || 0, mum: +d.mum || 0 } },
+      w,
+      nm
+    };
   });
+}
+// 산차별 생산 기록: 산차마다 한 줄, 누르면 펼침(대표 2027-01-02 ‘펼치기’ · 옆으로 밀지 않게). 처음엔 맨 위(최근 산차)만 펼침
+function litterRow(id, c, first) {
+  const k = `${id}|${c.parity}`,
+    o = (ui.prOpen || {})[k] ?? first,
+    d = c.f.data,
+    D = r => (r ? md(r.workDate) : "-"),
+    cell = (l, v) => `<div><small>${t(l)}</small><b>${v}</b></div>`,
+    days = c.w
+      ? `${diff(c.f.workDate, c.w.workDate)}${t("일")}`
+      : sowState(id).farrow === c.f.workDate && sowState(id).stage === "포유"
+        ? `${diff(c.f.workDate, TODAY)}${t("일")}`
+        : "-";
+  return `<div class="pr-c"><button type="button" class="pr-h" data-a="prTog" data-v="${k}|${o ? 0 : 1}" aria-expanded="${!!o}"><b>${c.parity}${t("산")}</b><span>${t("실산")} <b>${d.live}</b></span><span>${t("이유")} <b>${c.w ? c.w.data.n : "-"}</b></span><i>${o ? "▲" : "▼"}</i></button>${
+    o
+      ? `<div class="pr-g">${cell("총산", d.live + d.still + d.mum)}${cell("사산", d.still)}${cell("미라", d.mum)}${cell("포유일", days)}${cell("교배일", D(c.m))}${cell("분만일", D(c.f))}${cell("이유일", D(c.w))}${cell("재귀일", c.w && c.nm ? `${diff(c.w.workDate, c.nm.workDate)}${t("일")}` : "-")}</div>`
+      : ""
+  }</div>`;
 }
 const EDITABLE = t => FORMS[t] && t !== "이동";
 // 모돈 상세 · 앱 보기 (현장 카드와 바꿔 보기는 81 vSow)
@@ -176,15 +201,10 @@ function vSowApp() {
   // 오른쪽
   let R = "";
   if (cyc.length)
-    R += `<div class="sec-t">${t("산차별 생산 기록")}</div><div class="dtbl"><table><thead><tr><th>${t("산차")}</th><th>${t("교배일")}</th><th>${t("분만일")}</th><th>${t("총산")}</th><th>${t("실산")}</th><th>${t("사산")}</th><th>${t("미라")}</th><th>${t("이유일")}</th><th>${t("이유")}</th><th>${t("포유일")}</th><th>${t("재귀일")}</th></tr></thead><tbody>${[
-      ...cyc
-    ]
+    R += `<div class="sec-t">${t("산차별 생산 기록")}</div>${[...cyc]
       .reverse()
-      .map(c => {
-        const d = c.f.data;
-        return `<tr><td>${c.parity}</td><td>${c.m ? kDate(c.m.workDate) : "-"}</td><td>${kDate(c.f.workDate)}</td><td>${d.live + d.still + d.mum}</td><td>${d.live}</td><td>${d.still}</td><td>${d.mum}</td><td>${c.w ? kDate(c.w.workDate) : "-"}</td><td>${c.w ? c.w.data.n : "-"}</td><td>${c.w ? diff(c.f.workDate, c.w.workDate) : "-"}</td><td>${c.nm ? diff(c.w.workDate, c.nm.workDate) : "-"}</td></tr>`;
-      })
-      .join("")}</tbody></table></div>`;
+      .map((c, n) => litterRow(id, c, !n))
+      .join("")}`;
   const RF = [
     ["전체", null],
     ["교배·임신", ["교배", "임신확인"]],

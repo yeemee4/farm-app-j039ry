@@ -410,3 +410,9 @@ body:has(#backFab.on-sheet) .sheet{padding-bottom:calc(58px + env(safe-area-inse
 .pen2 rect{fill:#F1F1F1;stroke:#7B877F;stroke-width:1}.pen2.on rect{fill:#BFE6CF}.bm-pn,.bm-pi{text-anchor:middle;font-weight:800;fill:#1D2420;pointer-events:none}.bm-pi{font-weight:700}
 /* 이유자돈 모아 둔 분만사 칸(62c) */
 .bl-st.c-wean{background:#FFE9F0}.bl-st.c-wean b{font-family:inherit;white-space:nowrap}.bl-st.c-wean::before{background:#E0709A}.c-wean rect:first-child,.bm-sw.c-wean{fill:#FFE9F0;background:#FFE9F0}
+/* 산차별 생산 기록(42) — 한 줄씩, 누르면 펼침 */
+.pr-c{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.pr-h{display:grid;grid-template-columns:1fr 1fr 1fr 20px;align-items:center;gap:8px;width:100%;min-height:52px;padding:0 14px;background:none;border:0;color:var(--ink);font:inherit;text-align:left;white-space:nowrap}
+.pr-h>b{font-size:17px}.pr-c+.pr-c{margin-top:-4px}.pr-h span{font-size:13px;color:var(--muted)}.pr-h span b{font-size:16px;color:var(--ink)}.pr-h i{font-size:12px;font-style:normal;color:var(--muted);text-align:right}
+.pr-g{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 8px;padding:12px 14px 14px;border-top:1px solid var(--line)}
+.pr-g small{display:block;font-size:11.5px;color:var(--muted)}.pr-g b{font-size:15px}

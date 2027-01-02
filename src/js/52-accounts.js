@@ -246,13 +246,13 @@ function summary(r) {
     case "폐사":
       return `${t(d.barn)} ${d.pen ? `${d.pen}${t(isPenBarn(d.barn) ? "방" : "번 칸")} ` : ""}${t(d.stage)} ${t("폐사")} ${d.n}${t("두")} · ${t(d.cause)}${d.sow ? ` · ${d.sow}${d.stage === "모돈" ? "" : t("의 복")}` : ""}${headLedger().who[r.id] ? ` → ${bLbl(headLedger().who[r.id])}` : ""}`;
     case "교배":
-      return `${d.sow} ${t("교배")} (${t(d.round)}) · ${tn(d.semen)}`;
+      return `${d.sow} ${t("교배")} (${t(d.round)})${d.semen ? " · " + tn(d.semen) : ""}`;
     case "임신확인":
       return `${d.sow} ${t(d.result)}`;
     case "분만":
-      return `${d.sow} ${t("분만")} · ${t("실산")} ${d.live} / ${t("사산")} ${d.still} / ${t("미라")} ${d.mum}${d.ease && d.ease !== "정상" ? ` · ${t(d.ease)}` : ""}${d.oxy === "씀" ? ` · ${t("옥시토신")}` : ""}${d.start ? ` · ${d.start}` : ""}`;
+      return `${d.sow} ${t("분만")} · ${t("실산")} ${d.live} / ${t("사산")} ${d.still || 0} / ${t("미라")} ${d.mum || 0}${d.ease && d.ease !== "정상" ? ` · ${t(d.ease)}` : ""}${d.oxy === "씀" ? ` · ${t("옥시토신")}` : ""}${d.start ? ` · ${d.start}` : ""}`;
     case "이유":
-      return `${d.sow} ${t("이유")} ${d.n}${t("두")} · ${d.days}${t("일")}`;
+      return `${d.sow} ${t("이유")} ${d.n}${t("두")}${d.days != null ? ` · ${d.days}${t("일")}` : ""}`;
     case "백신":
       return `${d.sow} ${t(d.kind)} · ${tn(d.name)}${d.memo ? ` · ${d.memo}` : ""}`;
     case "양자":

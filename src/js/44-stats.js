@@ -57,7 +57,7 @@ function metrics(from, to, lite) {
     far: far.length,
     mates: mates.length,
     frate: mb.length ? (fr / mb.length) * 100 : null,
-    tot: avg(far, r => r.data.live + r.data.still + r.data.mum),
+    tot: avg(far, r => r.data.live + (+r.data.still || 0) + (+r.data.mum || 0)),
     live: avg(far, r => r.data.live),
     wean: avg(wn, r => r.data.n),
     surv: pairs.length ? (pairs.reduce((s, p) => s + p[0], 0) / pairs.reduce((s, p) => s + p[1], 0)) * 100 : null,

@@ -47,6 +47,11 @@ const A = {
     if (e.target === el) closeSheet();
   },
   closeSheet: () => closeSheet(),
+  prTog: v => {
+    const [id, p, on] = v.split("|");
+    (ui.prOpen = ui.prOpen || {})[`${id}|${p}`] = on === "1"; // 산차별 생산 기록 펼치기(42)
+    render();
+  },
   sowd: v => {
     ui.cull = null;
     ui.pe = null;
