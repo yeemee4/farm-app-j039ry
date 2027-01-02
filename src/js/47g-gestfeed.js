@@ -123,9 +123,19 @@ function gfTodos() {
   ];
 }
 // 할 일 창(대표 2027-01-02 ‘하나씩 말고 늘리는 것·줄이는 것, 몇 kg에서 몇 kg 구간별로 · 현장에서는 쭈루룩 걸어가며 한다’)
-//   구간별 = 늘리기/줄이기 › 몇 kg → 몇 kg › 모돈(칸 순서) · 칸 순서 = 돈사마다 1번 칸부터 걸어가며 보는 목록. 누르면 바로 완료(다시 누르면 취소)
-// 칸 번호는 배치도에서 입구 쪽 1번부터 줄을 따라 이어짐(네 돈사 모두) → 번호 순서 = 입구부터 걷는 순서
-const gfStall = a => parseInt(a.s.stall, 10) || 999;
+//   구간별 = 늘리기/줄이기 › 몇 kg → 몇 kg › 모돈(칸 순서) · 칸 순서 = 돈사마다 걷는 길(FARM.walk)대로 보는 목록. 누르면 바로 완료(다시 누르면 취소)
+// 걷는 길(FARM.walk 05)에서 몇 번째인지: [몇 번째 길, 그 길에서의 순서] · 칸을 모르면 맨 뒤
+function walkPos(barn, stall) {
+  const n = parseInt(stall, 10),
+    W = FARM.walk[barn] || [[1, 998]],
+    i = W.findIndex(([a, b]) => n >= Math.min(a, b) && n <= Math.max(a, b));
+  return i < 0 ? [99, n || 999] : [i, Math.abs(n - W[i][0])];
+}
+const walkCmp = (a, b) => {
+  const p = walkPos(a.loc, a.stall),
+    q = walkPos(b.loc, b.stall);
+  return p[0] - q[0] || p[1] - q[1];
+};
 function gfTodoBody(x, rows) {
   const walk = ui.gfWalk,
     step = r => `${r.it.gf.prev.toFixed(1)} → ${r.it.gf.kg.toFixed(1)}`,
@@ -134,7 +144,7 @@ function gfTodoBody(x, rows) {
       .sort(
         (a, b) =>
           GF_BARNS().indexOf(a.it.s.loc) - GF_BARNS().indexOf(b.it.s.loc) ||
-          gfStall(a.it) - gfStall(b.it) ||
+          walkCmp(a.it.s, b.it.s) ||
           a.it.s.id.localeCompare(b.it.s.id)
       ),
     chk = r =>
@@ -162,9 +172,15 @@ function gfTodoBody(x, rows) {
         L,
         ([b, M]) =>
           `<div class="gft-barn">${esc(t(b))} <span>${M.filter(r => r.log).length}/${M.length}</span></div>${M.map(
-            r => {
-              const up = r.it.gf.chg > 0;
-              return `<label class="gft-row ${up ? "up" : "dn"} ${r.log ? "done" : ""}">${chk(r)}${no(r)}<b>${esc(r.it.s.id)}</b><span>${up ? "▲" : "▼"} ${step(r)}kg<small>${gfUnit(b, r.it.gf.kg)}</small></span><i></i></label>`;
+            (r, i) => {
+              const up = r.it.gf.chg > 0,
+                W = FARM.walk[b] || [],
+                w = walkPos(b, r.it.s.stall)[0],
+                hd =
+                  W.length > 1 && W[w] && (!i || walkPos(b, M[i - 1].it.s.stall)[0] !== w)
+                    ? `<div class="gft-b">${"①②③"[w]} ${W[w][0]} → ${W[w][1]}${t("번 칸")}</div>`
+                    : "";
+              return `${hd}<label class="gft-row ${up ? "up" : "dn"} ${r.log ? "done" : ""}">${chk(r)}${no(r)}<b>${esc(r.it.s.id)}</b><span>${up ? "▲" : "▼"} ${step(r)}kg<small>${gfUnit(b, r.it.gf.kg)}</small></span><i></i></label>`;
             }
           ).join("")}`
       )
