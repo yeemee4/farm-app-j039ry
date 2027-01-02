@@ -32,6 +32,38 @@ function render() {
   RT.push(performance.now() - s);
   if (RT.length > 20) RT.shift();
 }
+// 한 줄 맞춤: 버튼 이름이 칸에 안 들어가 다음 줄로 넘어가면 글자를 조금씩 줄여 한 줄로(대표 2027-01-02 ‘재고 입출 / 고’)
+// 가장 작은 크기(11px)로도 안 되면 두 줄 그대로 둠(긴 외국어)
+const FIT_ONE = ".qbtn .qlb,.nav button span,.chip:not(.wrap),.act,.pagehd h2,.pagehd button,.who span";
+const FIT_MIN = 11;
+function fitOne() {
+  const over = [];
+  document.querySelectorAll(FIT_ONE).forEach(e => {
+    e.style.fontSize = e.style.whiteSpace = "";
+    if (e.childElementCount || e.textContent.trim().length > 14 || !e.clientWidth) return;
+    const c = getComputedStyle(e),
+      lh = parseFloat(c.lineHeight) || parseFloat(c.fontSize) * 1.3;
+    if (e.clientHeight - parseFloat(c.paddingTop) - parseFloat(c.paddingBottom) > lh * 1.6)
+      over.push([e, parseFloat(c.fontSize)]);
+  });
+  // 글자 폭을 직접 재서 원래 칸 안쪽 폭에 맞춤(nowrap 이 칸을 넓혀도 속지 않게, 양쪽 2px 여유)
+  const room = over.map(([e]) => {
+      const c = getComputedStyle(e);
+      return e.clientWidth - Math.max(4, parseFloat(c.paddingLeft) + parseFloat(c.paddingRight));
+    }),
+    R = document.createRange();
+  over.forEach(([e, f], i) => {
+    const wide = () => (R.selectNodeContents(e), R.getBoundingClientRect().width > room[i]);
+    e.style.whiteSpace = "nowrap";
+    while (wide() && f > FIT_MIN) e.style.fontSize = (f = Math.max(FIT_MIN, f - 0.5)) + "px";
+    if (wide()) e.style.fontSize = e.style.whiteSpace = "";
+  });
+}
+AFTER_RENDER.push(() => fitOne());
+addEventListener("resize", () => {
+  clearTimeout(window.__fot);
+  window.__fot = setTimeout(() => fitOne(), 150);
+});
 function drawView() {
   SIDX = null;
   MEMO = {};

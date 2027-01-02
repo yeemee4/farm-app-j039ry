@@ -380,7 +380,7 @@ body.sa-padon{padding-bottom:250px}
 .qgrid.q4 .qbtn.pic{min-height:0;align-content:stretch;grid-template-rows:auto 1fr;background:var(--surface)}
 .qgrid.q4 .qbtn.pic .ic.tile{border-radius:10.5px 10.5px 0 0;aspect-ratio:1/.86}
 .qgrid.q4 .qbtn.pic .ic.tile img{height:auto;aspect-ratio:1/1;object-fit:cover}
-.qgrid.q4 .qbtn.pic .qlb{position:static;width:100%;box-sizing:border-box;display:grid;place-items:center;padding:5px 1px 6px;background:var(--surface);color:var(--ink);font-size:15px;line-height:1.2;letter-spacing:-.4px;text-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;border-radius:0 0 10.5px 10.5px;overflow-wrap:anywhere}
+.qgrid.q4 .qbtn.pic .qlb{position:static;width:100%;box-sizing:border-box;display:grid;place-items:center;padding:5px 1px 6px;background:var(--surface);color:var(--ink);font-size:15px;line-height:18px;letter-spacing:-.4px;text-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;border-radius:0 0 10.5px 10.5px;overflow-wrap:anywhere}
 .qgrid.q4 .qbtn.pic .cnt{min-width:26px;height:26px;padding:0 6px;border-radius:13px;font-size:18px;top:-7px;right:-5px}
 /* 홈 ‘오늘 요일’ 한 줄, 누르면 펼침 */
 .wkcard.mini{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:0 12px;margin:10px 0}
