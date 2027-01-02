@@ -29,8 +29,13 @@ Object.assign(A, {
   },
   pcTog: () => A.pcMode(isPC() ? "off" : "on")
 });
+let pcWas = isPC();
 addEventListener("resize", () => {
   if (pcMode() === "auto") applyPc();
+  // 창을 넓히거나 좁혀 배치가 바뀌면 다시 그림(적는 중이거나 창이 열려 있으면 다음에)
+  if (pcWas === isPC() || $("#sheetRoot").innerHTML || document.activeElement.matches("input,textarea,select")) return;
+  pcWas = isPC();
+  render();
 });
 // ---- 마우스로 끌어서 밀기 (대표 2027-01-01 ‘브라우저는 드래그가 안 되니’): 컴퓨터에서 휴대폰 화면으로 볼 때도
 //      옆으로 잘린 칩 줄·표·배치도를 손가락처럼 끌 수 있게. 손가락(touch)은 브라우저가 원래 함

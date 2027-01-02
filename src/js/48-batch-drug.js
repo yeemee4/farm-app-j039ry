@@ -37,11 +37,13 @@ function barnBatches(n) {
 // 돈군 탭 = 돈사 고르기 → 그 돈사 배치도에 돈군 표시 → 방을 누르면 돈군(penTap 42c) (대표 2027-01-01)
 function vBatch() {
   if (ui.ba) return vBatchAdd(); // + 돈군 추가 진행 중(61b)
-  if (PEN_BARNS().includes(ui.bp)) return vBarnBatch(ui.bp);
+  const pc = isPC() && ui.btView !== "list";
+  if (!pc && PEN_BARNS().includes(ui.bp)) return vBarnBatch(ui.bp);
   const L = liveBatches(),
-    list = ui.btView === "list";
-  let h = `<div class="pagehd" style="justify-content:space-between"><h2>${t("돈군")}</h2><span class="row2" style="gap:6px;flex:none"><button class="act" type="button" data-a="tab" data-v="count">${t("두수 실사")}</button><button class="act pri" type="button" data-a="batchAdd">+ ${t("돈군 추가")}</button><button class="act pri" type="button" data-a="input" data-v="돈군백신">+ ${t("백신 기록")}</button></span></div>
-    <div class="chips"><button type="button" class="chip ${list ? "" : "on"}" data-a="btView" data-v="pens">${t("돈사별")}</button><button type="button" class="chip ${list ? "on" : ""}" data-a="btView" data-v="list">${t("돈군 목록")}</button></div>`;
+    list = ui.btView === "list",
+    views = `<div class="chips"><button type="button" class="chip ${list ? "" : "on"}" data-a="btView" data-v="pens">${t("돈사별")}</button><button type="button" class="chip ${list ? "on" : ""}" data-a="btView" data-v="list">${t("돈군 목록")}</button></div>`;
+  let h = `<div class="pagehd" style="justify-content:space-between"><h2>${t("돈군")}</h2>${isPC() ? views : ""}<span class="row2" style="gap:6px;flex:none"><button class="act" type="button" data-a="tab" data-v="count">${t("두수 실사")}</button><button class="act pri" type="button" data-a="batchAdd">+ ${t("돈군 추가")}</button><button class="act pri" type="button" data-a="input" data-v="돈군백신">+ ${t("백신 기록")}</button></span></div>${isPC() ? "" : "\n    " + views}`;
+  if (pc) return h + pcBatchMap();
   if (!list)
     return (
       h +
@@ -56,12 +58,18 @@ function vBatch() {
   return h + `<div class="sowgrid">` + L.map(batchCard).join("") + `</div>`;
 }
 function vBarnBatch(n) {
+  return (
+    `<div class="pagehd"><button class="back" type="button" data-a="bpBarn" data-v="">‹ ${t("돈사")}</button><h2>${esc(t(n))}</h2><button class="act pri" type="button" data-a="bpVax" data-v="${esc(n)}" style="margin-left:auto">+ ${t("백신 기록")}</button></div>` +
+    vPenMap(n) +
+    noPenBox(n)
+  );
+}
+// 방을 아직 안 정한 돈군 카드(휴대폰·PC 함께)
+function noPenBox(n) {
   const no = barnBatches(n).filter(b => !Object.values(state.penOf || {}).includes(b.k));
-  let h = `<div class="pagehd"><button class="back" type="button" data-a="bpBarn" data-v="">‹ ${t("돈사")}</button><h2>${esc(t(n))}</h2><button class="act pri" type="button" data-a="bpVax" data-v="${esc(n)}" style="margin-left:auto">+ ${t("백신 기록")}</button></div>`;
-  h += vPenMap(n);
-  if (no.length)
-    h += `<div class="sec-t">${t("방을 아직 안 정한 돈군")} <span>${t("주령으로 계산한 돈사")}</span></div><div class="sowgrid">${no.map(batchCard).join("")}</div>`;
-  return h;
+  return no.length
+    ? `<div class="sec-t">${t("방을 아직 안 정한 돈군")} <span>${t("주령으로 계산한 돈사")}</span></div><div class="sowgrid">${no.map(batchCard).join("")}</div>`
+    : "";
 }
 
 /* ================= v0.2 · 약품·재고 ================= */
@@ -124,6 +132,7 @@ Object.assign(A, {
       ui.bm = v;
       return go("barnmap");
     }
+    if (isPC()) closeSheet();
     ui.bp = v;
     render();
     window.scrollTo(0, 0);

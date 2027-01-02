@@ -246,6 +246,8 @@ function vStats() {
   let h = `<div class="pagehd"><h2>성적</h2><button class="act" type="button" data-a="tvMode" style="margin-left:auto">📺 ${t("TV로 보기")}</button></div>${noShip ? `<div class="banner info"><b>출하 시작 전</b><span>출하 기록이 아직 없어 MSY·출하 성적은 비어 있습니다.${ob ? ` 첫 출하 예정: ${kDate(addDays(ob.k, shipAge() * 7))} 주 (${bName(ob.k)})` : ""}</span></div>` : ""}<div class="chips">${["월", "분기", "연간", "전년 비교", "기간"].map(m => `<button type="button" class="chip ${S.mode === m ? "on" : ""}" data-a="stMode" data-v="${m}">${m === "월" ? "월간" : m === "기간" ? "기간 설정" : m}</button>`).join("")}</div>`;
   if (S.mode === "전년 비교") return oldBar() + (h + vYoY());
   const P = statPeriod();
+  const head = h;
+  h = "";
   // 기간 선택
   if (S.mode === "월")
     h += `<div class="datebar"><button type="button" data-a="stNav" data-v="-1" aria-label="이전 달">‹</button><input type="month" id="stYm" value="${S.ym}" max="${TODAY.slice(0, 7)}" aria-label="월 선택" style="width:auto;border:0;background:transparent;font-weight:700;text-align:center"><button type="button" data-a="stNav" data-v="1" aria-label="다음 달">›</button></div>`;
@@ -288,6 +290,7 @@ function vStats() {
           `<button type="button" class="chip ${S.cmp === k ? "on" : ""}" data-a="stCmp" data-v="${k}">${l}</button>`
       )
       .join("")}</div>`;
+  h = head + pcW("pc-stbar", h);
   const cur = rangeMetrics(P.f, P.t),
     cmp = P.cmp ? rangeMetrics(P.cmp[0], P.cmp[1]) : null;
   h += `<div class="sec-t">${P.label}${P.cmp ? ` <span>비교: ${P.cmp[2]}${cmp && cmp.src === "man" ? " (직접 입력값)" : ""}</span>` : ""}</div>`;

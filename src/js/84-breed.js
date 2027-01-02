@@ -76,6 +76,8 @@ function vBreed() {
     const L = S.filter(([s, i]) => (sel === "동기화" ? reguSows().has(s.id) : i.key === sel));
     h += `<div class="sec-t">${t((BR_STAGES.find(x => x[0] === sel) || [])[1] || (sel === "동기화" ? "동기화 중" : sel))} <span>${L.length}${t("두")} · <button type="button" class="linkbtn" data-a="brStage" data-v="">${t("닫기")}</button></span></div><div class="sowtiles">${L.map(([s, i]) => sowTile(s, i)).join("") || `<div class="empty">${t("없음")}</div>`}</div>`;
   }
+  const top = h;
+  h = "";
   // 3. 오늘 번식 할 일
   const td = buildTodos().filter(x => BR_TODO.includes(x.k) && x.items.length);
   h +=
@@ -85,6 +87,8 @@ function vBreed() {
   h += td.length
     ? `<div class="todolist">${td.map(todoBtn).join("")}</div>`
     : `<div class="empty">${t("오늘 번식 할 일이 없습니다.")}</div>`;
+  const left = h;
+  h = "";
   // 4. 다음 2주 일정 (번식만)
   const { ev } = calEvents(),
     days = Object.keys(ev)
@@ -116,7 +120,7 @@ function vBreed() {
   const sem = Object.entries(B.sem).sort((a, b) => b[1].n - a[1].n);
   if (sem.length)
     h += `<div class="panel">${sem.map(([k, o]) => `<div class="setrow"><span>${esc(tn(k))}</span><span><b>${Math.round((o.ok / o.n) * 100)}%</b> <small class="sow-meta">${o.ok}/${o.n}${t("복")}</small></span></div>`).join("")}</div>`;
-  return h;
+  return top + pcW("pc-two", pcW("pc-col g12", left) + pcW("pc-col g12", h));
 }
 Object.assign(A, {
   brStage: v => {

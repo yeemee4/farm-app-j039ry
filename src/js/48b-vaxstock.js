@@ -67,20 +67,24 @@ function vaxPanel() {
   if (adm && vxCountDue().length)
     h += `<div class="banner"><b>${t("이번 달 백신 실사")}</b><span>${t("남은 병을 직접 세어 맞춰 주세요.")}</span><button class="act pri" type="button" data-a="vxOpen" data-v="count" style="flex:none;white-space:nowrap">${t("실사하기")}</button></div>`;
   if (!P.length) h += `<div class="empty">${t("등록한 백신이 없습니다.")}</div>`;
+  let all = "";
   vxGroups().forEach(g => {
-    h += `<div class="sec-t">${esc(t(g.g))} <small class="sow-meta">${g.btl}${t("병")} · ${g.head.toLocaleString()}${t("두분")}</small></div><div class="panel">`;
+    let c = "";
+    c += `<div class="sec-t">${esc(t(g.g))} <small class="sow-meta">${g.btl}${t("병")} · ${g.head.toLocaleString()}${t("두분")}</small></div><div class="panel">`;
     g.L.forEach(({ it, q }) => {
       const e = vxExp(it),
         on = E.id === it.id;
-      h += `<div class="vx-row"><div class="setrow">${vxPic(it) ? `<button type="button" class="vx-pic${adm ? "" : " big"}" data-a="vxView" data-v="${it.id}" aria-label="${t("병 사진")}"><img src="${vxPic(it)}" alt=""></button>` : adm ? "" : `<span class="vx-pic big none">${t("사진 아직 없음")}</span>`}<span style="flex:1"><b>${esc(tn(it.name))}</b>${LANG === "ko" ? "" : ` <small class="sow-meta">(${esc(it.name)})</small>`}<br><small class="sow-meta">${t("1병")} ${it.per}${t("두분")} · <span style="color:${vxCol(e.sev)}">${e.txt}</span>${it.note ? `<br><span style="color:var(--amber)">${esc(t(it.note))}</span>` : ""}</small></span><b class="vx-q"${q > 0 ? "" : ` style="color:var(--red)"`}>${q === null ? "—" : q}${t("병")}</b></div>`;
+      c += `<div class="vx-row"><div class="setrow">${vxPic(it) ? `<button type="button" class="vx-pic${adm ? "" : " big"}" data-a="vxView" data-v="${it.id}" aria-label="${t("병 사진")}"><img src="${vxPic(it)}" alt=""></button>` : adm ? "" : `<span class="vx-pic big none">${t("사진 아직 없음")}</span>`}<span style="flex:1"><b>${esc(tn(it.name))}</b>${LANG === "ko" ? "" : ` <small class="sow-meta">(${esc(it.name)})</small>`}<br><small class="sow-meta">${t("1병")} ${it.per}${t("두분")} · <span style="color:${vxCol(e.sev)}">${e.txt}</span>${it.note ? `<br><span style="color:var(--amber)">${esc(t(it.note))}</span>` : ""}</small></span><b class="vx-q"${q > 0 ? "" : ` style="color:var(--red)"`}>${q === null ? "—" : q}${t("병")}</b></div>`;
       if (on)
-        h += `<div class="f"><span class="lb">${t(E.mode === "사용" ? "몇 병 썼나요?" : "몇 병 들어왔나요?")}</span>${vxStep(1, `id="vxQty"`)}</div>${E.mode === "입고" ? `<div class="f"><label for="vxExp">${t("유효기한 (선택)")}</label><input type="date" id="vxExp"></div>` : ""}<div class="acts"><button class="act pri" type="button" data-a="vxSave" data-v="${it.id}">${t(E.mode === "사용" ? "사용 저장" : "입고 저장")}</button><button class="act" type="button" data-a="vxOpen" data-v="">${t("취소")}</button></div>`;
+        c += `<div class="f"><span class="lb">${t(E.mode === "사용" ? "몇 병 썼나요?" : "몇 병 들어왔나요?")}</span>${vxStep(1, `id="vxQty"`)}</div>${E.mode === "입고" ? `<div class="f"><label for="vxExp">${t("유효기한 (선택)")}</label><input type="date" id="vxExp"></div>` : ""}<div class="acts"><button class="act pri" type="button" data-a="vxSave" data-v="${it.id}">${t(E.mode === "사용" ? "사용 저장" : "입고 저장")}</button><button class="act" type="button" data-a="vxOpen" data-v="">${t("취소")}</button></div>`;
       else if (adm)
-        h += `<div class="acts"><button class="act pri" type="button" data-a="vxOpen" data-v="사용" data-k="${it.id}">${t("사용했어요")}</button><button class="act" type="button" data-a="vxOpen" data-v="입고" data-k="${it.id}">${t("입고")}</button><label class="act" style="cursor:pointer">📷 ${t(vxPic(it) ? "사진 바꾸기" : "병 사진")}<input type="file" accept="image/*" data-vxpic="${it.id}" hidden></label></div>`;
-      h += `</div>`;
+        c += `<div class="acts"><button class="act pri" type="button" data-a="vxOpen" data-v="사용" data-k="${it.id}">${t("사용했어요")}</button><button class="act" type="button" data-a="vxOpen" data-v="입고" data-k="${it.id}">${t("입고")}</button><label class="act" style="cursor:pointer">📷 ${t(vxPic(it) ? "사진 바꾸기" : "병 사진")}<input type="file" accept="image/*" data-vxpic="${it.id}" hidden></label></div>`;
+      c += `</div>`;
     });
-    h += `</div>`;
+    c += `</div>`;
+    all += pcW("pc-vx", c);
   });
+  h += pcW("pc-cards", all);
   if (!adm) return h;
   if (E.mode === "add")
     h += `<div class="panel"><h3 style="margin:0">${t("백신 추가")}</h3><div class="f"><label for="vaName">${t("제품 이름")}</label><input type="text" id="vaName"></div>

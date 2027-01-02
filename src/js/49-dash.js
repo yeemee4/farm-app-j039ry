@@ -43,8 +43,8 @@ function dashCfg() {
   d.goal = { ...DASH_GOAL0, ...(d.goal || {}) };
   return d;
 }
-const DCOL = ["#3987e5", "#d95926", "#199e70", "#c98500", "#d55181", "#9085e9"]; // 검증한 색 순서 (어두운 배경)
-const DST = { good: "#0ca30c", warn: "#fab219", crit: "#d03b3b" };
+const DCOL = ["#3987e5", "#d95926", "#199e70", "#c98500", "#d55181", "#9085e9"].map((c, i) => `var(--dc${i},${c})`); // 검증한 색 순서 (어두운 배경)
+const DST = { good: "var(--dgood,#0ca30c)", warn: "var(--dwarn,#fab219)", crit: "var(--dcrit,#d03b3b)" }; // PC 창에서는 86 css 가 비담 색으로 바꿈
 
 // 날씨 그림 (임시 · 그림 파일이 오면 ICON_IMG["날씨-맑음"] 등으로 바꿔 끼움)
 function wxPic(code) {

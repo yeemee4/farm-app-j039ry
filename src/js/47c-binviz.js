@@ -127,10 +127,10 @@ function binCol(days) {
   return days === null || days === undefined
     ? "#8a949e"
     : days <= 2
-      ? "#e5484d"
+      ? "var(--bn-bad,#e5484d)"
       : days <= FARM.feed.orderDays
-        ? "#e8a317"
-        : "#2fb36d";
+        ? "var(--bn-warn,#e8a317)"
+        : "var(--bn-ok,#2fb36d)";
 }
 // 그림 좌표: 가로 96(지름) 기준으로 실제 비율
 // 모든 빈을 같은 축척(지름 2.3m = 96)으로 그려 5톤은 가늘게, 10톤은 굵고 높게
@@ -322,7 +322,7 @@ function binDraw() {
     yL = P.B - B0.lL * P.H,
     yR = P.B - B0.lR * P.H;
   let g =
-    binSvg(b, "B", B0.lL, B0.lR, "#2fb36d", 1) +
+    binSvg(b, "B", B0.lL, B0.lR, "var(--bn-ok,#2fb36d)", 1) +
     `<line x1="${P.x0}" x2="${P.x1}" y1="${yL}" y2="${yR}" stroke="var(--accent)" stroke-width="2.4"/>`;
   [0.25, 0.5, 0.75].forEach(f => {
     const y = P.B - binLevelOfKg(b, f * b.cap) * P.H;

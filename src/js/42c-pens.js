@@ -105,6 +105,7 @@ Object.assign(A, {
           ? ""
           : `<div class="panel" style="margin-top:14px">${step("pnW", "주령", w)}${step("pnN", "두수", penCnt(b, id) || "")}</div><button class="save" type="button" data-a="penSave" data-v="${esc(v)}">${t("저장")}</button><div class="acts"><button class="act" type="button" data-a="penVax" data-v="${esc(v)}">${t("백신 기록")}</button>${w != null || H.length ? `<button class="act" type="button" data-a="penMove" data-v="${esc(v)}">${t("옮기기")}</button><button class="act" type="button" data-a="pvClear" data-v="${esc(v)}">${t("비우기")}</button>` : ""}</div>`
       }</div></div></div>`;
+    pcMark(v);
   },
   // 같은 주령의 돈군이 있으면 그 돈군 방으로 묶음(돈군 카드에 방 번호 표시), 없으면 주령만 기억
   penSave: v => {

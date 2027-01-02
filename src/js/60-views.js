@@ -9,9 +9,11 @@ function renderTabs() {
   };
   const ok = k => !ROOKIE || ROOKIE_NAV.includes(k);
   $("#tabsM").innerHTML = mnav.map(k => btn(k, curM === k)).join("");
-  $("#tabsD").innerHTML = NAV.filter(([k]) => ok(k))
-    .map(([k]) => btn(k, cur === k))
-    .join("");
+  $("#tabsD").innerHTML =
+    `<div class="pc-brand"><svg viewBox="0 0 232 112" preserveAspectRatio="xMaxYMax slice" aria-hidden="true"><circle cx="232" cy="112" r="42"/><circle cx="232" cy="112" r="74"/><circle cx="232" cy="112" r="106"/></svg><b>${esc(FARM.name.replace(/농장$/, ""))}</b></div>` +
+    NAV.filter(([k]) => ok(k))
+      .map(([k]) => btn(k, cur === k))
+      .join("");
 }
 // 화면 그리기 = 그리기 전(BEFORE_RENDER) → drawView → 뒤처리(AFTER_RENDER, 등록한 파일 순서대로). 기능 파일은 render 를 감싸지 말고 여기에 등록
 const BEFORE_RENDER = [],
@@ -84,6 +86,8 @@ function drawView() {
   syncLists();
   $("#hdDate").textContent = kDate(TODAY) + " · W" + isoWeek(TODAY).w + wxShort();
   $("#hdVer").textContent = APP_VER;
+  $("#pcFindBtn").innerHTML =
+    `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg>${t("모돈번호 검색")}`;
   const h1 = $(".hd h1");
   if (h1 && h1.firstChild && h1.firstChild.nodeType === 3) h1.firstChild.textContent = FARM.name + " "; // 시연 농장 이름도
   $("#whoName").textContent = pTitle(m);
@@ -181,6 +185,7 @@ function vHome() {
   h += closeBanner();
   if (false)
     h += `<button class="banner" type="button" data-a="goClose" data-v="${addDays(TODAY, -1)}"><b>${t("어제 미입력")} ${yMiss}</b><span>${t("눌러서 입력하거나 ‘없음’으로 마감하세요")} ›</span></button>`;
+  if (isPC()) return vHomePc(h + wxHome());
   h += dayCard() + wxHome() + questGauge(buildTodos());
   h += `<div class="homegrid"><div>` + sowStatusRow();
   h += amHomeCard();
@@ -267,6 +272,7 @@ function vTodo() {
     st = stalls(),
     must = todos.filter(x => !todoIsCheck(x.k)),
     chk = todos.filter(x => todoIsCheck(x.k));
+  if (isPC()) return vTodoPc(todos, must, chk, st);
   let h = `<div class="pagehd"><h2>${t("할 일")}</h2></div>`;
   h += questHead(todos) + myTodoBar() + todoSortBar() + supplyCard(todos) + hoBox();
   h += `<div class="sec-t">${t("꼭 할 일")} <span>${must.reduce((s, x) => s + bLeft(x), 0)}${t("묶음")}</span></div>`;
@@ -408,12 +414,23 @@ function vSows() {
         : k === "레규"
           ? all.filter(x => reguNow()[x.s.id]).length
           : all.filter(x => matchStatus(x.s, x.i, k)).length;
-  let h = `<div class="pagehd" style="justify-content:space-between"><h2>${t("모돈")}</h2><button class="act pri" type="button" data-a="sowAdd">+ ${t("모돈 추가")}</button></div>`;
-  h += `<input type="search" id="sowQ" inputmode="numeric" pattern="[0-9]*" placeholder="${t("모돈번호 검색")}" value="${esc(ui.sowQ)}" aria-label="${t("모돈번호 검색")}">`;
-  h += `<div class="acts" style="margin:-4px 0 4px"><button class="act pri" type="button" data-a="tab" data-v="breed">${t("번식")} ›</button></div>`;
+  const pc = isPC(),
+    byBarn = ui.soView !== "list" && !ui.sowQ && ui.sf === "전체" && (!ui.sowLoc || ui.sowLoc === "전체"),
+    views = `<div class="chips"><button type="button" class="chip ${byBarn ? "on" : ""}" data-a="soView" data-v="barn">${t("돈사별")}</button><button type="button" class="chip ${byBarn ? "" : "on"}" data-a="soView" data-v="list">${t("모돈 목록")}</button></div>`,
+    toBreed = `<button class="act${pc ? "" : " pri"}" type="button" data-a="tab" data-v="breed">${t("번식")} ›</button>`;
+  let h = `<div class="pagehd" style="justify-content:space-between"><h2>${t("모돈")}</h2>${pc ? views + toBreed : ""}<button class="act pri" type="button" data-a="sowAdd">+ ${t("모돈 추가")}</button></div>`;
   // 돈사 고르기 → 배치도(42b) → 칸을 누르면 모돈 (대표 2027-01-01, 돈군 탭과 같은 흐름). 번호를 찾거나 상태를 고르면 목록
-  const byBarn = ui.soView !== "list" && !ui.sowQ && ui.sf === "전체" && (!ui.sowLoc || ui.sowLoc === "전체");
-  h += `<div class="chips"><button type="button" class="chip ${byBarn ? "on" : ""}" data-a="soView" data-v="barn">${t("돈사별")}</button><button type="button" class="chip ${byBarn ? "" : "on"}" data-a="soView" data-v="list">${t("모돈 목록")}</button></div>`;
+  if (!pc || !byBarn)
+    h += `<input type="search" id="sowQ" inputmode="numeric" pattern="[0-9]*" placeholder="${t("모돈번호 검색")}" value="${esc(ui.sowQ)}" aria-label="${t("모돈번호 검색")}">`;
+  if (!pc) h += `<div class="acts" style="margin:-4px 0 4px">${toBreed}</div>` + views;
+  if (byBarn && pc)
+    return (
+      h +
+      pcSowMap([
+        ...BM_BARNS(),
+        ...SOW_LOCS.filter(l => !BM_BARNS().includes(l) && all.some(x => x.s.loc === l && x.i.key !== "도태됨"))
+      ])
+    );
   if (byBarn) return h + sowBarns();
   h += sowTools();
   h += `<div class="chips">${[["전체", "전체"], ["발정관찰", "발정 관찰"], ["레규", "레규 중"], ["도태후보", "도태 후보"], ...STATUS_KEYS].map(([k, l]) => `<button type="button" class="chip ${ui.sf === k ? "on" : ""}" data-a="sf" data-v="${k}">${t(l)} ${cnt(k)}</button>`).join("")}</div>`;

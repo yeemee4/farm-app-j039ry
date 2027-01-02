@@ -516,22 +516,16 @@ function bcsSheet(b, sid) {
     `<div class="scrim" data-a="scrim"><div class="sheet" role="dialog" aria-modal="true"><div class="sh-hd"><h2>${esc(t(b))} ${sid} · ${s.id} BCS</h2><button class="x" type="button" data-a="closeSheet">${t("닫기")}</button></div><div class="sh-bd"><div class="sow-meta">${esc(i.label)} · ${esc(i.sub || "")} · ${t("측정 시점")}: <b>${t(w)}</b></div>
   <div class="bcs-pick">${["1", "1.5", "2", "2.5", "3", "3.5", "4", "4.5", "5"].map(v => `<button type="button" class="bcs-b b${v.replace(".", "_")}" data-a="bcsSave" data-v="${esc(b)}|${sid}|${v}">${v}</button>`).join("")}</div><div class="note">${t("2 이하 마름 · 3 적정 · 4 이상 살찜")}</div></div></div></div>`;
 }
-function vBarnMap() {
-  const B = [...BM_BARNS(), ...PEN_BARNS()], // 돈군 돈사(42c)도 같은 칩으로
-    b = ui.bm && B.includes(ui.bm) ? ui.bm : B[0],
-    L = barnLayout(b),
+// 돈사 한 곳의 배치도(칸 목록 + 색 설명) — 배치도 탭과 PC 모돈 화면이 함께 씀
+function bmRoom(b) {
+  const L = barnLayout(b),
     { S, occ, over } = barnOcc(b),
     n = Object.keys(occ).length,
     W = S.filter(x => !occ[x.id] && wpCnt(b, x.id)), // 이유자돈 모아 둔 칸(62c)
     auto = Object.values(occ).some(o => o.auto);
-  let h = `<div class="pagehd"><button class="back" type="button" data-a="tab" data-v="${FARM.pens[b] ? "batch" : "sows"}">‹ ${t(FARM.pens[b] ? "돈군" : "모돈")}</button><h2>${t("돈사 배치도")}</h2><button class="act" type="button" data-a="tab" data-v="board" style="margin-left:auto">${t("현황판에서 보기")} ›</button></div>`;
-  h += `<div class="chipwrap bm-barns">${B.map(x => {
-    const c = barnOcc(x);
-    return `<button type="button" class="chip ${x === b ? "on" : ""}" data-a="bmBarn" data-v="${esc(x)}">${esc(t(x))} ${FARM.pens[x] ? pensOf(x).length + t("방") : Object.keys(c.occ).length + "/" + c.S.length}</button>`;
-  }).join("")}</div>`;
-  if (FARM.pens[b]) return h + vPenMap(b);
+  let h = "";
   if (ui.moving)
-    h += `<div class="banner warn-b"><b>${t("옮기기")} ${esc(ui.moving)}</b><span>${t("옮길 칸을 누르세요 (다른 돈사는 위 칩으로 바꾼 뒤)")} · <button type="button" class="sbtn" data-a="bmCancel">${t("취소")}</button></span></div>`;
+    h += `<div class="banner warn-b"><b>${t("옮기기")} ${esc(ui.moving)}</b><span>${t(isPC() ? "옮길 칸을 누르세요 (다른 돈사는 왼쪽에서 바꾼 뒤)" : "옮길 칸을 누르세요 (다른 돈사는 위 칩으로 바꾼 뒤)")} · <button type="button" class="sbtn" data-a="bmCancel">${t("취소")}</button></span></div>`;
   h += `${bmFloat(b)}<div class="bm-head bl-room"><span>${n}${t("두")} / ${S.length}${t("칸")} · ${W.length ? `${t("이유자돈")} ${W.reduce((a, x) => a + wpCnt(b, x.id), 0)}${t("두")} · ` : ""}${t("빈 칸")} ${S.length - n - W.length}${over ? ` · <b class="dv-bad">${t("칸 부족")} ${over}${t("두")}</b>` : ""}${!L.sure ? ` · <b class="dv-warn">${t("가배치 (돈사 그림 받기 전)")}</b>` : ""}${auto ? ` · <span class="sow-meta">${t("흐린 칸 = 칸 번호 미지정(자동 배치)")}</span>` : ""}</span></div>`;
   h += vBarnList(b);
   h += `<div class="legend bm-lg">${[
@@ -547,6 +541,20 @@ function vBarnMap() {
     .map(([c, l]) => `<span><i class="bm-sw c-${c}"></i>${t(l)}</span>`)
     .join("")}<span>* ${t("수동 조정 급여")}</span></div>`;
   return h;
+}
+function vBarnMap() {
+  const B = [...BM_BARNS(), ...PEN_BARNS()], // 돈군 돈사(42c)도 같은 칩으로
+    b = ui.bm && B.includes(ui.bm) ? ui.bm : B[0];
+  const h = `<div class="pagehd"><button class="back" type="button" data-a="tab" data-v="${FARM.pens[b] ? "batch" : "sows"}">‹ ${t(FARM.pens[b] ? "돈군" : "모돈")}</button><h2>${t("돈사 배치도")}</h2><button class="act" type="button" data-a="tab" data-v="board" style="margin-left:auto">${t("현황판에서 보기")} ›</button></div>`;
+  if (isPC()) return h + pcSowMap(B);
+  return (
+    h +
+    `<div class="chipwrap bm-barns">${B.map(x => {
+      const c = barnOcc(x);
+      return `<button type="button" class="chip ${x === b ? "on" : ""}" data-a="bmBarn" data-v="${esc(x)}">${esc(t(x))} ${FARM.pens[x] ? pensOf(x).length + t("방") : Object.keys(c.occ).length + "/" + c.S.length}</button>`;
+    }).join("")}</div>` +
+    (FARM.pens[b] ? vPenMap(b) : bmRoom(b))
+  );
 }
 function openStall(b, sid) {
   const { occ } = barnOcc(b),
@@ -648,8 +656,10 @@ Object.assign(A, {
   stall: v => {
     const [b, sid] = v.split("|");
     openStall(b, sid);
+    pcMark(v);
   },
   bmBarn: v => {
+    if (isPC()) closeSheet();
     ui.bm = v;
     render();
   },

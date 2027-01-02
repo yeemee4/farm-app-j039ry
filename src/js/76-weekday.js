@@ -280,10 +280,11 @@ function vWeek() {
   let h = `<div class="pagehd"><button class="back" type="button" data-a="tab" data-v="home">‹ ${t("홈")}</button><h2>${t("요일표")}</h2></div>`;
   if (vaxBi().on)
     h += `<div class="panel wk-day"><b>${t(vaxWeek(TODAY) ? "이번 주는 백신 놓는 주" : "이번 주는 백신 쉬는 주")}</b><div>${t("다음 백신 주")}: ${kDate(addDays(weekStart(TODAY), vaxWeek(TODAY) ? 14 : 7))}~</div></div>`;
-  h += WK_NAMES.map((n, i) => {
+  const days = WK_NAMES.map((n, i) => {
     const J = WK_JOBS.filter(j => wkD(j.k).includes(i + 1) && wkRun(j.k, TODAY));
     return `<div class="panel wk-day ${i + 1 === wd ? "on" : ""}"><b>${t(n + "요일")}${i + 1 === wd ? ` · ${t("오늘")}` : ""}</b><div>${J.map(j => t(j.n) + (wkWho(j) ? `(${wkWho(j)})` : "")).join(" · ") || t("기본 관리만 하는 날")}</div>${wkOff(i + 1) ? `<div class="wk-off">🌙 ${wkOff(i + 1)}</div>` : ""}</div>`;
   }).join("");
+  h += pcW("pc-week", days);
   h += `<div class="note">${t("매일: 아침 점검 · 사료 확인 · 폐사 확인")}</div>`;
   // 직원은 그날 할 일만, 대표는 아래 버튼 안에서 요일·백신 주기를 바꿈 (대표 2027-01-01)
   if (wkBoss())

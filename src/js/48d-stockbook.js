@@ -34,13 +34,17 @@ function vStockBook() {
     low = all.filter(x => skLack(x.it, x.q) > 0),
     cats = SK_CATS.filter(c => all.some(x => x.it.cat === c)),
     n = Object.keys(P.d).length;
-  let h = `<div class="pagehd"><h2>${t("약품·재고")}</h2></div>
-    <div class="chips">${["전체", "부족", ...cats, "사료"]
-      .map(
-        c =>
-          `<button type="button" class="chip ${cf === c ? "on" : ""}" data-a="drugCat" data-v="${c}">${t(c)}${c === "부족" ? ` ${low.length}` : ""}</button>`
-      )
-      .join("")}</div>`;
+  let h = `<div class="pagehd"><h2>${t("약품·재고")}</h2></div>${isPC() ? "" : "\n    "}<div class="chips">${[
+    "전체",
+    "부족",
+    ...cats,
+    "사료"
+  ]
+    .map(
+      c =>
+        `<button type="button" class="chip ${cf === c ? "on" : ""}" data-a="drugCat" data-v="${c}">${t(c)}${c === "부족" ? ` ${low.length}` : ""}</button>`
+    )
+    .join("")}</div>`;
   if (cf === "사료") return h + vFeedBins() + vFeedPanel() + vFeedDev() + vFeedPlan();
   if (so.order && ["전체", "정액"].includes(cf))
     h += `<div class="banner"><b>${t("정액 주문")}</b><span>${semenWhen(so)} × ${state.cfg.semenPerSow}${FARM.semen.unit} = ${so.doses}${FARM.semen.unit} · ${t("재고")} ${so.stock}${FARM.semen.unit} → <b>${so.order}${FARM.semen.unit}</b> ${FARM.semen.deadline}${t("까지")}</span></div>`;

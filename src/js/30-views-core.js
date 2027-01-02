@@ -113,6 +113,7 @@ function closeSheet() {
   ctx = null;
   ui.cull = null;
   ui.tdOrd = null;
+  pcMark("");
   $("#sheetRoot").innerHTML = "";
 }
 function keepScroll(fn) {
