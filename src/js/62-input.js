@@ -42,6 +42,7 @@ function vInput() {
   const I = ui.in,
     F = FORMS[I.type],
     late = I.date < TODAY;
+  if (I.type === "폐사" && !I.editId) return vInputGrid(vDead()); // 모돈 칸·방 고르기(62b)
   let left = `<div class="pagehd"><button class="back" type="button" data-a="back">‹ ${t("뒤로")}</button><h2>${icon(I.type)}${esc(L(I.type))}</h2></div>`;
   if (I.type === "BCS" && !I.editId)
     left += `<div class="acts"><button class="act pri" type="button" data-a="tab" data-v="bcsmap">🗺 ${t("배치도로 입력")} ›</button><button class="act" type="button" data-a="tab" data-v="gfeed">${t("임신돈 급여표")} ›</button></div>`;
@@ -81,6 +82,11 @@ function vInput() {
   const nm = needMsg();
   if (dock) left += `</div>`;
   left += `<button class="save" type="button" data-a="save" ${nm ? "disabled" : ""}>${esc(saveLabel())}</button>${dock ? "</div>" : ""}</div>`;
+  return vInputGrid(left);
+}
+// 왼쪽 입력 + 오른쪽 그날 기록
+function vInputGrid(left) {
+  const I = ui.in;
   const recs = state.records
     .filter(r => r.type === I.type && r.workDate === I.date)
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
@@ -91,14 +97,17 @@ function vInput() {
   let right = `<div class="stackhd"><b>${I.date === TODAY ? t("오늘") : kDate(I.date)} · ${recs.length}${t("건")}${tot}</b></div>`;
   if (I.type === "폐사") {
     const g = {};
+    let pend = "";
     recs.forEach(r => {
       (g[r.data.barn] = g[r.data.barn] || []).push(r);
     });
     Object.entries(g).forEach(([barn, rs]) => {
       const day = dayGroup(I.date + "|" + barn, rs);
       if (day.pending)
-        right += `<div class="srow" style="border-color:var(--amber)"><div class="txt"><b>${esc(t(barn))} · ${t("하루 합계")} ${day.total}${t("두")} (${rs.length}${t("건")})</b></div>${decBox("day|" + day.k, [...new Set(rs.map(r => r.data.cause))])}</div>`;
+        pend += `<div class="srow" style="border-color:var(--amber)"><div class="txt"><b>${esc(t(barn))} · ${t("하루 합계")} ${day.total}${t("두")} (${rs.length}${t("건")})</b></div>${decBox("day|" + day.k, [...new Set(rs.map(r => r.data.cause))])}</div>`;
     });
+    if (I.editId) right += pend;
+    else left = pend + left; // 판단할 것이 배치도 아래로 밀리지 않게 맨 위
   }
   right += recs.length
     ? recs.map(stackRow).join("")

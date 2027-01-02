@@ -306,7 +306,9 @@ const stallTap = (b, x, o, mode) =>
       ? [o ? "bcsTap" : "", `${b}|${x.id}`]
       : mode === "pick"
         ? [o ? "pick" : "", o ? o.s.id : ""]
-        : ["stall", `${b}|${x.id}`];
+        : mode === "dead" // 폐사(62b): 빈 칸도 칸 번호로 적을 수 있음
+          ? ["deadAt", `${b}|${x.id}|${o ? o.s.id : ""}`]
+          : ["stall", `${b}|${x.id}`];
 function bmPlan(b, z, big, mode) {
   const L = bmLay(b),
     pen = !!FARM.pens[b],
@@ -370,11 +372,11 @@ function vBarnList(b, mode) {
   const L = barnLayout(b),
     { occ } = barnOcc(b),
     C = rowColumns(b),
-    NX = mode === "bcs" || mode === "init" ? [] : nextIn(b),
+    NX = mode === "bcs" || mode === "init" || mode === "dead" ? [] : nextIn(b),
     DE = (T => ({ top: T.doors.some(d => d[1] < T.H / 2), bot: T.doors.some(d => d[1] > T.H / 2) }))(bmTurn(L)),
     due = mode === "bcs" && typeof bcsDue === "function" ? new Set(bcsDue().map(x => x.s.id)) : new Set();
   let h =
-    mode === "pick" || mode === "init" // init = 설정 › 초기 입력 › 모돈: 아무 칸이나 눌러 고름(65)
+    mode === "pick" || mode === "init" || mode === "dead" // init = 설정 › 초기 입력 › 모돈: 아무 칸이나 눌러 고름(65)
       ? ""
       : mode === "bcs"
         ? `<div class="note bl-how bl-room">${t("칸을 누르고 점수를 고르면 바로 저장됩니다. 측정 시점은 모돈 상태로 자동.")}</div>`
@@ -408,7 +410,7 @@ function vBarnList(b, mode) {
               [ta, tv] = stallTap(b, x, o, mode),
               bc = mode === "bcs" && o ? bcsInfo(o.s, due) : null,
               pk = mode === "pick" && o ? pickInfo(o.s) : null;
-            return `<button type="button" class="bl-st ${lk ? "c-" + lk.c : "empty"} ${o && o.auto ? "auto" : ""} ${sel ? "sel" : ""} ${ni >= 0 ? "next" : ""} ${bc ? bc.cls : ""} ${pk ? pk.cls : ""}" data-a="${ta}" data-v="${esc(tv)}"><i class="bl-id">${x.id}</i>${o ? `<b>${esc(o.s.id)}${lk.cull ? ' <small class="bl-cull">⚠</small>' : ""}</b><span>${esc(lk.ph)}</span><em>${bc ? bc.txt : pk ? pk.txt : esc(stallVal(lk))}</em>${!mode && lk.iss && lk.iss.length ? `<u class="bl-iss">${lk.iss.map(x => `<i title="${esc(t(x[1]))}">${x[0]}</i>`).join("")}</u>` : ""}` : `<span class="bl-em">${ni >= 0 ? `${"①②③"[ni]} ${t("다음 입식")}` : t("빈 칸")}</span>`}</button>`;
+            return `<button type="button" class="bl-st ${lk ? "c-" + lk.c : "empty"} ${o && o.auto ? "auto" : ""} ${sel ? "sel" : ""} ${ni >= 0 ? "next" : ""} ${bc ? bc.cls : ""} ${pk ? pk.cls : ""}" data-a="${ta}" data-v="${esc(tv)}"><i class="bl-id">${x.id}</i>${o ? `<b>${esc(o.s.id)}${lk.cull ? ' <small class="bl-cull">⚠</small>' : ""}</b><span>${esc(lk.ph)}</span><em>${bc ? bc.txt : pk ? pk.txt : mode === "dead" ? deadDay(b, x.id) || (lk.live != null ? `${t("새끼")} ${lk.live}${t("두")}` : "") : esc(stallVal(lk))}</em>${!mode && lk.iss && lk.iss.length ? `<u class="bl-iss">${lk.iss.map(x => `<i title="${esc(t(x[1]))}">${x[0]}</i>`).join("")}</u>` : ""}` : `<span class="bl-em">${ni >= 0 ? `${"①②③"[ni]} ${t("다음 입식")}` : (mode === "dead" && deadDay(b, x.id)) || t("빈 칸")}</span>`}</button>`;
           }
         ).join("")}</div>`
     ).join("") +
@@ -594,7 +596,7 @@ function openStall(b, sid) {
       <div class="chipwrap">${["식욕 부진", "마름", "살찜", "기타"].map(r => `<button type="button" class="chip ${(state.gfOv || {})[s.id] && state.gfOv[s.id].why === r ? "on" : ""}" data-a="gfWhy" data-v="${s.id}|${r}">${t(r)}</button>`).join("")}${g.ov ? `<button type="button" class="chip" data-a="gfOvClr" data-v="${s.id}">${t("기준으로")}</button>` : ""}</div>${gfUnit(s.loc, g.kg) ? `<div class="sow-meta">${gfUnit(s.loc, g.kg)}</div>` : ""}</div>`
         : ""
     }
-    ${ROOKIE ? "" : `<div class="acts">${sowActs(s.id, i)}</div>`}<div class="acts">${ROOKIE || sowHasRec(s.id) || !sowMine(s.id) ? "" : `<button class="act" type="button" data-a="stallNew" data-v="${esc(b)}|${sid}|${s.id}">${t("모돈 정보 입력")}</button>`}<button class="act" type="button" data-a="sowd" data-v="${s.id}">${t("모돈 상세")} ›</button>${sowMine(s.id) ? `<button class="act pri" type="button" data-a="bmMove" data-v="${s.id}">${t("옮기기")}</button>` : ""}</div></div></div></div>`;
+    ${ROOKIE ? "" : `<div class="acts">${sowActs(s.id, i)}</div>`}${litterBox(s.id)}<div class="acts">${ROOKIE || sowHasRec(s.id) || !sowMine(s.id) ? "" : `<button class="act" type="button" data-a="stallNew" data-v="${esc(b)}|${sid}|${s.id}">${t("모돈 정보 입력")}</button>`}<button class="act" type="button" data-a="sowd" data-v="${s.id}">${t("모돈 상세")} ›</button>${sowMine(s.id) ? `<button class="act pri" type="button" data-a="bmMove" data-v="${s.id}">${t("옮기기")}</button>` : ""}</div></div></div></div>`;
 }
 Object.assign(A, {
   pkBarn: v => {

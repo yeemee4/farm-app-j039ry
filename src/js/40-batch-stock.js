@@ -94,7 +94,18 @@ function headLedger() {
         return;
       }
       const d = r.workDate,
-        C = inBarn(r.data.barn, d);
+        // 폐사: 방의 돈군(bk)·복(모돈)을 알면 그 돈군에서 뺌(62b)
+        own =
+          !o &&
+          B.find(
+            x =>
+              x.d0 <= d &&
+              H[x.k] > 0 &&
+              (r.data.bk
+                ? x.k === r.data.bk
+                : r.data.sow && x.f.some(f => f.data.sow === r.data.sow && f.workDate <= d && diff(f.workDate, d) < 60))
+          ),
+        C = own ? [own] : inBarn(r.data.barn, d);
       if (!C.length) return;
       if (!o) {
         const b = C.find(x => H[x.k] > 0) || C[0],

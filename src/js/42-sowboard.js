@@ -105,6 +105,7 @@ function vSowApp() {
           : `<button class="act" type="button" data-a="peOpen" style="justify-self:start">${t("기본 정보 수정")}</button>`
     }
   </div>`;
+  L += litterBox(id);
   if (sch.length)
     L += `<div class="sec-t">${t("다음 일정")}</div><div class="sched">${sch
       .map(([nm, dt]) => {
@@ -199,7 +200,9 @@ function vSowApp() {
   // 도태
   const C = ui.cull && ui.cull.id === id ? ui.cull : null;
   let cb = "";
-  if (culled)
+  if (culled && sowDead(culled))
+    cb = `<div class="cullbox on"><h4>${t("폐사")} · ${kDate(culled.workDate)}</h4><div class="sow-meta">${esc(t(culled.data.cause))} · ${t("잘못 적었으면 위 기록에서 폐사를 지우세요.")}</div></div>`;
+  else if (culled)
     cb = `<div class="cullbox on"><h4>도태됨 · ${kDate(culled.workDate)}</h4><div class="sow-meta">사유: ${esc(culled.data.reason)} · 처리 ${esc(culled.user)}. 기록은 모두 보관됩니다.</div><div class="acts">${C && C.step === "undo" ? `<span class="sow-meta" style="font-weight:700;color:var(--red)">도태를 취소하고 사육 중으로 되돌릴까요?</span><button class="act bad" type="button" data-a="cullUndoOk" data-v="${id}">되돌리기</button><button class="act" type="button" data-a="cullCancel">아니요</button>` : `<button class="act" type="button" data-a="cullUndo" data-v="${id}">도태 취소</button>`}</div></div>`;
   else if (C && C.step === "plan")
     cb = `<div class="cullbox"><h4>도태 계획 세우기</h4><div class="chipwrap">${CULL_REASONS.map(r => `<button type="button" class="chip wrap ${C.reason === r ? "on" : ""}" data-a="cullReason" data-v="${r}">${r}</button>`).join("")}</div><div class="f"><label for="cullDate">도태 예정일</label><input type="date" id="cullDate" value="${C.date}"></div><div class="acts"><button class="act pri" type="button" data-a="cullPlanSave" data-v="${id}">계획 저장</button><button class="act" type="button" data-a="cullCancel">취소</button></div></div>`;

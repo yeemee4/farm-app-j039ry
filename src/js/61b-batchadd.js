@@ -13,7 +13,7 @@ function baDate(v) {
 function baPenSum(k) {
   return Object.entries(state.penOf || {})
     .filter(([, x]) => x === k)
-    .reduce((s, [pk]) => s + (+(state.penN || {})[pk] || 0), 0);
+    .reduce((s, [pk]) => s + penCnt(...pk.split("|")), 0);
 }
 // 나이·계획 위치 (태어난 날을 바꾸면 이 칸만 다시 씀 — 화면 전체를 다시 그리면 숫자판 초점이 사라짐)
 function baInfo() {
@@ -75,7 +75,6 @@ function baCommit() {
     pk = W.b + "|" + W.pen,
     old = (state.penOf || {})[pk];
   state.penOf = state.penOf || {};
-  state.penN = state.penN || {};
   // 아직 방을 안 정한 두수(돈군 전체 − 방 합)는 그대로 남김: 방 하나만 넣었다고 돈군 전체가 줄지 않게
   const rest = {};
   [k, old].filter(Boolean).forEach(kk => {
@@ -84,7 +83,7 @@ function baCommit() {
   });
   if (old !== k) rest[k] = Math.max(0, rest[k] - n); // 새로 넣는 방의 두수는 안 정한 두수에서 나온 것
   state.penOf[pk] = k;
-  state.penN[pk] = n;
+  if (n !== penCnt(W.b, W.pen)) setPenN(pk, n);
   if (!can("admin")) (state.penAge = state.penAge || {})[pk] = { born, at: TODAY, by: ME };
   else if (state.penAge) delete state.penAge[pk];
   const fix = kk => {
@@ -187,7 +186,7 @@ Object.assign(A, {
     ui.ba.d = k
       ? {
           born: +k.slice(5, 7) + "/" + +k.slice(8, 10),
-          n: String((state.penN || {})[pk] || ""),
+          n: String(penCnt(b, pen) || ""),
           litters: m && m.litters ? String(m.litters) : "",
           kg: m && m.kg ? String(m.kg) : "",
           memo: (m && m.memo) || "",

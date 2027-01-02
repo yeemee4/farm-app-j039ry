@@ -27,11 +27,16 @@ function penWeeks(b, id) {
 }
 function penInfo(b, id) {
   const w = penWeeks(b, id),
-    n = (state.penN || {})[b + "|" + id];
+    n = penCnt(b, id);
   return [w != null ? w + t("주령") : "", n ? n + t("두") : ""].filter(Boolean).join(" · ");
 }
 const penBatch = (b, id) => (state.penOf || {})[b + "|" + id] || "";
-const penCnt = (b, id) => (state.penN || {})[b + "|" + id] || 0;
+// 지금 두수 = 넣은 두수 − 그 뒤 이 방 폐사(62b)
+const penCnt = (b, id) => {
+  const n = (state.penN || {})[b + "|" + id] || 0,
+    at = (state.penNAt || {})[b + "|" + id] || "";
+  return n ? Math.max(0, n - sumN(penDead(b, id).filter(r => r.createdAt > at))) : 0;
+};
 // 태어난 날: 돈군을 알면 그 돈군이 태어난 주, 모르면 넣은 주령으로 셈(쯤)
 function penBorn(b, id) {
   const x = penLive(b, id),
@@ -95,10 +100,10 @@ Object.assign(A, {
         `<div class="setrow"><span><b>${t(l)}</b></span><div class="stepper"><button type="button" data-a="vxN" data-v="-1" aria-label="${t("줄이기")}">−</button><input type="number" inputmode="numeric" min="0" id="${k}" value="${val ?? ""}" placeholder="?" aria-label="${t(l)}"><button type="button" data-a="vxN" data-v="1" aria-label="${t("늘리기")}">+</button></div></div>`;
     $("#sheetRoot").innerHTML =
       `<div class="scrim" data-a="scrim"><div class="sheet"><div class="sh-hd"><h2>${esc(t(b))} ${id}${t("방")}</h2><button class="x" type="button" data-a="closeSheet">${t("닫기")}</button></div><div class="sh-bd"><div class="pen-big">${w != null ? `${w}${t("주령")}` : t("주령 모름")}</div>${x ? (ROOKIE ? `<div class="sow-meta">${esc(bName(x.k))}</div>` : batchCard(x)) : `<div class="sow-meta">${t("아직 돈군이 정해지지 않은 방")}</div>`}
-      <div class="sec-t">${t("맞은 백신")}</div><div>${H.length ? H.map(h => `<span class="sd done">${esc(t(h.vax))} ${kDate(h.day)}</span>`).join(" ") : `<small class="sow-meta">${t("맞은 기록 없음")}</small>`}</div>${
+      ${penDeadBox(b, id)}<div class="sec-t">${t("맞은 백신")}</div><div>${H.length ? H.map(h => `<span class="sd done">${esc(t(h.vax))} ${kDate(h.day)}</span>`).join(" ") : `<small class="sow-meta">${t("맞은 기록 없음")}</small>`}</div>${
         ROOKIE || !penMine(v)
           ? ""
-          : `<div class="panel" style="margin-top:14px">${step("pnW", "주령", w)}${step("pnN", "두수", (state.penN || {})[v])}</div><button class="save" type="button" data-a="penSave" data-v="${esc(v)}">${t("저장")}</button><div class="acts"><button class="act" type="button" data-a="penVax" data-v="${esc(v)}">${t("백신 기록")}</button>${w != null || H.length ? `<button class="act" type="button" data-a="penMove" data-v="${esc(v)}">${t("옮기기")}</button><button class="act" type="button" data-a="pvClear" data-v="${esc(v)}">${t("비우기")}</button>` : ""}</div>`
+          : `<div class="panel" style="margin-top:14px">${step("pnW", "주령", w)}${step("pnN", "두수", penCnt(b, id) || "")}</div><button class="save" type="button" data-a="penSave" data-v="${esc(v)}">${t("저장")}</button><div class="acts"><button class="act" type="button" data-a="penVax" data-v="${esc(v)}">${t("백신 기록")}</button>${w != null || H.length ? `<button class="act" type="button" data-a="penMove" data-v="${esc(v)}">${t("옮기기")}</button><button class="act" type="button" data-a="pvClear" data-v="${esc(v)}">${t("비우기")}</button>` : ""}</div>`
       }</div></div></div>`;
   },
   // 같은 주령의 돈군이 있으면 그 돈군 방으로 묶음(돈군 카드에 방 번호 표시), 없으면 주령만 기억
@@ -116,9 +121,7 @@ Object.assign(A, {
     }
     if (!can("admin"))
       ((state.penAge = state.penAge || {})[v] = state.penAge[v] || { born: addDays(TODAY, -7 * w), at: TODAY }).by = ME;
-    state.penN = state.penN || {};
-    if (N) state.penN[v] = N;
-    else delete state.penN[v];
+    if (N !== penCnt(b, id)) setPenN(v, N);
     save();
     closeSheet();
     keepScroll(render);

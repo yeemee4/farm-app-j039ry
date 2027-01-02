@@ -25,8 +25,8 @@ function penHist(b, id) {
 }
 // 이 돈군에 몇 두로 셀지: 방 두수를 다 알면 그 합, 모르면 돈군 두수를 방 수로 나눔
 function pvHeads(x, p, keys) {
-  const N = state.penN || {};
-  if (keys.every(k => N[k])) return keys.reduce((s, k) => s + N[k], 0);
+  const N = k => penCnt(...k.split("|"));
+  if (keys.every(N)) return keys.reduce((s, k) => s + N(k), 0);
   const all = new Set(Object.keys(state.penOf || {}).filter(k => state.penOf[k] === x.k));
   keys.forEach(k => all.add(k));
   return Math.round((bVax(x, p).need * keys.length) / all.size);
@@ -81,7 +81,7 @@ function vPenVax() {
 function penEmpty(k, past) {
   (state.penFrom = state.penFrom || {})[k] = { at: new Date().toISOString(), past: past || [] };
   if (state.penOf) delete state.penOf[k];
-  if (state.penN) delete state.penN[k];
+  setPenN(k, 0);
   if (state.penAge) delete state.penAge[k];
 }
 Object.assign(A, {
@@ -135,11 +135,11 @@ Object.assign(A, {
       return;
     const past = penHist(fb, fid),
       k = penBatch(fb, fid),
-      n = (state.penN || {})[W.mv],
+      n = penCnt(fb, fid),
       a = (state.penAge || {})[W.mv];
     penEmpty(v, past);
     if (k) (state.penOf = state.penOf || {})[v] = k;
-    if (n) (state.penN = state.penN || {})[v] = n;
+    if (n) setPenN(v, n);
     if (a) (state.penAge = state.penAge || {})[v] = a;
     penEmpty(W.mv);
     W.mv = null;

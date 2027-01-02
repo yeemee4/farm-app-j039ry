@@ -289,7 +289,8 @@ function doSave(force) {
   const I = ui.in,
     F = FORMS[I.type];
   I.err = null;
-  const d = { ...I.fv };
+  const wasEdit = !!I.editId,
+    d = { ...I.fv };
   F.f.forEach(f => {
     if (f.t === "step") d[f.k] = Number(d[f.k]) || 0;
     if (f.t === "text") d[f.k] = String(d[f.k] || "").trim();
@@ -325,6 +326,7 @@ function doSave(force) {
     if (I.type === "이유") data.days = dd.days;
     if (dd.dysAuto) data.dysAuto = true; // 분만: 사산 많아 자동으로 붙인 난산 표시(고쳐서 사산이 줄면 거두려고 남김)
     if (dd.prod) data.prod = dd.prod;
+    if (dd.bk) data.bk = dd.bk; // 폐사: 그 방의 돈군(22)
     if (s) data.sow = s;
     if (I.type === "도입") {
       data.sow = data.sowid;
@@ -408,14 +410,19 @@ function doSave(force) {
       if (f.t === "step" && !["kg"].includes(f.k)) I.fv[f.k] = f.def;
       if ((f.t === "text" || f.t === "textarea" || f.t === "date") && f.k !== "kind") I.fv[f.k] = "";
     });
-    if (I.type === "폐사") ui.dec = null;
+    if (I.type === "폐사") {
+      ui.dec = null;
+      I.dk = 0; // 저장하면 칸·방 고르기로(62b)
+      Object.assign(I.fv, { pen: "", sow: "", photo: "", cause: "원인불명", stage: FARM.stageOf[I.fv.barn] || "모돈" });
+    }
   }
   inMark();
   render();
   if (I.editId) toast(m);
   else undoToast(m, ids);
   const el = document.getElementById("r-" + ids[0]);
-  if (el && window.innerWidth < 720) el.scrollIntoView({ block: "center", behavior: "smooth" });
+  if (I.type === "폐사" && !wasEdit) window.scrollTo(0, 0);
+  else if (el && window.innerWidth < 720) el.scrollIntoView({ block: "center", behavior: "smooth" });
   setTimeout(() => {
     if (ui.in) {
       ui.in.flash = [];

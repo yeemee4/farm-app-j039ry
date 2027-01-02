@@ -49,14 +49,36 @@ const FORMS = {
         t: "chips",
         opt: true,
         o: () =>
-          ui.in && ui.in.fv.stage === "포유자돈"
-            ? activeSows()
-                .filter(s => sowState(s.id).stage === "포유")
+          ui.in && !isPenBarn(ui.in.fv.barn) && ["포유자돈", "모돈"].includes(ui.in.fv.stage)
+            ? state.sows
+                .filter(s => s.id === ui.in.fv.sow || (!culledRec(s.id) && s.loc === ui.in.fv.barn))
                 .map(s => s.id)
+            : []
+      },
+      {
+        k: "pen",
+        l: "칸·방 번호 (선택)",
+        t: "chips",
+        opt: true,
+        o: () =>
+          ui.in && ui.in.fv.barn
+            ? bmCells(ui.in.fv.barn)
+                .map(x => x.id)
+                .sort((a, b) => a - b)
             : []
       }
     ],
+    // 그 방의 돈군을 기록에 남김(나중에 방이 바뀌어도 두수 장부가 맞게)
+    pre: d => {
+      if (!isPenBarn(d.barn)) return delete d.bk;
+      const x = d.pen && penLive(d.barn, d.pen);
+      d.bk = d.bk || (x ? x.k : "");
+    },
     warn: (d, wd) => {
+      if (d.stage === "모돈" && d.sow && !EXCL)
+        return tf("{s}번 모돈이 죽은 것으로 저장합니다. 모돈 목록과 할 일에서 빠집니다.", { s: d.sow });
+      const live = EXCL || !d.pen ? 0 : isPenBarn(d.barn) ? penCnt(d.barn, d.pen) : (d.sow && weanGuess(d.sow)) || 0;
+      if (live && d.n > live) return tf("지금 {a}두인데 {b}두를 넣었습니다.", { a: live, b: d.n });
       const dup = state.records.find(
         r =>
           r.id !== EXCL &&
@@ -65,6 +87,8 @@ const FORMS = {
           r.data.barn === d.barn &&
           r.data.cause === d.cause &&
           r.data.stage === d.stage &&
+          (r.data.pen || "") === (d.pen || "") &&
+          (r.data.sow || "") === (d.sow || "") &&
           Date.now() - new Date(r.createdAt) < 10 * 60e3
       );
       return dup

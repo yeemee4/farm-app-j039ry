@@ -148,8 +148,8 @@ function statusOf0(s) {
       parity,
       gilt: false,
       key: "도태됨",
-      label: t("도태됨"),
-      sub: `${kDate(c.workDate)} · ${c.data.reason}`,
+      label: t(c.type === "폐사" ? "폐사" : "도태됨"),
+      sub: `${kDate(c.workDate)} · ${c.type === "폐사" ? t(c.data.cause) : c.data.reason}`,
       cls: "x",
       heat: false,
       d: 0
@@ -239,7 +239,7 @@ function summary(r) {
     case "레규급여":
       return `${t("레규메이트 급여")} ${d.day}${t("일째")} · ${d.n}${t("두")} · ${d.ml}mL · ${d.time}${d.off ? " ⚠" : ""}`;
     case "폐사":
-      return `${t(d.barn)} ${t(d.stage)} ${t("폐사")} ${d.n}${t("두")} · ${t(d.cause)}${d.sow ? ` · ${d.sow}${t("의 복")}` : ""}${headLedger().who[r.id] ? ` → ${bName(headLedger().who[r.id])}` : ""}`;
+      return `${t(d.barn)} ${d.pen ? `${d.pen}${t(isPenBarn(d.barn) ? "방" : "번 칸")} ` : ""}${t(d.stage)} ${t("폐사")} ${d.n}${t("두")} · ${t(d.cause)}${d.sow ? ` · ${d.sow}${d.stage === "모돈" ? "" : t("의 복")}` : ""}${headLedger().who[r.id] ? ` → ${bName(headLedger().who[r.id]).replace("돈군", t("돈군"))}` : ""}`;
     case "교배":
       return `${d.sow} ${t("교배")} (${t(d.round)}) · ${tn(d.semen)}`;
     case "임신확인":

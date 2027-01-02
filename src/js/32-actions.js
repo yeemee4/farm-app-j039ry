@@ -151,7 +151,9 @@ const A = {
       if (I.fv.mode === "입고" && b) I.fv.mode = "빈 잔량";
     }
     if (I.type === "급여" && k === "barn") I.fv.stall = "모든 칸"; // 돈사마다 칸 번호가 다름
-    if (I.type === "폐사" && k === "barn") I.fv.stage = FARM.stageOf[v] || "모돈"; // 돈사 → 단계 자동 (바꿀 수 있음)
+    if (I.type === "폐사" && k === "barn")
+      Object.assign(I.fv, { stage: FARM.stageOf[v] || "모돈", pen: "", sow: "", bk: "" }); // 돈사 → 단계 자동 (바꿀 수 있음)
+    if (I.type === "폐사" && k === "pen") I.fv.bk = "";
     if (I.type === "약품" && k === "kind") I.fv.name = itemNames(v)[0] || "";
     if (I.type === "약품" && (k === "kind" || k === "name")) {
       const it = state.items.find(x => x.name === I.fv.name);
@@ -357,7 +359,9 @@ document.addEventListener("input", e => {
   if (t.dataset.num) {
     ui.in.fv[t.dataset.num] = t.value;
     ui.in.warn = null;
-    const F = FORMS[ui.in.type];
+    const F = FORMS[ui.in.type],
+      dl = $("#dkLeft");
+    if (dl) dl.textContent = ""; // 폐사: 직접 친 두수의 ‘남은 두수’는 다시 그릴 때
     F.f
       .filter(f => f.t === "calc")
       .forEach(f => {

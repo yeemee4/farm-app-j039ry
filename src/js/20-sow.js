@@ -60,7 +60,7 @@ function weanGuess(id) {
   const st = sowState(id);
   if (st.stage !== "포유" || !st.farrow) return null;
   const dead = recsOf("폐사")
-    .filter(r => r.data.sow === id && r.workDate >= st.farrow)
+    .filter(r => r.data.sow === id && r.data.stage !== "모돈" && r.workDate >= st.farrow)
     .reduce((s, r) => s + (+r.data.n || 0), 0);
   return Math.max(0, (+st.live || 0) + (+st.foster || 0) - dead);
 }
@@ -68,7 +68,7 @@ const culledRec = id =>
   memo("cull", () => {
     const m = {};
     state.records.forEach(r => {
-      if (r.type === "도태" && !m[r.data.sow]) m[r.data.sow] = r;
+      if ((r.type === "도태" || sowDead(r)) && !m[r.data.sow]) m[r.data.sow] = r;
     });
     return m;
   })[id];
