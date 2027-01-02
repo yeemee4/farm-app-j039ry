@@ -1255,7 +1255,7 @@ const ICON_IMG={"BCS": "data:image/webp;base64,UklGRmQIAABXRUJQVlA4IFgIAAAQKgCdA
 const BUILD_TAGS=true;
 const MODE="setup";
 const ENV="test";
-const BUILD_AT="01-02 20:24";
+const BUILD_AT="01-02 20:35";
 /* ================= 농장 설정 (비담농장) =================
    농장마다 다른 값은 모두 여기. 피드백으로 바뀌는 값은 이 파일만 고친다. */
 const APP_VER = "v1.0";
@@ -1502,7 +1502,8 @@ FARM.confirm = [
 // 확인 끝: 포세리스 = 콕시듐·철분 복합제 · 포대 1포 20kg · 아침 점검 목표 온도는 지금 값 · 날씨 경고 = 영하권 진입 전날·37℃ 이상
 
 // 늘 대표가 맡는 할 일 묶음(날마다 담당을 안 눌러도 대표 · 그날 따로 정하면 그 사람) (대표 2027-01-01)
-FARM.bossTodo = ["hocheck", "regunew", "annual", "feedord", "binempty"];
+// am = 아침 점검은 대표 할 일(대표 2027-01-02) · 직원 화면에는 점검 항목이 보기로만 나옴
+FARM.bossTodo = ["am", "hocheck", "regunew", "annual", "feedord", "binempty"];
 
 // 백신 준비물 기본값 (대표 설정 › 백신·주사침 준비물에서 고침)
 FARM.supply = {
