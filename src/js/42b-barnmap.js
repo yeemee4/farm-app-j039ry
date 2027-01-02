@@ -293,10 +293,20 @@ function rowColumns(b) {
   if (!L) return [];
   const T = bmTurn(L),
     S = bmCells(b).map(x => ({ ...x, q: T.box(x) }));
-  return L.rows
-    .map(r => ({ S: S.filter(x => x.row === r.id).sort((a, c) => a.q.y - c.q.y) }))
-    .filter(c => c.S.length)
-    .sort((a, c) => a.S[0].q.x - c.S[0].q.x);
+  // 위아래로 나란한 줄은 한 기둥으로 합침. 앞 칸과 떨어져 있으면 solo(분만사 16번처럼 혼자 튀어나온 칸)
+  const C = [];
+  L.rows.forEach(r => {
+    const R = S.filter(x => x.row === r.id);
+    if (!R.length) return;
+    const same = C.find(c => Math.abs(c.S[0].q.x - R[0].q.x) < 0.1);
+    if (same) same.S.push(...R);
+    else C.push({ S: R });
+  });
+  C.forEach(c => {
+    c.S.sort((a, d) => a.q.y - d.q.y);
+    c.S.forEach((x, i) => (x.solo = i > 0 && x.q.y - c.S[i - 1].q.y - c.S[i - 1].q.h > 0.3));
+  });
+  return C.sort((a, c) => a.S[0].q.x - c.S[0].q.x);
 }
 // 입구가 아래인 배치도 그림. big = 누르면 뜨는 온전한 배치도(칸·모돈 번호, 칸 누르기), 아니면 떠 있는 작은 그림
 const stallTap = (b, x, o, mode) =>
@@ -410,7 +420,7 @@ function vBarnList(b, mode) {
               [ta, tv] = stallTap(b, x, o, mode),
               bc = mode === "bcs" && o ? bcsInfo(o.s, due) : null,
               pk = mode === "pick" && o ? pickInfo(o.s) : null;
-            return `<button type="button" class="bl-st ${lk ? "c-" + lk.c : "empty"} ${o && o.auto ? "auto" : ""} ${sel ? "sel" : ""} ${ni >= 0 ? "next" : ""} ${bc ? bc.cls : ""} ${pk ? pk.cls : ""}" data-a="${ta}" data-v="${esc(tv)}"><i class="bl-id">${x.id}</i>${o ? `<b>${esc(o.s.id)}${lk.cull ? ' <small class="bl-cull">⚠</small>' : ""}</b><span>${esc(lk.ph)}</span><em>${bc ? bc.txt : pk ? pk.txt : mode === "dead" ? deadDay(b, x.id) || (lk.live != null ? `${t("새끼")} ${lk.live}${t("두")}` : "") : esc(stallVal(lk))}</em>${!mode && lk.iss && lk.iss.length ? `<u class="bl-iss">${lk.iss.map(x => `<i title="${esc(t(x[1]))}">${x[0]}</i>`).join("")}</u>` : ""}` : `<span class="bl-em">${ni >= 0 ? `${"①②③"[ni]} ${t("다음 입식")}` : (mode === "dead" && deadDay(b, x.id)) || t("빈 칸")}</span>`}</button>`;
+            return `<button type="button" class="bl-st ${x.solo ? "solo" : ""} ${lk ? "c-" + lk.c : "empty"} ${o && o.auto ? "auto" : ""} ${sel ? "sel" : ""} ${ni >= 0 ? "next" : ""} ${bc ? bc.cls : ""} ${pk ? pk.cls : ""}" data-a="${ta}" data-v="${esc(tv)}"><i class="bl-id">${x.id}</i>${o ? `<b>${esc(o.s.id)}${lk.cull ? ' <small class="bl-cull">⚠</small>' : ""}</b><span>${esc(lk.ph)}</span><em>${bc ? bc.txt : pk ? pk.txt : mode === "dead" ? deadDay(b, x.id) || (lk.live != null ? `${t("새끼")} ${lk.live}${t("두")}` : "") : esc(stallVal(lk))}</em>${!mode && lk.iss && lk.iss.length ? `<u class="bl-iss">${lk.iss.map(x => `<i title="${esc(t(x[1]))}">${x[0]}</i>`).join("")}</u>` : ""}` : `<span class="bl-em">${ni >= 0 ? `${"①②③"[ni]} ${t("다음 입식")}` : (mode === "dead" && deadDay(b, x.id)) || t("빈 칸")}</span>`}</button>`;
           }
         ).join("")}</div>`
     ).join("") +
