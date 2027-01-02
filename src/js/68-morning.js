@@ -75,6 +75,19 @@ function amHomeCard() {
       .map(r => `${t(r.barn)} ${amIssues(r, D[r.barn]).join("·")}`);
   return `<button class="todo ${fin ? "alldone" : ""}" type="button" data-a="tab" data-v="morning"><span class="bar" style="background:${fin ? "var(--accent)" : late ? "var(--red)" : "var(--amber)"}"></span><span><b>${t("아침 점검")}</b><small>${fin ? esc([t("모두 완료"), ...iss].join(" · ")) : `${FARM.morning.due}${t("까지")} · ${t("남은")} ${P.all - P.done}`}</small></span><span class="n">${P.done}<small>/${P.all}</small></span></button>`;
 }
+// 신입 홈: 돈사마다 점검했는지 + 무엇을 보는지(대표 2027-01-02 ‘아침 점검 항목이 신입 직원 화면에 보여야 한다’)
+function amBarnRow() {
+  const D = amDay(TODAY);
+  return `<div class="panel"><div class="chipwrap">${FARM.morning.route
+    .map(r => {
+      const x = D[r.barn],
+        bad = x && amIssues(r, x).length;
+      return `<button type="button" class="chip wrap ${bad ? "on bad" : x ? "on" : ""}" data-a="tab" data-v="morning">${x ? (bad ? "! " : "✓ ") : ""}${esc(t(r.barn))}${x && x.temp !== "" && x.temp != null ? ` ${x.temp}℃` : ""}</button>`;
+    })
+    .join(
+      ""
+    )}</div><div class="sow-meta" style="margin-top:8px">${t("볼 것")}: ${[t("온도"), ...FARM.morning.items.map(i => esc(t(i)))].join(" · ")}</div></div>`;
+}
 // 적던 돈사(ui.am) 저장. 다른 돈사·큰 버튼·뒤로를 눌러 나갈 때도 적은 것이 있으면 이것으로 저장(말없이 사라지던 것 · 2027-01-01)
 function amPut() {
   const O = ui.am,

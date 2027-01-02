@@ -521,7 +521,7 @@ function vBarnMap() {
     { S, occ, over } = barnOcc(b),
     n = Object.keys(occ).length,
     auto = Object.values(occ).some(o => o.auto);
-  let h = `<div class="pagehd"><button class="back" type="button" data-a="tab" data-v="${FARM.pens[b] && !ROOKIE ? "batch" : "sows"}">‹ ${t(FARM.pens[b] && !ROOKIE ? "돈군" : "모돈")}</button><h2>${t("돈사 배치도")}</h2><button class="act" type="button" data-a="tab" data-v="board" style="margin-left:auto">${t("현황판에서 보기")} ›</button></div>`;
+  let h = `<div class="pagehd"><button class="back" type="button" data-a="tab" data-v="${FARM.pens[b] ? "batch" : "sows"}">‹ ${t(FARM.pens[b] ? "돈군" : "모돈")}</button><h2>${t("돈사 배치도")}</h2><button class="act" type="button" data-a="tab" data-v="board" style="margin-left:auto">${t("현황판에서 보기")} ›</button></div>`;
   h += `<div class="chipwrap bm-barns">${B.map(x => {
     const c = barnOcc(x);
     return `<button type="button" class="chip ${x === b ? "on" : ""}" data-a="bmBarn" data-v="${esc(x)}">${esc(t(x))} ${FARM.pens[x] ? pensOf(x).length + t("방") : Object.keys(c.occ).length + "/" + c.S.length}</button>`;

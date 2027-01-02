@@ -19,12 +19,12 @@ function batchCard(b) {
     lastDone = [...vs].reverse().find(v => v.st === "done"),
     next = vs.find(v => v.st !== "done" && v.st !== "skip"),
     bad = vs.some(v => v.st === "late" || v.st === "part");
-  return `<div class="batch ${bad ? "bad" : ""}"><div class="bt"><b>${bName(b.k)} <small class="ago">· ${bAgo(b.k)}</small></b><span class="stage ${age < state.cfg.stage[0][1] ? "c-lac" : "c-preg"}">${t(stagePlan(age))}</span></div>
+  return `<div class="batch ${bad ? "bad" : ""}"><div class="bt"><b>${bLbl(b.k)} <small class="ago">· ${bAgo(b.k)}</small></b><span class="stage ${age < state.cfg.stage[0][1] ? "c-lac" : "c-preg"}">${t(stagePlan(age))}</span></div>
       <div class="sow-meta">${kDate(b.k)} ${t("주 분만")} · ${b.manual ? `${t("초기 등록")} ${b.litters || "-"}${t("복")}` : `${b.f.length}${t("복")}`} · ${age}${t("주령")} · ${t("약")} ${bHeads(b, age).toLocaleString()}${t("두")}</div>
       <div class="sow-meta">${t("돈방")}: <b>${batchPens(b.k) || t("방 번호 없음")}</b></div>
-      <div class="vsteps">${vs.map(v => `<span class="sd ${VST[v.st][0]}" title="${v.p.name} ${v.done}/${v.need}두">${v.p.name}${v.st === "partnow" || v.st === "part" ? ` ${Math.round((v.done / v.need) * 100)}%` : v.st === "late" ? " !" : ""}</span>`).join("")}</div>
-      <div class="sow-meta">${t("마지막 완료")}: <b>${lastDone ? lastDone.p.name : t("없음")}</b> · ${t("다음")}: <b>${next ? `${next.p.name} (${kDate(next.due)} ${t("주")})` : t("모두 완료")}</b></div>
-      ${next ? `<div class="acts"><button class="act ${["due", "partnow", "late", "part"].includes(next.st) ? "pri" : ""}" type="button" data-a="input" data-v="돈군백신" data-batch="${b.k}" data-vax="${next.p.name}">${next.p.name} ${t("기록")}</button></div>` : ""}</div>`;
+      <div class="vsteps">${vs.map(v => `<span class="sd ${VST[v.st][0]}" title="${esc(tn(v.p.name))} ${v.done}/${v.need}두">${esc(tn(v.p.name))}${v.st === "partnow" || v.st === "part" ? ` ${Math.round((v.done / v.need) * 100)}%` : v.st === "late" ? " !" : ""}</span>`).join("")}</div>
+      <div class="sow-meta">${t("마지막 완료")}: <b>${lastDone ? esc(tn(lastDone.p.name)) : t("없음")}</b> · ${t("다음")}: <b>${next ? `${esc(tn(next.p.name))} (${kDate(next.due)} ${t("주")})` : t("모두 완료")}</b></div>
+      ${next ? `<div class="acts"><button class="act ${["due", "partnow", "late", "part"].includes(next.st) ? "pri" : ""}" type="button" data-a="input" data-v="돈군백신" data-batch="${b.k}" data-vax="${next.p.name}">${esc(tn(next.p.name))} ${t("기록")}</button></div>` : ""}</div>`;
 }
 // 이 돈사에 있는 돈군: 방이 정해졌으면 그 방의 돈사, 아니면 주령으로 계산한 돈사
 function barnBatches(n) {

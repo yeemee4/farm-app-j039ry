@@ -1,4 +1,4 @@
-/* ================= v0.5 · 내 할 일 · 인계 메모 · 도태 후보 · 주간 달력 ================= */
+/* ================= v0.5 · 내 할 일 · 업무 지시 · 도태 후보 · 주간 달력 ================= */
 // 18. 내 할 일: 나에게 담당된 묶음만
 function myTodoFilter(todos) {
   if (!ui.myTodo || can("admin")) return todos; // 대표는 늘 모든 할 일(대표 2027-01-01)
@@ -10,26 +10,62 @@ function myTodoBar() {
     n = buildTodos().filter(x => assignOf(TODAY, x.k) === m.name).length;
   return `<div class="chips">${can("admin") ? "" : `<button type="button" class="chip ${ui.myTodo ? "" : "on"}" data-a="myTodo" data-v="0">${t("전체")}</button><button type="button" class="chip ${ui.myTodo ? "on" : ""}" data-a="myTodo" data-v="1">${t("내 할 일")} ${n}</button>`}<button type="button" class="chip" data-a="tab" data-v="cal">📅 ${t("주간 달력")}</button></div>`;
 }
-// 19. 인계 메모: 내일(또는 모레) 할 일로 넘김
+// 19. 업무 지시: 내일(또는 모레) 할 일로 넘김
 // 번역은 서버가 붙임(Code.gs hoTranslate → state.hoTr[메모 id] = {src, tr}): 한글 메모 → 네팔어, 외국어 메모 → 한글. 늘 두 가지를 같이 보임
+// 네팔어가 먼저, 한글이 뒤(대표 2027-01-02). 저장된 글 순서와 상관없이 여기서 맞춤
 const hoText = h => {
-  const x = (state.hoTr || {})[h.id];
-  return x && x.src === h.text && x.tr ? `${h.text} / ${x.tr}` : h.text;
+  const x = (state.hoTr || {})[h.id],
+    s = x && x.src === h.text && x.tr ? `${h.text} / ${x.tr}` : h.text,
+    m = s.match(/^([^\u0900-\u097f]*[가-힣][^\u0900-\u097f]*?) \/ (.*[\u0900-\u097f].*)$/);
+  return m ? `${m[2]} / ${m[1]}` : s;
 };
+// 두 단계(대표 2027-01-02): 조치 완료(한 사람) → 대표 확인(hocheck). 대표가 직접 조치했으면 확인까지 된 것
+const hoLog = h => tdLog(tdKey("handover", h.id)),
+  hoSeen = h => {
+    const lg = hoLog(h);
+    return (
+      !!tdLog(tdKey("hocheck", h.id)) || !!(lg && (state.accounts.find(a => a.id === lg.uid) || {}).role === "admin")
+    );
+  };
 function hoTodos() {
-  const L = (state.handover || []).filter(h => h.due <= REF),
-    items = L.filter(h => {
-      const lg = tdLog(tdKey("handover", h.id));
-      return !lg || localDateOf(lg.at) === TODAY;
-    }).map(h => ({
+  const it = h => ({
       ho: h,
-      label: `${esc(pName(h.user))} · ${kDate(h.at.slice(0, 10))}${h.due < REF ? " · " + t("밀림") : ""}`,
+      label: `${esc(pName(h.user))} · ${kDate(h.at.slice(0, 10))}${h.due < REF && !hoLog(h) ? " · " + t("밀림") : ""}`,
       sev: h.due < REF ? "bad" : "warn"
-    }));
-  return [{ k: "handover", t: "인계 메모", items, act: null }];
+    }),
+    L = (state.handover || []).filter(h => h.due <= REF),
+    items = L.filter(h => !hoLog(h) || !hoSeen(h) || localDateOf(hoLog(h).at) === TODAY).map(it),
+    wait = can("admin")
+      ? L.filter(h => {
+          const c = tdLog(tdKey("hocheck", h.id));
+          return hoLog(h) && (c ? localDateOf(c.at) === TODAY : !hoSeen(h));
+        }).map(it)
+      : [];
+  return [
+    { k: "handover", t: "업무 지시", items, act: null },
+    { k: "hocheck", t: "지시 확인 (대표)", items: wait, act: null }
+  ];
+}
+// 업무 지시 한 줄의 체크: 직원 = 조치 완료 전에만 체크, 그 뒤에는 대표 확인 전·후만 보임 / 대표 = 조치 완료 + 대표 확인
+function hoCheck(h, ck, k) {
+  const lg = hoLog(h),
+    memo = lg && lg.memo ? `<div class="sow-meta"><b>${t("조치 내용")}</b>: ${esc(lg.memo)}</div>` : "",
+    seen = hoSeen(h);
+  if (!can("admin"))
+    return lg
+      ? `<div class="sow-meta" style="font-weight:700;color:${seen ? "var(--accent)" : "var(--amber)"}">${seen ? "✓ " + t("대표 확인 후") : t("대표 확인 전")}</div>${memo}`
+      : ck;
+  const key = tdKey("hocheck", h.id),
+    by = lg ? `<div class="sow-meta">${t("조치 완료")} · ${esc(pName(lg.user))} ${kTime(lg.at)}</div>${memo}` : "";
+  return (
+    (k === "hocheck" ? by : ck) +
+    (lg
+      ? `<div class="tdck"><label class="ckbox"><input type="checkbox" data-tdk="${key}" data-tdt="업무 지시 확인" data-tdtarget="${esc(hoText(h))}" ${seen ? "checked" : ""} ${seen && !tdLog(key) ? "disabled" : ""}><span>${seen ? t("대표 확인 후") : t("대표 확인")}</span></label></div>`
+      : "")
+  );
 }
 function hoBox() {
-  return `<div class="panel ho"><div class="row2"><input type="text" id="hoText" placeholder="${t("인계 메모 (예: 내일 아침 6-008 분만 확인)")}" aria-label="${t("인계 메모")}"><button class="act pri" type="button" data-a="hoAdd">${t("내일로")}</button></div></div>`;
+  return `<div class="panel ho"><div class="row2"><input type="text" id="hoText" placeholder="${t("업무 지시 (예: 내일 아침 6-008 분만 확인)")}" aria-label="${t("업무 지시")}"><button class="act pri" type="button" data-a="hoAdd">${t("내일로")}</button></div></div>`;
 }
 // 20. 도태 후보 (기준은 대표 설정)
 // 도태 후보 기준 기본값(대표 설정에서 바꿈)
@@ -123,9 +159,9 @@ function calEvents() {
       if (m.on >= w0 && m.on <= end) add(m.on, "돈군 옮기기", `${bName(b.k).replace(" 돈군", "")} → ${m.to}`);
     })
   );
-  // 인계 메모(정액 도착 확인·백신 예정 등) · 요일표의 직접 하는 일(분만틀 세척·소독·기록 정리) (대표 2027-01-01 ‘내일 할 일이 달력에 안 들어간다’)
+  // 업무 지시(정액 도착 확인·백신 예정 등) · 요일표의 직접 하는 일(분만틀 세척·소독·기록 정리) (대표 2027-01-01 ‘내일 할 일이 달력에 안 들어간다’)
   (state.handover || []).forEach(h => {
-    if (h.due >= w0 && h.due <= end && !tdLog(tdKey("handover", h.id))) add(h.due, "인계 메모", hoText(h));
+    if (h.due >= w0 && h.due <= end && !tdLog(tdKey("handover", h.id))) add(h.due, "업무 지시", hoText(h));
   });
   dfList().forEach(([, d]) => {
     if (d.to >= w0 && d.to <= end) add(d.to, "미룬 일", d.n);

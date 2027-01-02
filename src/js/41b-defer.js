@@ -1,7 +1,7 @@
 /* ================= 할 일 미루기 (대표 2027-01-01 ‘미루더라도 어느 날짜로 미뤘는지 정할 수 있어야’) =================
    state.defer[‘묶음|대상’] = {to 날짜, k, n 이름, by, at} · 그 날짜 전까지 할 일·퀘스트·알림에서 빠지고 그날 다시 나옴 · 주간 달력에 표시
    거르는 곳은 buildTodos0(20) 한 곳. 매일 그날 해야 하는 일은 못 미룸(NO_DEFER) */
-const NO_DEFER = ["am", "feedchk", "closemiss", "regu", "regumate", "pending", "order"];
+const NO_DEFER = ["am", "feedchk", "closemiss", "regu", "regumate", "pending", "order", "hocheck"];
 const dfKey = (k, it) => `${k}|${itemTarget(it)}`;
 const dfOf = (k, it) => (state.defer || {})[dfKey(k, it)];
 const dfHidden = (k, it) => {

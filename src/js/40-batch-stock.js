@@ -13,6 +13,8 @@ function weekStart(s) {
   const wd = (t.getUTCDay() + 6) % 7;
   return addDays(s, -wd);
 }
+// 화면에 보일 돈군 이름(작업자 언어). 기록·알림에 남길 때는 bName
+const bLbl = k => bName(k).replace("돈군", t("돈군"));
 function bName(k) {
   const i = isoWeek(k),
     c = isoWeek(TODAY);

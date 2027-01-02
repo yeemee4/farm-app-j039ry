@@ -444,8 +444,10 @@ function vMore() {
     ["board", "현황판 (TV)", "내일 할 일 · 담당 · 회의 메모", ""],
     ["tl", "타임라인", "모든 기록을 시간순으로", ""],
     ["settings", "설정", "언어, 가이드, 계정·목록·기준(대표)", ""]
-  ];
-  const rookie = `<button class="mitem" type="button" data-a="rookieOn"><span class="ic" style="background:var(--accent-soft);color:var(--accent)">🔰</span><span><b>${t("신입 직원용 화면")}</b><small>${t("꼭 필요한 기능만 보이는 쉬운 화면")}</small></span><span>›</span></button>`;
+  ].filter(x => !ROOKIE || ROOKIE_TABS.includes(x[0]));
+  const rookie = ROOKIE
+    ? ""
+    : `<button class="mitem" type="button" data-a="rookieOn"><span class="ic" style="background:var(--accent-soft);color:var(--accent)">🔰</span><span><b>${t("신입 직원용 화면")}</b><small>${t("꼭 필요한 기능만 보이는 쉬운 화면")}</small></span><span>›</span></button>`;
   return `<div class="pagehd"><h2>${t("더보기")}</h2></div><div class="more">${items.map(([k, ti, d, s]) => `<button class="mitem" type="button" data-a="tab" data-v="${k}"><span class="ic" style="background:var(--accent-soft);color:var(--accent)"><svg viewBox="0 0 24 24" style="width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round">${ICONS[k]}</svg></span><span><b>${esc(navLabel(k))}</b><small>${t(d)}</small></span>${s ? `<span class="soon">${s}</span>` : "<span>›</span>"}</button>`).join("")}${rookie}</div>`;
 }
 

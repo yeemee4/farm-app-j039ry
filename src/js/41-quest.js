@@ -10,7 +10,8 @@ function todoIsCheck(k) {
 // 할 일 묶음 기본 순위 (대표 설정 › 할 일 순서에서 바꿈)
 const TODO_KINDS = [
   ["pending", "폐사 조치 판단 대기"],
-  ["handover", "인계 메모"],
+  ["handover", "업무 지시"],
+  ["hocheck", "지시 확인 (대표)"],
   ["closemiss", "기록 누락"],
   ["binempty", "사료 빈 비었음 · 입고 확인"],
   ["regu", "레규메이트 급여 (발정동기화)"],

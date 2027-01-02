@@ -257,10 +257,10 @@ function dayCard() {
           ? `<span>${t("남은 일")} ${s.left}${on || !wkD(j.k).length ? "" : ` · ${t("밀린 일")}`}</span>`
           : s.manual
             ? `<span>${t("아직")}</span>`
-            : `<span>${t("오늘 대상 없음")}</span>`,
+            : `<span>${t("앱에 넣은 대상 없음")}</span>`,
       go = s.left
         ? `<button class="act pri" type="button" data-a="todo" data-v="${s.open}">${t("하기")}</button>`
-        : s.manual && !(s.lg && !can("edit", s.lg))
+        : (s.manual || !s.all) && !(s.lg && !can("edit", s.lg)) // 앱에 대상이 없어도 실제로 했으면 표시(대표 2027-01-02)
           ? `<button class="act ${s.lg ? "" : "pri"}" type="button" data-a="wkDone" data-v="${j.k}">${s.lg ? t("취소") : t("했어요")}</button>`
           : "";
     return `<div class="wk-row ${s.done ? "done" : ""}"><b class="wk-n">${i + 1}</b><div class="wk-t"><b>${t(j.n)}${wkWho(j) ? ` <i class="wk-b">${wkWho(j)}</i>` : ""}</b><small>${st}</small>${s.who.length ? `<small class="wk-who">${esc(s.who.slice(0, 5).join(", "))}${s.who.length > 5 ? " …" : ""}</small>` : ""}</div><button class="act" type="button" data-a="wkHow" data-v="${j.k}" aria-expanded="${op}">${t("방법")}</button>${go}</div>${op ? `<div class="wk-how">${t(j.how)}</div>` : ""}`;

@@ -21,7 +21,7 @@ function baInfo() {
     born = baDate(W.d.born),
     age = born ? bAgeAt(batchKey(born), TODAY) : null,
     plan = age != null ? stagePlan(age) : "";
-  return `${born ? `${kDate(born)} · ${age}${t("주령")} · ${esc(bName(batchKey(born)))} · ${t("계획")} ${esc(t(plan))}${plan !== W.b ? ` <b class="dv-warn">(${t("지금 방과 다름")})</b>` : ""}` : `<span class="sow-meta">${t("태어난 날을 넣으면 계산됩니다")}</span>`}`;
+  return `${born ? `${kDate(born)} · ${age}${t("주령")} · ${esc(bLbl(batchKey(born)))} · ${t("계획")} ${esc(t(plan))}${plan !== W.b ? ` <b class="dv-warn">(${t("지금 방과 다름")})</b>` : ""}` : `<span class="sow-meta">${t("태어난 날을 넣으면 계산됩니다")}</span>`}`;
 }
 function vBatchAdd() {
   const W = ui.ba,
@@ -118,7 +118,7 @@ function baCommit() {
   });
   save();
   W.dirty = false;
-  toast(`${bName(k)} · ${W.pen}${t("방")} ${n}${t("두")} ${t("저장했습니다")}`);
+  toast(`${bLbl(k)} · ${W.pen}${t("방")} ${n}${t("두")} ${t("저장했습니다")}`);
   return true;
 }
 function baLeave(go) {

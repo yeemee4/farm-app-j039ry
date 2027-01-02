@@ -239,7 +239,7 @@ function summary(r) {
     case "레규급여":
       return `${t("레규메이트 급여")} ${d.day}${t("일째")} · ${d.n}${t("두")} · ${d.ml}mL · ${d.time}${d.off ? " ⚠" : ""}`;
     case "폐사":
-      return `${t(d.barn)} ${d.pen ? `${d.pen}${t(isPenBarn(d.barn) ? "방" : "번 칸")} ` : ""}${t(d.stage)} ${t("폐사")} ${d.n}${t("두")} · ${t(d.cause)}${d.sow ? ` · ${d.sow}${d.stage === "모돈" ? "" : t("의 복")}` : ""}${headLedger().who[r.id] ? ` → ${bName(headLedger().who[r.id]).replace("돈군", t("돈군"))}` : ""}`;
+      return `${t(d.barn)} ${d.pen ? `${d.pen}${t(isPenBarn(d.barn) ? "방" : "번 칸")} ` : ""}${t(d.stage)} ${t("폐사")} ${d.n}${t("두")} · ${t(d.cause)}${d.sow ? ` · ${d.sow}${d.stage === "모돈" ? "" : t("의 복")}` : ""}${headLedger().who[r.id] ? ` → ${bLbl(headLedger().who[r.id])}` : ""}`;
     case "교배":
       return `${d.sow} ${t("교배")} (${t(d.round)}) · ${tn(d.semen)}`;
     case "임신확인":
@@ -282,8 +282,8 @@ function summary(r) {
       return `${d.sow} BCS ${d.score} (${t(d.when)})${d.memo ? ` · ${d.memo}` : ""}`;
     case "돈군백신":
       if (d.pens)
-        return `${t(d.barn)} ${d.pens.join("·")}${t("방")} ${tn(d.vax)}${d.batch ? ` · ${bName(d.batch)}` : ""}`;
-      return `${bName(d.batch)} ${tn(d.vax)} ${d.n}${t("두")}${d.lot ? ` · ${d.lot}` : ""}`;
+        return `${t(d.barn)} ${d.pens.join("·")}${t("방")} ${tn(d.vax)}${d.batch ? ` · ${bLbl(d.batch)}` : ""}`;
+      return `${bLbl(d.batch)} ${tn(d.vax)} ${d.n}${t("두")}${d.lot ? ` · ${d.lot}` : ""}`;
     case "재고": {
       const it = itemById(d.item) || { name: "?", unit: "" };
       return `${tn(it.name)} ${t(d.mode)} ${d.qty}${t(it.unit)}${d.memo ? ` · ${d.memo}` : ""}`;

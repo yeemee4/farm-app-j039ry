@@ -19,6 +19,8 @@ const BEFORE_RENDER = [],
 let RT = []; // RT = 최근 20번 그리기 시간(설정 '데이터 상태')
 function render() {
   document.body.classList.toggle("staff", !!me() && !can("admin")); // 직원: 설정 버튼 숨김(52 BOSS_ACTS)
+  rookieNow();
+  document.body.classList.toggle("rookie", ROOKIE && !!me()); // 신입 직원용 화면: 입력·수정 버튼 숨김(75 ROOKIE_BLOCK)
   const s = performance.now();
   BEFORE_RENDER.forEach(f => f());
   drawView();
@@ -115,19 +117,10 @@ function quickBtn(q) {
   }
   return `<button class="qbtn ${cls}${ICON_IMG[q] ? " pic" : " qx"}" type="button" data-a="input" data-v="${q}">${icon(q)}<span class="qlb">${esc(L(q))}</span><span class="cnt">${cnt}</span></button>`;
 }
-function vHome() {
-  if (ROOKIE) return vRookieHome();
-  const yMiss = missCount(addDays(TODAY, -1));
-  let h = "";
-  if (!storageOK)
-    h += `<div class="banner info"><b>!</b><span>${t("이 휴대폰에 기록이 저장되지 않고 있습니다(저장 공간 꽉 참 또는 개인정보 보호 모드). 앱을 닫지 말고 대표에게 알리세요.")}</span></div>`;
-  h += closeBanner();
-  if (false)
-    h += `<button class="banner" type="button" data-a="goClose" data-v="${addDays(TODAY, -1)}"><b>${t("어제 미입력")} ${yMiss}</b><span>${t("눌러서 입력하거나 ‘없음’으로 마감하세요")} ›</span></button>`;
-  h += dayCard() + wxHome() + questGauge(buildTodos());
+// 모돈 상태 칸 줄(홈 · 신입 직원용 홈이 함께 씀)
+function sowStatusRow() {
   const c = statusCounts();
-  h += `<div class="homegrid"><div>`;
-  h +=
+  return (
     `<div class="sec-t">${t("모돈 상태")} <button type="button" data-a="tab" data-v="sows">${t("모돈 보기")} ›</button></div><div class="statusrow">` +
     [
       ["heat", "발정 관찰"],
@@ -144,7 +137,20 @@ function vHome() {
           `<button type="button" class="sbox ${k === "heat" && c.heat ? "hot" : ""}" data-a="sowFilter" data-v="${k === "heat" ? "발정관찰" : k}"><small>${t(l)}</small><b>${c[k] || 0}</b></button>`
       )
       .join("") +
-    `</div>`;
+    `</div>`
+  );
+}
+function vHome() {
+  if (ROOKIE) return vRookieHome();
+  const yMiss = missCount(addDays(TODAY, -1));
+  let h = "";
+  if (!storageOK)
+    h += `<div class="banner info"><b>!</b><span>${t("이 휴대폰에 기록이 저장되지 않고 있습니다(저장 공간 꽉 참 또는 개인정보 보호 모드). 앱을 닫지 말고 대표에게 알리세요.")}</span></div>`;
+  h += closeBanner();
+  if (false)
+    h += `<button class="banner" type="button" data-a="goClose" data-v="${addDays(TODAY, -1)}"><b>${t("어제 미입력")} ${yMiss}</b><span>${t("눌러서 입력하거나 ‘없음’으로 마감하세요")} ›</span></button>`;
+  h += dayCard() + wxHome() + questGauge(buildTodos());
+  h += `<div class="homegrid"><div>` + sowStatusRow();
   h += amHomeCard();
   h += `<div class="sec-t">${t("즐겨찾기")}</div><div class="qgrid q4">${QUICK.filter(
     q => !(state.labels.hide || {})[q]
@@ -283,7 +289,7 @@ function openTodo(k) {
       if (it.hz)
         return `<div class="sow ${log ? "done" : ""}"><div class="sow-top"><b>💉 ${esc(tn(it.hz.name))}</b><span class="dd">${it.hz.sows.length}${t("두")}</span></div><div class="sow-meta">${esc(it.label)}</div><div class="sow-meta">${it.hz.sows.map(esc).join(", ")}</div>${ck}</div>`;
       if (it.mv)
-        return `<div class="sow ${log ? "done" : ""}"><div class="sow-top"><b>${bName(it.mv.b.k)} · ${t(it.mv.from)} → ${t(it.mv.to)}</b></div><div class="sow-meta">${esc(it.label)}</div><div class="acts"><button class="act pri" type="button" data-a="mvIn" data-v="${esc(it.mv.key)}">${t("이동 기록")}</button></div>${ck}</div>`;
+        return `<div class="sow ${log ? "done" : ""}"><div class="sow-top"><b>${bLbl(it.mv.b.k)} · ${t(it.mv.from)} → ${t(it.mv.to)}</b></div><div class="sow-meta">${esc(it.label)}</div><div class="acts"><button class="act pri" type="button" data-a="mvIn" data-v="${esc(it.mv.key)}">${t("이동 기록")}</button></div>${ck}</div>`;
       if (it.rgm)
         return `<div class="sow"><div class="sow-top"><b>${t("정시 교배")}</b></div><div class="sow-meta">${esc(it.label)}</div><div class="acts"><button class="act pri" type="button" data-a="rgmOpen" data-v="${esc(it.rgm)}">${t("교배 기록")}</button></div></div>`;
       if (it.rg)
@@ -293,7 +299,7 @@ function openTodo(k) {
       if (it.feed)
         return `<div class="sow ${log ? "done" : ""}"><div class="sow-top"><b>${esc(tn(it.feed.f))}</b><span class="dd" style="color:${it.sev === "bad" ? "var(--red)" : "var(--amber)"}">${it.feed.days}${t("일분")}</span></div><div class="sow-meta">${it.label}</div>${fcBoss() ? `<div class="acts"><button class="act pri" type="button" data-a="input" data-v="사료">${t("입고 기록")}</button></div>` : ""}${ck}</div>`;
       if (it.fc)
-        return `<div class="sow ${log ? "done" : ""}"><div class="sow-top"><b>${bName(it.fc.b.k)} → ${esc(tn(it.fc.p.feed))}</b><span class="dd">${t(stagePlan(bAge(it.fc.b)))}</span></div><div class="sow-meta">${it.label}</div>${ck}</div>`;
+        return `<div class="sow ${log ? "done" : ""}"><div class="sow-top"><b>${bLbl(it.fc.b.k)} → ${esc(tn(it.fc.p.feed))}</b><span class="dd">${t(stagePlan(bAge(it.fc.b)))}</span></div><div class="sow-meta">${it.label}</div>${ck}</div>`;
       if (it.am)
         return `<div class="sow"><div class="sow-top"><b>${esc(t(it.am.barn))}</b><span class="dd" style="color:${it.sev === "bad" ? "var(--red)" : it.sev === "warn" ? "var(--amber)" : "var(--muted)"}">${t("미점검")}</span></div><div class="sow-meta">${it.label}</div><div class="acts"><button class="act pri" type="button" data-a="tab" data-v="morning">${t("아침 점검")}</button></div></div>`;
       if (it.fdv)
@@ -303,7 +309,7 @@ function openTodo(k) {
       if (it.cm)
         return `<div class="sow"><div class="sow-top"><b>${esc(L(it.cm.type))}</b><span class="dd" style="color:var(--red)">${kDate(it.cm.day)}</span></div><div class="sow-meta">${it.label}</div><div class="acts"><button class="act pri" type="button" data-a="input" data-v="${it.cm.type}" data-date="${it.cm.day}">${t("입력")}</button><button class="act warn" type="button" data-a="cmZero" data-v="${it.cm.day}|${it.cm.type}">${t("없음")}</button></div></div>`;
       if (it.ho)
-        return `<div class="sow ${log ? "done" : ""}"><div class="sow-top"><b>${esc(hoText(it.ho))}</b></div><div class="sow-meta">${it.label}</div>${ck}</div>`;
+        return `<div class="sow ${log ? "done" : ""}"><div class="sow-top"><b>${esc(hoText(it.ho))}</b></div><div class="sow-meta">${it.label}</div>${hoCheck(it.ho, ck, x.k)}</div>`;
       if (it.ann)
         return `<div class="sow ${log ? "done" : ""}"><div class="sow-top"><b>${esc(tn(it.ann.name))}</b><span class="dd" style="color:${it.sev === "bad" ? "var(--red)" : "var(--amber)"}">${t("연간 일괄")}</span></div><div class="sow-meta">${it.label}</div>${ck}</div>`;
       if (it.order)

@@ -115,7 +115,7 @@ function vBreed() {
     <div><small>${t("재발·공태")}</small><b>${cnt("재발공태")}</b><small>${t("지금")}</small></div></div>`;
   const sem = Object.entries(B.sem).sort((a, b) => b[1].n - a[1].n);
   if (sem.length)
-    h += `<div class="panel">${sem.map(([k, o]) => `<div class="setrow"><span>${esc(k)}</span><span><b>${Math.round((o.ok / o.n) * 100)}%</b> <small class="sow-meta">${o.ok}/${o.n}${t("복")}</small></span></div>`).join("")}</div>`;
+    h += `<div class="panel">${sem.map(([k, o]) => `<div class="setrow"><span>${esc(tn(k))}</span><span><b>${Math.round((o.ok / o.n) * 100)}%</b> <small class="sow-meta">${o.ok}/${o.n}${t("복")}</small></span></div>`).join("")}</div>`;
   return h;
 }
 Object.assign(A, {

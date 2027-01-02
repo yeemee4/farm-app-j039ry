@@ -124,6 +124,7 @@ const tdKey = (k, target) =>
   k === "annual" ||
   k === "feedchg" ||
   k === "handover" ||
+  k === "hocheck" ||
   k === "bcsdue"
     ? `${k}|${target}`
     : `${TODAY}|${k}|${target}`;

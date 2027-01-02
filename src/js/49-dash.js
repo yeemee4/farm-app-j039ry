@@ -247,7 +247,7 @@ const DASH_P = {
           c = x.days == null ? "#6b7684" : x.days <= 2 ? DST.crit : x.days <= o ? DST.warn : DST.good,
           [lL, lR] = binLevels(b, Math.min(x.kg || 0, b.cap)),
           P = binPx(b);
-        return `<button type="button" class="d-bin" data-a="dashBin" data-v="${i}"><svg viewBox="0 ${P.B - 238} 120 242" aria-hidden="true">${binSvg(b, "d" + i, lL, lR, c, 0, "var(--fg)", "var(--tr)")}</svg><b>${esc(b.short || b.name.replace(" 빈", ""))}</b><span>${x.kg == null ? "—" : (Math.min(x.kg, b.cap) / 1000).toFixed(1) + "t"}</span><em style="color:${c}">${x.days == null ? t("기록 필요") : x.days + t("일")}${x.days != null && x.days <= o ? " ⚠" : ""}</em></button>`;
+        return `<button type="button" class="d-bin" data-a="dashBin" data-v="${i}"><svg viewBox="0 ${P.B - 238} 120 242" aria-hidden="true">${binSvg(b, "d" + i, lL, lR, c, 0, "var(--fg)", "var(--tr)")}</svg><b>${esc(tn(b.short || b.name.replace(" 빈", "")))}</b><span>${x.kg == null ? "—" : (Math.min(x.kg, b.cap) / 1000).toFixed(1) + "t"}</span><em style="color:${c}">${x.days == null ? t("기록 필요") : x.days + t("일")}${x.days != null && x.days <= o ? " ⚠" : ""}</em></button>`;
       })
       .join("")}</div>`;
     return [
@@ -257,7 +257,7 @@ const DASH_P = {
         `<div class="d-bars">${R.slice(0, 4)
           .map(x => {
             const c = x.days <= 2 ? DST.crit : x.days <= o ? DST.warn : DST.good;
-            return `<button type="button" class="d-bar" data-a="dashFeed" data-v="${esc(x.f)}"><span>${esc(x.f)}</span><div class="d-track"><div class="d-fill" style="width:${Math.min(100, (x.days / mx) * 100)}%;background:${c}"></div></div><span class="d-v"><b>${x.days}${t("일")}</b>${x.days <= o ? " ⚠" : ""}</span></button>`;
+            return `<button type="button" class="d-bar" data-a="dashFeed" data-v="${esc(x.f)}"><span>${esc(tn(x.f))}</span><div class="d-track"><div class="d-fill" style="width:${Math.min(100, (x.days / mx) * 100)}%;background:${c}"></div></div><span class="d-v"><b>${x.days}${t("일")}</b>${x.days <= o ? " ⚠" : ""}</span></button>`;
           })
           .join("")}</div>`
     ];
@@ -407,8 +407,8 @@ function vDash() {
   let h = `<div class="dash ${side.length ? "has-side" : ""} ${strip.length ? "has-strip" : ""}" style="--dc:${cols};--dr:${rows}">`;
   h += `<header class="d-top"><div class="d-brand">${esc(FARM.name)} · ${t(D === TODAY ? "오늘" : "내일")}<small>${kDate(D)} · W${isoWeek(D).w}</small></div><div class="d-warns">${al.replace(/bd-al wx/g, "d-warn")}</div>`;
   h += wc
-    ? `<div class="d-wx">${wxPic(D === TODAY ? wc.weather_code : wd.code)}<b>${D === TODAY ? Math.round(wc.temperature_2m) + "℃" : ""}</b><span>${FARM.place} · ${t(WXC(D === TODAY ? wc.weather_code : wd.code))}<br>${wd.min} ~ ${wd.max}℃ · ${t("바람")} ${Math.round((D === TODAY ? wc.wind_speed_10m : wd.wind) / 3.6)}m/s</span></div>`
-    : `<div class="d-wx"><span>${FARM.place} · ${t("날씨 불러오는 중")}</span></div>`;
+    ? `<div class="d-wx">${wxPic(D === TODAY ? wc.weather_code : wd.code)}<b>${D === TODAY ? Math.round(wc.temperature_2m) + "℃" : ""}</b><span>${t(FARM.place)} · ${t(WXC(D === TODAY ? wc.weather_code : wd.code))}<br>${wd.min} ~ ${wd.max}℃ · ${t("바람")} ${Math.round((D === TODAY ? wc.wind_speed_10m : wd.wind) / 3.6)}m/s</span></div>`
+    : `<div class="d-wx"><span>${t(FARM.place)} · ${t("날씨 불러오는 중")}</span></div>`;
   h += `<div class="d-right"><div class="d-clock">${pad(now.getHours())}:${pad(now.getMinutes())}</div><div class="d-ctl"><button type="button" class="${D === TODAY ? "on" : ""}" data-a="bDay" data-v="today">${t("오늘")}</button><button type="button" class="${D === tmr ? "on" : ""}" data-a="bDay" data-v="tmr">${t("내일")}</button><button type="button" data-a="tvMode">${tv ? t("TV 끄기") : t("TV 전체 화면")}</button></div></div></header>`;
   if (dashPhoneL()) {
     const all = [...side.filter(k => k === "todo"), ...main, ...strip, ...side.filter(k => k !== "todo")],

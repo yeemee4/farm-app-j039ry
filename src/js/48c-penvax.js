@@ -42,7 +42,7 @@ function vPenVax() {
   if (mv)
     h += `<div class="banner warn-b"><b>${esc(t(mv[0]))} ${mv[1]}${t("방")}</b><span>${t("옮겨 갈 방을 누르세요")} · <button type="button" class="sbtn" data-a="pvMove" data-v="">${t("취소")}</button></span></div>`;
   else if (W.batch)
-    h += `<div class="banner info"><span><b>${esc(bName(W.batch))}</b> · ${t("이 돈군이 있는 방을 누르세요")}</span></div>`;
+    h += `<div class="banner info"><span><b>${esc(bLbl(W.batch))}</b> · ${t("이 돈군이 있는 방을 누르세요")}</span></div>`;
   h += `<div class="chips">${PEN_BARNS()
     .map(
       b =>
@@ -53,7 +53,7 @@ function vPenVax() {
     h += `<div class="sec-t">${t("어떤 백신인가요?")}</div><div class="chips pv-vx">${state.cfg.prog
       .map(
         p =>
-          `<button type="button" class="chip ${W.vax.includes(p.name) ? "on" : ""}" data-a="pvVax" data-v="${esc(p.name)}">${esc(t(p.name))}</button>`
+          `<button type="button" class="chip ${W.vax.includes(p.name) ? "on" : ""}" data-a="pvVax" data-v="${esc(p.name)}">${esc(tn(p.name))}</button>`
       )
       .join(
         ""

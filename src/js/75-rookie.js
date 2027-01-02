@@ -1,10 +1,28 @@
 /* ================= 신입 직원용 화면 (대표 요청 2026-12-30) =================
    더보기 › 신입 직원용 화면 = 이 휴대폰만 쉬운 화면으로(localStorage, 동기화 안 함) · 앱을 다시 열어도 그대로
-   홈·할 일·모돈 현황판(종이 카드, 보기만)·배치도(보기만)·백신 병 사진(보기만)·모든 기록(타임라인, 보기만, 대표 2027-01-01) · 오늘 입력은 ROOKIE_Q 만 · 끄기는 대표·팀장 계정만 (go·openInput·renderTabs·vHome·클릭(32)에서 확인)
-   홈: 나에게 맡긴 일 → 입력 7종 → 모돈 번호 찾기(보기만) → 오늘 내가 한 일 → 인계 메모 → 다른 할 일 */
+   홈(요일 할 일·날씨·퀘스트·모돈 상태·아침 점검까지 일반 홈과 같이 보임, 대표 2027-01-02)·할 일·모돈·돈군·더보기 모두 보기만 · 오늘 입력은 ROOKIE_Q 만 · 끄기는 대표·팀장 계정만 (go·openInput·renderTabs·vHome·클릭(32)에서 확인)
+   홈: 나에게 맡긴 일 → 입력 7종 → 모돈 번호 찾기(보기만) → 오늘 내가 한 일 → 업무 지시 → 다른 할 일 */
 const ROOKIE_KEY = KEY + "-rookie",
-  ROOKIE_NAV = ["home", "todo", "sows"],
-  ROOKIE_TABS = ["home", "todo", "sows", "sow", "barnmap", "input", "morning", "feedchk", "week", "vaxs", "tl"],
+  ROOKIE_NAV = ["home", "todo", "sows", "batch", "more"],
+  ROOKIE_TABS = [
+    "home",
+    "todo",
+    "sows",
+    "sow",
+    "barnmap",
+    "input",
+    "morning",
+    "feedchk",
+    "week",
+    "vaxs",
+    "tl",
+    "batch",
+    "more",
+    "drug",
+    "board",
+    "cal",
+    "breed"
+  ],
   ROOKIE_BLOCK = [
     "bmMove",
     "stallPut",
@@ -16,8 +34,13 @@ const ROOKIE_KEY = KEY + "-rookie",
     "sowAdd",
     "loc",
     "peOpen",
-    "scEdit"
-  ], // 배치도·모돈 현황판은 보기만
+    "scEdit",
+    ...(
+      "del delOk cullPlan cullPlanSave cullPlanDel cullDo cullUndo cullUndoOk cullConfirm dfOpen dfSet dfBack vaxAll penSave penVax nurseTog fosOpen fosSave holdOpen holdSave holdOff " +
+      "itemHide niOpen niSave memoSave vxSave vxCount vxAdd vxN pvSave pvClear pvMove skN skSave cntN cntSave batchAdd baSave saSave iniStall initGo cmZero decNone decSave photoDel " +
+      "reguEmpty reguNew reguSave reguFeed reguStop reguUnstop rgmOpen rgmSave mbAdd mbDel"
+    ).split(" ")
+  ], // 성적(stats)은 아직 한국어뿐이라 신입 화면에 없음 · 보기는 일반 화면과 같고 입력·수정만 막음(대표 2027-01-02 ‘기능은 살아 있고 입력 수정만 안 되는 느낌’)
   ROOKIE_Q = ["폐사", "이동", "사료", "특이사항"],
   ROOKIE_NO = "신입 직원용 화면에서는 쓸 수 없어요";
 let ROOKIE = (() => {
@@ -27,6 +50,11 @@ let ROOKIE = (() => {
     return false;
   }
 })();
+// 막는 버튼은 아예 안 보이게(누르면 막는 것은 32 클릭 한 곳)
+document.head.insertAdjacentHTML(
+  "beforeend",
+  `<style>${[...ROOKIE_BLOCK.map(a => `[data-a="${a}"]`), `[data-a="input"]${ROOKIE_Q.map(q => `:not([data-v="${q}"])`).join("")}`, ...["penvax", "settings", "bcsmap", "gfeed"].map(v => `[data-a="tab"][data-v="${v}"]`)].map(x => "body.rookie " + x).join(",")}{display:none!important}</style>`
+);
 const rookieNo = () => t(ROOKIE_NO);
 // 작업자는 대표가 계정마다 정한 값(state.rk[계정 id] 1·0, 설정 › 계정, 모든 휴대폰에 동기화)이 먼저, 안 정했으면 신입용이 기본 · 대표·팀장은 이 휴대폰 값 (대표 2027-01-01 ‘직원이 직접 켜고 끌 수 있더라’)
 let rookieHere = ROOKIE;
@@ -44,15 +72,17 @@ function rookieSet(on) {
 function vRookieHome() {
   const m = me() || {},
     all = sortTodos(buildTodos().filter(x => x.k !== "am")),
-    mine = all.filter(x => assignOf(TODAY, x.k) === m.name),
-    rest = all.filter(x => assignOf(TODAY, x.k) !== m.name),
+    isMine = x => x.k === "handover" || assignOf(TODAY, x.k) === m.name, // 업무 지시는 늘 위에
+    mine = all.filter(isMine),
+    rest = all.filter(x => !isMine(x)),
     q = ui.rkQ || "",
     found = q ? activeSows().filter(s => s.id.replace(/\D/g, "").includes(q.replace(/\D/g, ""))) : [],
     myRecs = state.records
       .filter(r => r.workDate === TODAY && r.user === state.user)
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   let h = `<div class="rk-hi"><span>🔰</span><b>${m.role === "worker" ? esc(pTitle(m)) : t("신입 직원용 화면")}</b><button type="button" class="rk-off" data-a="rookieOff">${t("끄기")}</button></div>`;
-  h += dayCard() + questGauge(buildTodos()) + amHomeCard();
+  h += dayCard() + wxHome() + questGauge(buildTodos()) + sowStatusRow();
+  h += `<div class="sec-t">${t("아침 점검")}</div>` + amHomeCard() + amBarnRow();
   h += `<div class="sec-t">${t("나에게 맡긴 일")}</div>`;
   h += mine.length ? mine.map(todoBtn).join("") : `<div class="empty">${t("오늘 나에게 맡긴 일이 없습니다.")}</div>`;
   h += `<div class="sec-t">${t("즐겨찾기")}</div><div class="qgrid">${ROOKIE_Q.filter(
@@ -63,7 +93,7 @@ function vRookieHome() {
   h += `<button class="act" type="button" data-a="tab" data-v="barnmap" style="width:100%;padding:12px;margin-top:8px">🗺 ${t("돈사 배치도 보기")}</button>`;
   h += `<button class="act" type="button" data-a="tab" data-v="vaxs" style="width:100%;padding:12px;margin-top:8px">💉 ${t("백신 병 보기")}</button>`;
   h += `<button class="act" type="button" data-a="tab" data-v="tl" style="width:100%;padding:12px;margin-top:8px">📒 ${t("모든 기록 보기")}</button>`; // 보기만(삭제·수정 없음, vTimeline 30)
-  h += `<div class="sec-t">${t("모돈 번호 찾기")}</div><div class="panel"><div class="row2"><input type="text" id="rkQ" inputmode="numeric" value="${esc(q)}" placeholder="${t("번호 (예: 6-001 또는 001)")}" aria-label="${t("모돈 번호 찾기")}"><button class="act pri" type="button" data-a="rkFind">${t("찾기")}</button></div>`;
+  h += `<div class="sec-t">${t("모돈 번호 찾기")}</div><div class="panel"><div class="row2"><input type="text" id="rkQ" inputmode="numeric" value="${esc(q)}" placeholder="${t("번호 (예: 6-001 또는 001)")}" aria-label="${t("모돈 번호 찾기")}"><button class="act pri" type="button" data-a="rkFind" style="white-space:nowrap">${t("찾기")}</button></div>`;
   if (q)
     h += found.length
       ? found
@@ -84,7 +114,7 @@ function vRookieHome() {
         )
         .join("")}</div>`
     : `<div class="empty">${t("오늘 입력한 기록이 없습니다.")}</div>`;
-  h += `<div class="sec-t">${t("인계 메모")}</div>` + hoBox();
+  h += `<div class="sec-t">${t("업무 지시")}</div>` + hoBox();
   h += `<div class="sec-t">${t("다른 할 일")} <button type="button" data-a="tab" data-v="todo">${t("전체 보기")} ›</button></div>`;
   h += rest.length ? rest.slice(0, 6).map(todoBtn).join("") : `<div class="empty">${t("오늘 할 일이 없습니다.")}</div>`;
   return h;
