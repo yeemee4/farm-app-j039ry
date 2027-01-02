@@ -1245,7 +1245,7 @@ const ICON_IMG={"BCS": "data:image/webp;base64,UklGRmQIAABXRUJQVlA4IFgIAAAQKgCdA
 const BUILD_TAGS=true;
 const MODE="setup";
 const ENV="prod";
-const BUILD_AT="01-02 13:00";
+const BUILD_AT="01-02 13:11";
 /* ================= 농장 설정 (비담농장) =================
    농장마다 다른 값은 모두 여기. 피드백으로 바뀌는 값은 이 파일만 고친다. */
 const APP_VER = "v1.0";
@@ -1492,7 +1492,7 @@ FARM.confirm = [
 // 확인 끝: 포세리스 = 콕시듐·철분 복합제 · 포대 1포 20kg · 아침 점검 목표 온도는 지금 값 · 날씨 경고 = 영하권 진입 전날·37℃ 이상
 
 // 늘 대표가 맡는 할 일 묶음(날마다 담당을 안 눌러도 대표 · 그날 따로 정하면 그 사람) (대표 2027-01-01)
-FARM.bossTodo = ["regunew", "annual", "feedord", "binempty"];
+FARM.bossTodo = ["hocheck", "regunew", "annual", "feedord", "binempty"];
 
 // 백신 준비물 기본값 (대표 설정 › 백신·주사침 준비물에서 고침)
 FARM.supply = {
@@ -2450,6 +2450,7 @@ const tdKey = (k, target) =>
   k === "annual" ||
   k === "feedchg" ||
   k === "handover" ||
+  k === "hocheck" ||
   k === "bcsdue"
     ? `${k}|${target}`
     : `${TODAY}|${k}|${target}`;
@@ -3577,8 +3578,10 @@ function vMore() {
     ["board", "현황판 (TV)", "내일 할 일 · 담당 · 회의 메모", ""],
     ["tl", "타임라인", "모든 기록을 시간순으로", ""],
     ["settings", "설정", "언어, 가이드, 계정·목록·기준(대표)", ""]
-  ];
-  const rookie = `<button class="mitem" type="button" data-a="rookieOn"><span class="ic" style="background:var(--accent-soft);color:var(--accent)">🔰</span><span><b>${t("신입 직원용 화면")}</b><small>${t("꼭 필요한 기능만 보이는 쉬운 화면")}</small></span><span>›</span></button>`;
+  ].filter(x => !ROOKIE || ROOKIE_TABS.includes(x[0]));
+  const rookie = ROOKIE
+    ? ""
+    : `<button class="mitem" type="button" data-a="rookieOn"><span class="ic" style="background:var(--accent-soft);color:var(--accent)">🔰</span><span><b>${t("신입 직원용 화면")}</b><small>${t("꼭 필요한 기능만 보이는 쉬운 화면")}</small></span><span>›</span></button>`;
   return `<div class="pagehd"><h2>${t("더보기")}</h2></div><div class="more">${items.map(([k, ti, d, s]) => `<button class="mitem" type="button" data-a="tab" data-v="${k}"><span class="ic" style="background:var(--accent-soft);color:var(--accent)"><svg viewBox="0 0 24 24" style="width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round">${ICONS[k]}</svg></span><span><b>${esc(navLabel(k))}</b><small>${t(d)}</small></span>${s ? `<span class="soon">${s}</span>` : "<span>›</span>"}</button>`).join("")}${rookie}</div>`;
 }
 
@@ -4068,6 +4071,8 @@ function weekStart(s) {
   const wd = (t.getUTCDay() + 6) % 7;
   return addDays(s, -wd);
 }
+// 화면에 보일 돈군 이름(작업자 언어). 기록·알림에 남길 때는 bName
+const bLbl = k => bName(k).replace("돈군", t("돈군"));
 function bName(k) {
   const i = isoWeek(k),
     c = isoWeek(TODAY);
@@ -4417,7 +4422,8 @@ function todoIsCheck(k) {
 // 할 일 묶음 기본 순위 (대표 설정 › 할 일 순서에서 바꿈)
 const TODO_KINDS = [
   ["pending", "폐사 조치 판단 대기"],
-  ["handover", "인계 메모"],
+  ["handover", "업무 지시"],
+  ["hocheck", "지시 확인 (대표)"],
   ["closemiss", "기록 누락"],
   ["binempty", "사료 빈 비었음 · 입고 확인"],
   ["regu", "레규메이트 급여 (발정동기화)"],
@@ -4728,7 +4734,7 @@ Object.assign(A, {
 /* ================= 할 일 미루기 (대표 2027-01-01 ‘미루더라도 어느 날짜로 미뤘는지 정할 수 있어야’) =================
    state.defer[‘묶음|대상’] = {to 날짜, k, n 이름, by, at} · 그 날짜 전까지 할 일·퀘스트·알림에서 빠지고 그날 다시 나옴 · 주간 달력에 표시
    거르는 곳은 buildTodos0(20) 한 곳. 매일 그날 해야 하는 일은 못 미룸(NO_DEFER) */
-const NO_DEFER = ["am", "feedchk", "closemiss", "regu", "regumate", "pending", "order"];
+const NO_DEFER = ["am", "feedchk", "closemiss", "regu", "regumate", "pending", "order", "hocheck"];
 const dfKey = (k, it) => `${k}|${itemTarget(it)}`;
 const dfOf = (k, it) => (state.defer || {})[dfKey(k, it)];
 const dfHidden = (k, it) => {
@@ -5539,7 +5545,7 @@ function vBarnMap() {
     { S, occ, over } = barnOcc(b),
     n = Object.keys(occ).length,
     auto = Object.values(occ).some(o => o.auto);
-  let h = `<div class="pagehd"><button class="back" type="button" data-a="tab" data-v="${FARM.pens[b] && !ROOKIE ? "batch" : "sows"}">‹ ${t(FARM.pens[b] && !ROOKIE ? "돈군" : "모돈")}</button><h2>${t("돈사 배치도")}</h2><button class="act" type="button" data-a="tab" data-v="board" style="margin-left:auto">${t("현황판에서 보기")} ›</button></div>`;
+  let h = `<div class="pagehd"><button class="back" type="button" data-a="tab" data-v="${FARM.pens[b] ? "batch" : "sows"}">‹ ${t(FARM.pens[b] ? "돈군" : "모돈")}</button><h2>${t("돈사 배치도")}</h2><button class="act" type="button" data-a="tab" data-v="board" style="margin-left:auto">${t("현황판에서 보기")} ›</button></div>`;
   h += `<div class="chipwrap bm-barns">${B.map(x => {
     const c = barnOcc(x);
     return `<button type="button" class="chip ${x === b ? "on" : ""}" data-a="bmBarn" data-v="${esc(x)}">${esc(t(x))} ${FARM.pens[x] ? pensOf(x).length + t("방") : Object.keys(c.occ).length + "/" + c.S.length}</button>`;
@@ -5840,7 +5846,7 @@ Object.assign(A, {
       step = (k, l, val) =>
         `<div class="setrow"><span><b>${t(l)}</b></span><div class="stepper"><button type="button" data-a="vxN" data-v="-1" aria-label="${t("줄이기")}">−</button><input type="number" inputmode="numeric" min="0" id="${k}" value="${val ?? ""}" placeholder="?" aria-label="${t(l)}"><button type="button" data-a="vxN" data-v="1" aria-label="${t("늘리기")}">+</button></div></div>`;
     $("#sheetRoot").innerHTML =
-      `<div class="scrim" data-a="scrim"><div class="sheet"><div class="sh-hd"><h2>${esc(t(b))} ${id}${t("방")}</h2><button class="x" type="button" data-a="closeSheet">${t("닫기")}</button></div><div class="sh-bd"><div class="pen-big">${w != null ? `${w}${t("주령")}` : t("주령 모름")}</div>${x ? (ROOKIE ? `<div class="sow-meta">${esc(bName(x.k))}</div>` : batchCard(x)) : `<div class="sow-meta">${t("아직 돈군이 정해지지 않은 방")}</div>`}
+      `<div class="scrim" data-a="scrim"><div class="sheet"><div class="sh-hd"><h2>${esc(t(b))} ${id}${t("방")}</h2><button class="x" type="button" data-a="closeSheet">${t("닫기")}</button></div><div class="sh-bd"><div class="pen-big">${w != null ? `${w}${t("주령")}` : t("주령 모름")}</div>${x ? (ROOKIE ? `<div class="sow-meta">${esc(bLbl(x.k))}</div>` : batchCard(x)) : `<div class="sow-meta">${t("아직 돈군이 정해지지 않은 방")}</div>`}
       ${penDeadBox(b, id)}<div class="sec-t">${t("맞은 백신")}</div><div>${H.length ? H.map(h => `<span class="sd done">${esc(t(h.vax))} ${kDate(h.day)}</span>`).join(" ") : `<small class="sow-meta">${t("맞은 기록 없음")}</small>`}</div>${
         ROOKIE || !penMine(v)
           ? ""
@@ -9673,12 +9679,12 @@ function batchCard(b) {
     lastDone = [...vs].reverse().find(v => v.st === "done"),
     next = vs.find(v => v.st !== "done" && v.st !== "skip"),
     bad = vs.some(v => v.st === "late" || v.st === "part");
-  return `<div class="batch ${bad ? "bad" : ""}"><div class="bt"><b>${bName(b.k)} <small class="ago">· ${bAgo(b.k)}</small></b><span class="stage ${age < state.cfg.stage[0][1] ? "c-lac" : "c-preg"}">${t(stagePlan(age))}</span></div>
+  return `<div class="batch ${bad ? "bad" : ""}"><div class="bt"><b>${bLbl(b.k)} <small class="ago">· ${bAgo(b.k)}</small></b><span class="stage ${age < state.cfg.stage[0][1] ? "c-lac" : "c-preg"}">${t(stagePlan(age))}</span></div>
       <div class="sow-meta">${kDate(b.k)} ${t("주 분만")} · ${b.manual ? `${t("초기 등록")} ${b.litters || "-"}${t("복")}` : `${b.f.length}${t("복")}`} · ${age}${t("주령")} · ${t("약")} ${bHeads(b, age).toLocaleString()}${t("두")}</div>
       <div class="sow-meta">${t("돈방")}: <b>${batchPens(b.k) || t("방 번호 없음")}</b></div>
-      <div class="vsteps">${vs.map(v => `<span class="sd ${VST[v.st][0]}" title="${v.p.name} ${v.done}/${v.need}두">${v.p.name}${v.st === "partnow" || v.st === "part" ? ` ${Math.round((v.done / v.need) * 100)}%` : v.st === "late" ? " !" : ""}</span>`).join("")}</div>
-      <div class="sow-meta">${t("마지막 완료")}: <b>${lastDone ? lastDone.p.name : t("없음")}</b> · ${t("다음")}: <b>${next ? `${next.p.name} (${kDate(next.due)} ${t("주")})` : t("모두 완료")}</b></div>
-      ${next ? `<div class="acts"><button class="act ${["due", "partnow", "late", "part"].includes(next.st) ? "pri" : ""}" type="button" data-a="input" data-v="돈군백신" data-batch="${b.k}" data-vax="${next.p.name}">${next.p.name} ${t("기록")}</button></div>` : ""}</div>`;
+      <div class="vsteps">${vs.map(v => `<span class="sd ${VST[v.st][0]}" title="${esc(tn(v.p.name))} ${v.done}/${v.need}두">${esc(tn(v.p.name))}${v.st === "partnow" || v.st === "part" ? ` ${Math.round((v.done / v.need) * 100)}%` : v.st === "late" ? " !" : ""}</span>`).join("")}</div>
+      <div class="sow-meta">${t("마지막 완료")}: <b>${lastDone ? esc(tn(lastDone.p.name)) : t("없음")}</b> · ${t("다음")}: <b>${next ? `${esc(tn(next.p.name))} (${kDate(next.due)} ${t("주")})` : t("모두 완료")}</b></div>
+      ${next ? `<div class="acts"><button class="act ${["due", "partnow", "late", "part"].includes(next.st) ? "pri" : ""}" type="button" data-a="input" data-v="돈군백신" data-batch="${b.k}" data-vax="${next.p.name}">${esc(tn(next.p.name))} ${t("기록")}</button></div>` : ""}</div>`;
 }
 // 이 돈사에 있는 돈군: 방이 정해졌으면 그 방의 돈사, 아니면 주령으로 계산한 돈사
 function barnBatches(n) {
@@ -10279,7 +10285,7 @@ function vPenVax() {
   if (mv)
     h += `<div class="banner warn-b"><b>${esc(t(mv[0]))} ${mv[1]}${t("방")}</b><span>${t("옮겨 갈 방을 누르세요")} · <button type="button" class="sbtn" data-a="pvMove" data-v="">${t("취소")}</button></span></div>`;
   else if (W.batch)
-    h += `<div class="banner info"><span><b>${esc(bName(W.batch))}</b> · ${t("이 돈군이 있는 방을 누르세요")}</span></div>`;
+    h += `<div class="banner info"><span><b>${esc(bLbl(W.batch))}</b> · ${t("이 돈군이 있는 방을 누르세요")}</span></div>`;
   h += `<div class="chips">${PEN_BARNS()
     .map(
       b =>
@@ -10290,7 +10296,7 @@ function vPenVax() {
     h += `<div class="sec-t">${t("어떤 백신인가요?")}</div><div class="chips pv-vx">${state.cfg.prog
       .map(
         p =>
-          `<button type="button" class="chip ${W.vax.includes(p.name) ? "on" : ""}" data-a="pvVax" data-v="${esc(p.name)}">${esc(t(p.name))}</button>`
+          `<button type="button" class="chip ${W.vax.includes(p.name) ? "on" : ""}" data-a="pvVax" data-v="${esc(p.name)}">${esc(tn(p.name))}</button>`
       )
       .join(
         ""
@@ -10497,7 +10503,7 @@ function vStockBook() {
     const v = P.d[it.id],
       lack = skLack(it, q),
       day = skDay(it, P.date),
-      nm = it.per ? `<b>${esc(t(it.grp))}</b><small>${esc(tn(it.name))}</small>` : `<b>${esc(t(it.name))}</b>`,
+      nm = it.per ? `<b>${esc(tn(it.grp))}</b><small>${esc(tn(it.name))}</small>` : `<b>${esc(tn(it.name))}</b>`,
       u = esc(t(it.unit));
     return `<tr><td>${nm}${day ? `<small class="sk-day">${day}</small>` : ""}</td>
       <td>${q === null ? `<span class="sow-meta">${t("모름")}</span>` : `<b>${q}</b><small>${u}</small>`}</td>
@@ -10870,7 +10876,7 @@ const DASH_P = {
           c = x.days == null ? "#6b7684" : x.days <= 2 ? DST.crit : x.days <= o ? DST.warn : DST.good,
           [lL, lR] = binLevels(b, Math.min(x.kg || 0, b.cap)),
           P = binPx(b);
-        return `<button type="button" class="d-bin" data-a="dashBin" data-v="${i}"><svg viewBox="0 ${P.B - 238} 120 242" aria-hidden="true">${binSvg(b, "d" + i, lL, lR, c, 0, "var(--fg)", "var(--tr)")}</svg><b>${esc(b.short || b.name.replace(" 빈", ""))}</b><span>${x.kg == null ? "—" : (Math.min(x.kg, b.cap) / 1000).toFixed(1) + "t"}</span><em style="color:${c}">${x.days == null ? t("기록 필요") : x.days + t("일")}${x.days != null && x.days <= o ? " ⚠" : ""}</em></button>`;
+        return `<button type="button" class="d-bin" data-a="dashBin" data-v="${i}"><svg viewBox="0 ${P.B - 238} 120 242" aria-hidden="true">${binSvg(b, "d" + i, lL, lR, c, 0, "var(--fg)", "var(--tr)")}</svg><b>${esc(tn(b.short || b.name.replace(" 빈", "")))}</b><span>${x.kg == null ? "—" : (Math.min(x.kg, b.cap) / 1000).toFixed(1) + "t"}</span><em style="color:${c}">${x.days == null ? t("기록 필요") : x.days + t("일")}${x.days != null && x.days <= o ? " ⚠" : ""}</em></button>`;
       })
       .join("")}</div>`;
     return [
@@ -10880,7 +10886,7 @@ const DASH_P = {
         `<div class="d-bars">${R.slice(0, 4)
           .map(x => {
             const c = x.days <= 2 ? DST.crit : x.days <= o ? DST.warn : DST.good;
-            return `<button type="button" class="d-bar" data-a="dashFeed" data-v="${esc(x.f)}"><span>${esc(x.f)}</span><div class="d-track"><div class="d-fill" style="width:${Math.min(100, (x.days / mx) * 100)}%;background:${c}"></div></div><span class="d-v"><b>${x.days}${t("일")}</b>${x.days <= o ? " ⚠" : ""}</span></button>`;
+            return `<button type="button" class="d-bar" data-a="dashFeed" data-v="${esc(x.f)}"><span>${esc(tn(x.f))}</span><div class="d-track"><div class="d-fill" style="width:${Math.min(100, (x.days / mx) * 100)}%;background:${c}"></div></div><span class="d-v"><b>${x.days}${t("일")}</b>${x.days <= o ? " ⚠" : ""}</span></button>`;
           })
           .join("")}</div>`
     ];
@@ -11030,8 +11036,8 @@ function vDash() {
   let h = `<div class="dash ${side.length ? "has-side" : ""} ${strip.length ? "has-strip" : ""}" style="--dc:${cols};--dr:${rows}">`;
   h += `<header class="d-top"><div class="d-brand">${esc(FARM.name)} · ${t(D === TODAY ? "오늘" : "내일")}<small>${kDate(D)} · W${isoWeek(D).w}</small></div><div class="d-warns">${al.replace(/bd-al wx/g, "d-warn")}</div>`;
   h += wc
-    ? `<div class="d-wx">${wxPic(D === TODAY ? wc.weather_code : wd.code)}<b>${D === TODAY ? Math.round(wc.temperature_2m) + "℃" : ""}</b><span>${FARM.place} · ${t(WXC(D === TODAY ? wc.weather_code : wd.code))}<br>${wd.min} ~ ${wd.max}℃ · ${t("바람")} ${Math.round((D === TODAY ? wc.wind_speed_10m : wd.wind) / 3.6)}m/s</span></div>`
-    : `<div class="d-wx"><span>${FARM.place} · ${t("날씨 불러오는 중")}</span></div>`;
+    ? `<div class="d-wx">${wxPic(D === TODAY ? wc.weather_code : wd.code)}<b>${D === TODAY ? Math.round(wc.temperature_2m) + "℃" : ""}</b><span>${t(FARM.place)} · ${t(WXC(D === TODAY ? wc.weather_code : wd.code))}<br>${wd.min} ~ ${wd.max}℃ · ${t("바람")} ${Math.round((D === TODAY ? wc.wind_speed_10m : wd.wind) / 3.6)}m/s</span></div>`
+    : `<div class="d-wx"><span>${t(FARM.place)} · ${t("날씨 불러오는 중")}</span></div>`;
   h += `<div class="d-right"><div class="d-clock">${pad(now.getHours())}:${pad(now.getMinutes())}</div><div class="d-ctl"><button type="button" class="${D === TODAY ? "on" : ""}" data-a="bDay" data-v="today">${t("오늘")}</button><button type="button" class="${D === tmr ? "on" : ""}" data-a="bDay" data-v="tmr">${t("내일")}</button><button type="button" data-a="tvMode">${tv ? t("TV 끄기") : t("TV 전체 화면")}</button></div></div></header>`;
   if (dashPhoneL()) {
     const all = [...side.filter(k => k === "todo"), ...main, ...strip, ...side.filter(k => k !== "todo")],
@@ -11346,7 +11352,7 @@ const TR = {
   "메모 (선택)": ["Ghi chú (tùy chọn)", "टिप्पणी (ऐच्छिक)", "កំណត់សម្គាល់ (ស្រេចចិត្ត)", "หมายเหตุ (ไม่บังคับ)"],
   "조치 필요 없음": ["Không cần xử lý", "उपचार चाहिँदैन", "មិនត្រូវការវិធានការ", "ไม่ต้องจัดการ"],
   변경: ["Đổi", "परिवर्तन", "ផ្លាស់ប្ដូរ", "เปลี่ยน"],
-  "조치 완료": ["Đã xử lý", "उपचार सकियो", "បានចាត់វិធានការ", "จัดการแล้ว"],
+  "조치 완료": ["Đã xử lý", "काम सकियो", "បានចាត់វិធានការ", "จัดการแล้ว"],
   "조치 예정": ["Sẽ xử lý", "उपचार तय", "គ្រោងចាត់វិធានការ", "จะจัดการ"],
   추천: ["Gợi ý", "सिफारिस", "ណែនាំ", "แนะนำ"],
   "하루 합계": ["Tổng trong ngày", "दिनको जम्मा", "សរុបក្នុងថ្ងៃ", "รวมทั้งวัน"],
@@ -12148,10 +12154,10 @@ Object.assign(TR, {
 Object.assign(TR, {
   "내 할 일": ["Việc của tôi", "मेरो काम", "ការងាររបស់ខ្ញុំ", "งานของฉัน"],
   "주간 달력": ["Lịch tuần", "हप्ता पात्रो", "ប្រតិទិនសប្តាហ៍", "ปฏิทินสัปดาห์"],
-  "인계 메모": ["Ghi chú bàn giao", "हस्तान्तरण टिप्पणी", "កំណត់ចំណាំប្រគល់", "บันทึกส่งต่อ"],
-  "인계 메모 (예: 내일 아침 6-008 분만 확인)": [
+  "업무 지시": ["Chỉ thị công việc", "कामको निर्देशन", "ការណែនាំការងារ", "คำสั่งงาน"],
+  "업무 지시 (예: 내일 아침 6-008 분만 확인)": [
     "Bàn giao (VD: sáng mai kiểm tra 6-008 đẻ)",
-    "भोलिको लागि टिप्पणी (जस्तै: भोलि बिहान 6-008 ब्यायो कि हेर्ने)",
+    "भोलिको निर्देशन (जस्तै: भोलि बिहान 6-008 ब्यायो कि हेर्ने)",
     "ប្រគល់ (ឧ: ព្រឹកស្អែកពិនិត្យ 6-008)",
     "ส่งต่อ (เช่น พรุ่งนี้เช้าดู 6-008 คลอด)"
   ],
@@ -12557,7 +12563,7 @@ Object.assign(TR, {
   ]
 });
 Object.assign(TR, {
-  "사료 잔량 점검": ["Kiểm tra cám còn", "दाना जाँच", "ពិនិត្យចំណីនៅសល់", "ตรวจอาหารคงเหลือ"],
+  "사료 잔량 점검": ["Kiểm tra cám còn", "बाँकी दाना जाँच", "ពិនិត្យចំណីនៅសល់", "ตรวจอาหารคงเหลือ"],
   // 주말·휴일 전 사료 주문 팝업(82 feedOrderPop) — 아침 점검 끝나면 작업자에게도 뜸 (밤 점검 2026-12-12)
   "주말·휴일 전 사료 주문": [
     "Đặt cám trước cuối tuần · ngày nghỉ",
@@ -12596,7 +12602,7 @@ Object.assign(TR, {
     "อาหารที่มีพอถึงหลังวันหยุด ไม่ต้องสั่ง"
   ],
   "사료 주문 할 일": ["Việc đặt cám", "दाना अर्डर काम", "ការងារកុម្ម៉ង់ចំណី", "งานสั่งอาหาร"],
-  "사료 점검": ["Kiểm cám", "दाना जाँच", "ពិនិត្យចំណី", "ตรวจอาหาร"],
+  "사료 점검": ["Kiểm cám", "बाँकी दाना जाँच", "ពិនិត្យចំណី", "ตรวจอาหาร"],
   오전: ["sáng", "बिहान", "ព្រឹក", "เช้า"],
   "오늘 점검 완료": ["Đã kiểm hôm nay", "आज जाँच सकियो", "ពិនិត្យរួច", "ตรวจวันนี้แล้ว"],
   "빈을 눌러 양쪽 높이를 맞추고 저장하세요": [
@@ -12917,7 +12923,7 @@ Object.assign(TR, {
       "ស្តង់ដារ = តារាង × ចំនួន។ បញ្ជាតាមជាក់ស្តែង។",
       "มาตรฐาน = ตาราง × จำนวน การสั่งตามจริงจึงไม่ค้างสต็อก"
     ],
-  "사료 급여 점검": ["Kiểm tra cho ăn", "दाना जाँच", "ពិនិត្យការផ្តល់ចំណី", "ตรวจการให้อาหาร"],
+  "사료 급여 점검": ["Kiểm tra cho ăn", "दाना खुवाइ जाँच", "ពិនិត្យការផ្តល់ចំណី", "ตรวจการให้อาหาร"],
   "적정 대비": ["so với chuẩn", "उपयुक्तको तुलना", "ធៀបស្តង់ដារ", "เทียบมาตรฐาน"],
   "급여 점검": ["Kiểm tra cho ăn", "दाना जाँच", "ពិនិត្យ", "ตรวจการให้อาหาร"],
   "실제 ÷ 적정": ["Thực tế ÷ chuẩn", "वास्तविक ÷ उपयुक्त", "ជាក់ស្តែង ÷ ស្តង់ដារ", "จริง ÷ มาตรฐาน"],
@@ -14317,7 +14323,26 @@ Object.assign(TR, {
     "गलत लेखिएको भए माथिको रेकर्ड मेटाउनुहोस्।",
     "បើកត់ខុស សូមលុបកំណត់ត្រាខាងលើ។",
     "ถ้าบันทึกผิด ให้ลบบันทึกด้านบน"
-  ]
+  ],
+  "볼 것": ["Cần xem", "हेर्नुपर्ने कुरा", "អ្វីត្រូវមើល", "สิ่งที่ต้องดู"],
+  "앱에 넣은 대상 없음": ["Chưa có đối tượng trong app", "एपमा दर्ता गरिएको छैन", "មិនមានក្នុងកម្មវិធី", "ไม่มีรายการในแอป"],
+  "지시 확인 (대표)": [
+    "Kiểm tra chỉ thị (chủ trại)",
+    "कामको निर्देशन जाँच (मालिक)",
+    "ពិនិត្យការណែនាំ (ម្ចាស់)",
+    "ตรวจคำสั่งงาน (เจ้าของ)"
+  ],
+  "대표 확인": ["Chủ trại xác nhận", "मालिकको जाँच", "ម្ចាស់ពិនិត្យ", "เจ้าของตรวจ"],
+  "대표 확인 전": ["Chủ trại chưa xem", "मालिकले जाँच गर्न बाँकी", "ម្ចាស់មិនទាន់ពិនិត្យ", "เจ้าของยังไม่ตรวจ"],
+  "대표 확인 후": ["Chủ trại đã xem", "मालिकले जाँच गरिसके", "ម្ចាស់បានពិនិត្យហើយ", "เจ้าของตรวจแล้ว"],
+  "조치 내용": ["Nội dung đã làm", "के काम गरियो", "អ្វីដែលបានធ្វើ", "สิ่งที่ทำ"],
+  "유효기한 · 병 사진 · 실사": [
+    "Hạn dùng · ảnh lọ · kiểm kê",
+    "म्याद · बोतलको फोटो · मौज्दात गन्ती",
+    "ផុតកំណត់ · រូបដប · រាប់ស្តុក",
+    "วันหมดอายุ · รูปขวด · นับสต็อก"
+  ],
+  천안: ["Cheonan", "छनआन", "ឆុនអាន", "ชอนัน"]
 });
 /* ================= v0.3 · 목록·계정·권한 ================= */
 const SEMENS = ["듀록 정액", "요크셔 정액", "랜드레이스 정액", "자연교배"],
@@ -14560,7 +14585,7 @@ function summary(r) {
     case "레규급여":
       return `${t("레규메이트 급여")} ${d.day}${t("일째")} · ${d.n}${t("두")} · ${d.ml}mL · ${d.time}${d.off ? " ⚠" : ""}`;
     case "폐사":
-      return `${t(d.barn)} ${d.pen ? `${d.pen}${t(isPenBarn(d.barn) ? "방" : "번 칸")} ` : ""}${t(d.stage)} ${t("폐사")} ${d.n}${t("두")} · ${t(d.cause)}${d.sow ? ` · ${d.sow}${d.stage === "모돈" ? "" : t("의 복")}` : ""}${headLedger().who[r.id] ? ` → ${bName(headLedger().who[r.id]).replace("돈군", t("돈군"))}` : ""}`;
+      return `${t(d.barn)} ${d.pen ? `${d.pen}${t(isPenBarn(d.barn) ? "방" : "번 칸")} ` : ""}${t(d.stage)} ${t("폐사")} ${d.n}${t("두")} · ${t(d.cause)}${d.sow ? ` · ${d.sow}${d.stage === "모돈" ? "" : t("의 복")}` : ""}${headLedger().who[r.id] ? ` → ${bLbl(headLedger().who[r.id])}` : ""}`;
     case "교배":
       return `${d.sow} ${t("교배")} (${t(d.round)}) · ${tn(d.semen)}`;
     case "임신확인":
@@ -14603,8 +14628,8 @@ function summary(r) {
       return `${d.sow} BCS ${d.score} (${t(d.when)})${d.memo ? ` · ${d.memo}` : ""}`;
     case "돈군백신":
       if (d.pens)
-        return `${t(d.barn)} ${d.pens.join("·")}${t("방")} ${tn(d.vax)}${d.batch ? ` · ${bName(d.batch)}` : ""}`;
-      return `${bName(d.batch)} ${tn(d.vax)} ${d.n}${t("두")}${d.lot ? ` · ${d.lot}` : ""}`;
+        return `${t(d.barn)} ${d.pens.join("·")}${t("방")} ${tn(d.vax)}${d.batch ? ` · ${bLbl(d.batch)}` : ""}`;
+      return `${bLbl(d.batch)} ${tn(d.vax)} ${d.n}${t("두")}${d.lot ? ` · ${d.lot}` : ""}`;
     case "재고": {
       const it = itemById(d.item) || { name: "?", unit: "" };
       return `${tn(it.name)} ${t(d.mode)} ${d.qty}${t(it.unit)}${d.memo ? ` · ${d.memo}` : ""}`;
@@ -14673,6 +14698,8 @@ const BEFORE_RENDER = [],
 let RT = []; // RT = 최근 20번 그리기 시간(설정 '데이터 상태')
 function render() {
   document.body.classList.toggle("staff", !!me() && !can("admin")); // 직원: 설정 버튼 숨김(52 BOSS_ACTS)
+  rookieNow();
+  document.body.classList.toggle("rookie", ROOKIE && !!me()); // 신입 직원용 화면: 입력·수정 버튼 숨김(75 ROOKIE_BLOCK)
   const s = performance.now();
   BEFORE_RENDER.forEach(f => f());
   drawView();
@@ -14769,19 +14796,10 @@ function quickBtn(q) {
   }
   return `<button class="qbtn ${cls}${ICON_IMG[q] ? " pic" : " qx"}" type="button" data-a="input" data-v="${q}">${icon(q)}<span class="qlb">${esc(L(q))}</span><span class="cnt">${cnt}</span></button>`;
 }
-function vHome() {
-  if (ROOKIE) return vRookieHome();
-  const yMiss = missCount(addDays(TODAY, -1));
-  let h = "";
-  if (!storageOK)
-    h += `<div class="banner info"><b>!</b><span>${t("이 휴대폰에 기록이 저장되지 않고 있습니다(저장 공간 꽉 참 또는 개인정보 보호 모드). 앱을 닫지 말고 대표에게 알리세요.")}</span></div>`;
-  h += closeBanner();
-  if (false)
-    h += `<button class="banner" type="button" data-a="goClose" data-v="${addDays(TODAY, -1)}"><b>${t("어제 미입력")} ${yMiss}</b><span>${t("눌러서 입력하거나 ‘없음’으로 마감하세요")} ›</span></button>`;
-  h += dayCard() + wxHome() + questGauge(buildTodos());
+// 모돈 상태 칸 줄(홈 · 신입 직원용 홈이 함께 씀)
+function sowStatusRow() {
   const c = statusCounts();
-  h += `<div class="homegrid"><div>`;
-  h +=
+  return (
     `<div class="sec-t">${t("모돈 상태")} <button type="button" data-a="tab" data-v="sows">${t("모돈 보기")} ›</button></div><div class="statusrow">` +
     [
       ["heat", "발정 관찰"],
@@ -14798,7 +14816,20 @@ function vHome() {
           `<button type="button" class="sbox ${k === "heat" && c.heat ? "hot" : ""}" data-a="sowFilter" data-v="${k === "heat" ? "발정관찰" : k}"><small>${t(l)}</small><b>${c[k] || 0}</b></button>`
       )
       .join("") +
-    `</div>`;
+    `</div>`
+  );
+}
+function vHome() {
+  if (ROOKIE) return vRookieHome();
+  const yMiss = missCount(addDays(TODAY, -1));
+  let h = "";
+  if (!storageOK)
+    h += `<div class="banner info"><b>!</b><span>${t("이 휴대폰에 기록이 저장되지 않고 있습니다(저장 공간 꽉 참 또는 개인정보 보호 모드). 앱을 닫지 말고 대표에게 알리세요.")}</span></div>`;
+  h += closeBanner();
+  if (false)
+    h += `<button class="banner" type="button" data-a="goClose" data-v="${addDays(TODAY, -1)}"><b>${t("어제 미입력")} ${yMiss}</b><span>${t("눌러서 입력하거나 ‘없음’으로 마감하세요")} ›</span></button>`;
+  h += dayCard() + wxHome() + questGauge(buildTodos());
+  h += `<div class="homegrid"><div>` + sowStatusRow();
   h += amHomeCard();
   h += `<div class="sec-t">${t("즐겨찾기")}</div><div class="qgrid q4">${QUICK.filter(
     q => !(state.labels.hide || {})[q]
@@ -14937,7 +14968,7 @@ function openTodo(k) {
       if (it.hz)
         return `<div class="sow ${log ? "done" : ""}"><div class="sow-top"><b>💉 ${esc(tn(it.hz.name))}</b><span class="dd">${it.hz.sows.length}${t("두")}</span></div><div class="sow-meta">${esc(it.label)}</div><div class="sow-meta">${it.hz.sows.map(esc).join(", ")}</div>${ck}</div>`;
       if (it.mv)
-        return `<div class="sow ${log ? "done" : ""}"><div class="sow-top"><b>${bName(it.mv.b.k)} · ${t(it.mv.from)} → ${t(it.mv.to)}</b></div><div class="sow-meta">${esc(it.label)}</div><div class="acts"><button class="act pri" type="button" data-a="mvIn" data-v="${esc(it.mv.key)}">${t("이동 기록")}</button></div>${ck}</div>`;
+        return `<div class="sow ${log ? "done" : ""}"><div class="sow-top"><b>${bLbl(it.mv.b.k)} · ${t(it.mv.from)} → ${t(it.mv.to)}</b></div><div class="sow-meta">${esc(it.label)}</div><div class="acts"><button class="act pri" type="button" data-a="mvIn" data-v="${esc(it.mv.key)}">${t("이동 기록")}</button></div>${ck}</div>`;
       if (it.rgm)
         return `<div class="sow"><div class="sow-top"><b>${t("정시 교배")}</b></div><div class="sow-meta">${esc(it.label)}</div><div class="acts"><button class="act pri" type="button" data-a="rgmOpen" data-v="${esc(it.rgm)}">${t("교배 기록")}</button></div></div>`;
       if (it.rg)
@@ -14947,7 +14978,7 @@ function openTodo(k) {
       if (it.feed)
         return `<div class="sow ${log ? "done" : ""}"><div class="sow-top"><b>${esc(tn(it.feed.f))}</b><span class="dd" style="color:${it.sev === "bad" ? "var(--red)" : "var(--amber)"}">${it.feed.days}${t("일분")}</span></div><div class="sow-meta">${it.label}</div>${fcBoss() ? `<div class="acts"><button class="act pri" type="button" data-a="input" data-v="사료">${t("입고 기록")}</button></div>` : ""}${ck}</div>`;
       if (it.fc)
-        return `<div class="sow ${log ? "done" : ""}"><div class="sow-top"><b>${bName(it.fc.b.k)} → ${esc(tn(it.fc.p.feed))}</b><span class="dd">${t(stagePlan(bAge(it.fc.b)))}</span></div><div class="sow-meta">${it.label}</div>${ck}</div>`;
+        return `<div class="sow ${log ? "done" : ""}"><div class="sow-top"><b>${bLbl(it.fc.b.k)} → ${esc(tn(it.fc.p.feed))}</b><span class="dd">${t(stagePlan(bAge(it.fc.b)))}</span></div><div class="sow-meta">${it.label}</div>${ck}</div>`;
       if (it.am)
         return `<div class="sow"><div class="sow-top"><b>${esc(t(it.am.barn))}</b><span class="dd" style="color:${it.sev === "bad" ? "var(--red)" : it.sev === "warn" ? "var(--amber)" : "var(--muted)"}">${t("미점검")}</span></div><div class="sow-meta">${it.label}</div><div class="acts"><button class="act pri" type="button" data-a="tab" data-v="morning">${t("아침 점검")}</button></div></div>`;
       if (it.fdv)
@@ -14957,7 +14988,7 @@ function openTodo(k) {
       if (it.cm)
         return `<div class="sow"><div class="sow-top"><b>${esc(L(it.cm.type))}</b><span class="dd" style="color:var(--red)">${kDate(it.cm.day)}</span></div><div class="sow-meta">${it.label}</div><div class="acts"><button class="act pri" type="button" data-a="input" data-v="${it.cm.type}" data-date="${it.cm.day}">${t("입력")}</button><button class="act warn" type="button" data-a="cmZero" data-v="${it.cm.day}|${it.cm.type}">${t("없음")}</button></div></div>`;
       if (it.ho)
-        return `<div class="sow ${log ? "done" : ""}"><div class="sow-top"><b>${esc(hoText(it.ho))}</b></div><div class="sow-meta">${it.label}</div>${ck}</div>`;
+        return `<div class="sow ${log ? "done" : ""}"><div class="sow-top"><b>${esc(hoText(it.ho))}</b></div><div class="sow-meta">${it.label}</div>${hoCheck(it.ho, ck, x.k)}</div>`;
       if (it.ann)
         return `<div class="sow ${log ? "done" : ""}"><div class="sow-top"><b>${esc(tn(it.ann.name))}</b><span class="dd" style="color:${it.sev === "bad" ? "var(--red)" : "var(--amber)"}">${t("연간 일괄")}</span></div><div class="sow-meta">${it.label}</div>${ck}</div>`;
       if (it.order)
@@ -15562,7 +15593,7 @@ function baInfo() {
     born = baDate(W.d.born),
     age = born ? bAgeAt(batchKey(born), TODAY) : null,
     plan = age != null ? stagePlan(age) : "";
-  return `${born ? `${kDate(born)} · ${age}${t("주령")} · ${esc(bName(batchKey(born)))} · ${t("계획")} ${esc(t(plan))}${plan !== W.b ? ` <b class="dv-warn">(${t("지금 방과 다름")})</b>` : ""}` : `<span class="sow-meta">${t("태어난 날을 넣으면 계산됩니다")}</span>`}`;
+  return `${born ? `${kDate(born)} · ${age}${t("주령")} · ${esc(bLbl(batchKey(born)))} · ${t("계획")} ${esc(t(plan))}${plan !== W.b ? ` <b class="dv-warn">(${t("지금 방과 다름")})</b>` : ""}` : `<span class="sow-meta">${t("태어난 날을 넣으면 계산됩니다")}</span>`}`;
 }
 function vBatchAdd() {
   const W = ui.ba,
@@ -15659,7 +15690,7 @@ function baCommit() {
   });
   save();
   W.dirty = false;
-  toast(`${bName(k)} · ${W.pen}${t("방")} ${n}${t("두")} ${t("저장했습니다")}`);
+  toast(`${bLbl(k)} · ${W.pen}${t("방")} ${n}${t("두")} ${t("저장했습니다")}`);
   return true;
 }
 function baLeave(go) {
@@ -16976,6 +17007,19 @@ function amHomeCard() {
       .map(r => `${t(r.barn)} ${amIssues(r, D[r.barn]).join("·")}`);
   return `<button class="todo ${fin ? "alldone" : ""}" type="button" data-a="tab" data-v="morning"><span class="bar" style="background:${fin ? "var(--accent)" : late ? "var(--red)" : "var(--amber)"}"></span><span><b>${t("아침 점검")}</b><small>${fin ? esc([t("모두 완료"), ...iss].join(" · ")) : `${FARM.morning.due}${t("까지")} · ${t("남은")} ${P.all - P.done}`}</small></span><span class="n">${P.done}<small>/${P.all}</small></span></button>`;
 }
+// 신입 홈: 돈사마다 점검했는지 + 무엇을 보는지(대표 2027-01-02 ‘아침 점검 항목이 신입 직원 화면에 보여야 한다’)
+function amBarnRow() {
+  const D = amDay(TODAY);
+  return `<div class="panel"><div class="chipwrap">${FARM.morning.route
+    .map(r => {
+      const x = D[r.barn],
+        bad = x && amIssues(r, x).length;
+      return `<button type="button" class="chip wrap ${bad ? "on bad" : x ? "on" : ""}" data-a="tab" data-v="morning">${x ? (bad ? "! " : "✓ ") : ""}${esc(t(r.barn))}${x && x.temp !== "" && x.temp != null ? ` ${x.temp}℃` : ""}</button>`;
+    })
+    .join(
+      ""
+    )}</div><div class="sow-meta" style="margin-top:8px">${t("볼 것")}: ${[t("온도"), ...FARM.morning.items.map(i => esc(t(i)))].join(" · ")}</div></div>`;
+}
 // 적던 돈사(ui.am) 저장. 다른 돈사·큰 버튼·뒤로를 눌러 나갈 때도 적은 것이 있으면 이것으로 저장(말없이 사라지던 것 · 2027-01-01)
 function amPut() {
   const O = ui.am,
@@ -18102,7 +18146,7 @@ Object.assign(A, {
     recog.start();
   }
 });
-/* ================= v0.5 · 내 할 일 · 인계 메모 · 도태 후보 · 주간 달력 ================= */
+/* ================= v0.5 · 내 할 일 · 업무 지시 · 도태 후보 · 주간 달력 ================= */
 // 18. 내 할 일: 나에게 담당된 묶음만
 function myTodoFilter(todos) {
   if (!ui.myTodo || can("admin")) return todos; // 대표는 늘 모든 할 일(대표 2027-01-01)
@@ -18114,26 +18158,62 @@ function myTodoBar() {
     n = buildTodos().filter(x => assignOf(TODAY, x.k) === m.name).length;
   return `<div class="chips">${can("admin") ? "" : `<button type="button" class="chip ${ui.myTodo ? "" : "on"}" data-a="myTodo" data-v="0">${t("전체")}</button><button type="button" class="chip ${ui.myTodo ? "on" : ""}" data-a="myTodo" data-v="1">${t("내 할 일")} ${n}</button>`}<button type="button" class="chip" data-a="tab" data-v="cal">📅 ${t("주간 달력")}</button></div>`;
 }
-// 19. 인계 메모: 내일(또는 모레) 할 일로 넘김
+// 19. 업무 지시: 내일(또는 모레) 할 일로 넘김
 // 번역은 서버가 붙임(Code.gs hoTranslate → state.hoTr[메모 id] = {src, tr}): 한글 메모 → 네팔어, 외국어 메모 → 한글. 늘 두 가지를 같이 보임
+// 네팔어가 먼저, 한글이 뒤(대표 2027-01-02). 저장된 글 순서와 상관없이 여기서 맞춤
 const hoText = h => {
-  const x = (state.hoTr || {})[h.id];
-  return x && x.src === h.text && x.tr ? `${h.text} / ${x.tr}` : h.text;
+  const x = (state.hoTr || {})[h.id],
+    s = x && x.src === h.text && x.tr ? `${h.text} / ${x.tr}` : h.text,
+    m = s.match(/^([^\u0900-\u097f]*[가-힣][^\u0900-\u097f]*?) \/ (.*[\u0900-\u097f].*)$/);
+  return m ? `${m[2]} / ${m[1]}` : s;
 };
+// 두 단계(대표 2027-01-02): 조치 완료(한 사람) → 대표 확인(hocheck). 대표가 직접 조치했으면 확인까지 된 것
+const hoLog = h => tdLog(tdKey("handover", h.id)),
+  hoSeen = h => {
+    const lg = hoLog(h);
+    return (
+      !!tdLog(tdKey("hocheck", h.id)) || !!(lg && (state.accounts.find(a => a.id === lg.uid) || {}).role === "admin")
+    );
+  };
 function hoTodos() {
-  const L = (state.handover || []).filter(h => h.due <= REF),
-    items = L.filter(h => {
-      const lg = tdLog(tdKey("handover", h.id));
-      return !lg || localDateOf(lg.at) === TODAY;
-    }).map(h => ({
+  const it = h => ({
       ho: h,
-      label: `${esc(pName(h.user))} · ${kDate(h.at.slice(0, 10))}${h.due < REF ? " · " + t("밀림") : ""}`,
+      label: `${esc(pName(h.user))} · ${kDate(h.at.slice(0, 10))}${h.due < REF && !hoLog(h) ? " · " + t("밀림") : ""}`,
       sev: h.due < REF ? "bad" : "warn"
-    }));
-  return [{ k: "handover", t: "인계 메모", items, act: null }];
+    }),
+    L = (state.handover || []).filter(h => h.due <= REF),
+    items = L.filter(h => !hoLog(h) || !hoSeen(h) || localDateOf(hoLog(h).at) === TODAY).map(it),
+    wait = can("admin")
+      ? L.filter(h => {
+          const c = tdLog(tdKey("hocheck", h.id));
+          return hoLog(h) && (c ? localDateOf(c.at) === TODAY : !hoSeen(h));
+        }).map(it)
+      : [];
+  return [
+    { k: "handover", t: "업무 지시", items, act: null },
+    { k: "hocheck", t: "지시 확인 (대표)", items: wait, act: null }
+  ];
+}
+// 업무 지시 한 줄의 체크: 직원 = 조치 완료 전에만 체크, 그 뒤에는 대표 확인 전·후만 보임 / 대표 = 조치 완료 + 대표 확인
+function hoCheck(h, ck, k) {
+  const lg = hoLog(h),
+    memo = lg && lg.memo ? `<div class="sow-meta"><b>${t("조치 내용")}</b>: ${esc(lg.memo)}</div>` : "",
+    seen = hoSeen(h);
+  if (!can("admin"))
+    return lg
+      ? `<div class="sow-meta" style="font-weight:700;color:${seen ? "var(--accent)" : "var(--amber)"}">${seen ? "✓ " + t("대표 확인 후") : t("대표 확인 전")}</div>${memo}`
+      : ck;
+  const key = tdKey("hocheck", h.id),
+    by = lg ? `<div class="sow-meta">${t("조치 완료")} · ${esc(pName(lg.user))} ${kTime(lg.at)}</div>${memo}` : "";
+  return (
+    (k === "hocheck" ? by : ck) +
+    (lg
+      ? `<div class="tdck"><label class="ckbox"><input type="checkbox" data-tdk="${key}" data-tdt="업무 지시 확인" data-tdtarget="${esc(hoText(h))}" ${seen ? "checked" : ""} ${seen && !tdLog(key) ? "disabled" : ""}><span>${seen ? t("대표 확인 후") : t("대표 확인")}</span></label></div>`
+      : "")
+  );
 }
 function hoBox() {
-  return `<div class="panel ho"><div class="row2"><input type="text" id="hoText" placeholder="${t("인계 메모 (예: 내일 아침 6-008 분만 확인)")}" aria-label="${t("인계 메모")}"><button class="act pri" type="button" data-a="hoAdd">${t("내일로")}</button></div></div>`;
+  return `<div class="panel ho"><div class="row2"><input type="text" id="hoText" placeholder="${t("업무 지시 (예: 내일 아침 6-008 분만 확인)")}" aria-label="${t("업무 지시")}"><button class="act pri" type="button" data-a="hoAdd">${t("내일로")}</button></div></div>`;
 }
 // 20. 도태 후보 (기준은 대표 설정)
 // 도태 후보 기준 기본값(대표 설정에서 바꿈)
@@ -18227,9 +18307,9 @@ function calEvents() {
       if (m.on >= w0 && m.on <= end) add(m.on, "돈군 옮기기", `${bName(b.k).replace(" 돈군", "")} → ${m.to}`);
     })
   );
-  // 인계 메모(정액 도착 확인·백신 예정 등) · 요일표의 직접 하는 일(분만틀 세척·소독·기록 정리) (대표 2027-01-01 ‘내일 할 일이 달력에 안 들어간다’)
+  // 업무 지시(정액 도착 확인·백신 예정 등) · 요일표의 직접 하는 일(분만틀 세척·소독·기록 정리) (대표 2027-01-01 ‘내일 할 일이 달력에 안 들어간다’)
   (state.handover || []).forEach(h => {
-    if (h.due >= w0 && h.due <= end && !tdLog(tdKey("handover", h.id))) add(h.due, "인계 메모", hoText(h));
+    if (h.due >= w0 && h.due <= end && !tdLog(tdKey("handover", h.id))) add(h.due, "업무 지시", hoText(h));
   });
   dfList().forEach(([, d]) => {
     if (d.to >= w0 && d.to <= end) add(d.to, "미룬 일", d.n);
@@ -18445,11 +18525,29 @@ Object.assign(A, {
 });
 /* ================= 신입 직원용 화면 (대표 요청 2026-12-30) =================
    더보기 › 신입 직원용 화면 = 이 휴대폰만 쉬운 화면으로(localStorage, 동기화 안 함) · 앱을 다시 열어도 그대로
-   홈·할 일·모돈 현황판(종이 카드, 보기만)·배치도(보기만)·백신 병 사진(보기만)·모든 기록(타임라인, 보기만, 대표 2027-01-01) · 오늘 입력은 ROOKIE_Q 만 · 끄기는 대표·팀장 계정만 (go·openInput·renderTabs·vHome·클릭(32)에서 확인)
-   홈: 나에게 맡긴 일 → 입력 7종 → 모돈 번호 찾기(보기만) → 오늘 내가 한 일 → 인계 메모 → 다른 할 일 */
+   홈(요일 할 일·날씨·퀘스트·모돈 상태·아침 점검까지 일반 홈과 같이 보임, 대표 2027-01-02)·할 일·모돈·돈군·더보기 모두 보기만 · 오늘 입력은 ROOKIE_Q 만 · 끄기는 대표·팀장 계정만 (go·openInput·renderTabs·vHome·클릭(32)에서 확인)
+   홈: 나에게 맡긴 일 → 입력 7종 → 모돈 번호 찾기(보기만) → 오늘 내가 한 일 → 업무 지시 → 다른 할 일 */
 const ROOKIE_KEY = KEY + "-rookie",
-  ROOKIE_NAV = ["home", "todo", "sows"],
-  ROOKIE_TABS = ["home", "todo", "sows", "sow", "barnmap", "input", "morning", "feedchk", "week", "vaxs", "tl"],
+  ROOKIE_NAV = ["home", "todo", "sows", "batch", "more"],
+  ROOKIE_TABS = [
+    "home",
+    "todo",
+    "sows",
+    "sow",
+    "barnmap",
+    "input",
+    "morning",
+    "feedchk",
+    "week",
+    "vaxs",
+    "tl",
+    "batch",
+    "more",
+    "drug",
+    "board",
+    "cal",
+    "breed"
+  ],
   ROOKIE_BLOCK = [
     "bmMove",
     "stallPut",
@@ -18461,8 +18559,13 @@ const ROOKIE_KEY = KEY + "-rookie",
     "sowAdd",
     "loc",
     "peOpen",
-    "scEdit"
-  ], // 배치도·모돈 현황판은 보기만
+    "scEdit",
+    ...(
+      "del delOk cullPlan cullPlanSave cullPlanDel cullDo cullUndo cullUndoOk cullConfirm dfOpen dfSet dfBack vaxAll penSave penVax nurseTog fosOpen fosSave holdOpen holdSave holdOff " +
+      "itemHide niOpen niSave memoSave vxSave vxCount vxAdd vxN pvSave pvClear pvMove skN skSave cntN cntSave batchAdd baSave saSave iniStall initGo cmZero decNone decSave photoDel " +
+      "reguEmpty reguNew reguSave reguFeed reguStop reguUnstop rgmOpen rgmSave mbAdd mbDel"
+    ).split(" ")
+  ], // 성적(stats)은 아직 한국어뿐이라 신입 화면에 없음 · 보기는 일반 화면과 같고 입력·수정만 막음(대표 2027-01-02 ‘기능은 살아 있고 입력 수정만 안 되는 느낌’)
   ROOKIE_Q = ["폐사", "이동", "사료", "특이사항"],
   ROOKIE_NO = "신입 직원용 화면에서는 쓸 수 없어요";
 let ROOKIE = (() => {
@@ -18472,6 +18575,11 @@ let ROOKIE = (() => {
     return false;
   }
 })();
+// 막는 버튼은 아예 안 보이게(누르면 막는 것은 32 클릭 한 곳)
+document.head.insertAdjacentHTML(
+  "beforeend",
+  `<style>${[...ROOKIE_BLOCK.map(a => `[data-a="${a}"]`), `[data-a="input"]${ROOKIE_Q.map(q => `:not([data-v="${q}"])`).join("")}`, ...["penvax", "settings", "bcsmap", "gfeed"].map(v => `[data-a="tab"][data-v="${v}"]`)].map(x => "body.rookie " + x).join(",")}{display:none!important}</style>`
+);
 const rookieNo = () => t(ROOKIE_NO);
 // 작업자는 대표가 계정마다 정한 값(state.rk[계정 id] 1·0, 설정 › 계정, 모든 휴대폰에 동기화)이 먼저, 안 정했으면 신입용이 기본 · 대표·팀장은 이 휴대폰 값 (대표 2027-01-01 ‘직원이 직접 켜고 끌 수 있더라’)
 let rookieHere = ROOKIE;
@@ -18489,15 +18597,17 @@ function rookieSet(on) {
 function vRookieHome() {
   const m = me() || {},
     all = sortTodos(buildTodos().filter(x => x.k !== "am")),
-    mine = all.filter(x => assignOf(TODAY, x.k) === m.name),
-    rest = all.filter(x => assignOf(TODAY, x.k) !== m.name),
+    isMine = x => x.k === "handover" || assignOf(TODAY, x.k) === m.name, // 업무 지시는 늘 위에
+    mine = all.filter(isMine),
+    rest = all.filter(x => !isMine(x)),
     q = ui.rkQ || "",
     found = q ? activeSows().filter(s => s.id.replace(/\D/g, "").includes(q.replace(/\D/g, ""))) : [],
     myRecs = state.records
       .filter(r => r.workDate === TODAY && r.user === state.user)
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   let h = `<div class="rk-hi"><span>🔰</span><b>${m.role === "worker" ? esc(pTitle(m)) : t("신입 직원용 화면")}</b><button type="button" class="rk-off" data-a="rookieOff">${t("끄기")}</button></div>`;
-  h += dayCard() + questGauge(buildTodos()) + amHomeCard();
+  h += dayCard() + wxHome() + questGauge(buildTodos()) + sowStatusRow();
+  h += `<div class="sec-t">${t("아침 점검")}</div>` + amHomeCard() + amBarnRow();
   h += `<div class="sec-t">${t("나에게 맡긴 일")}</div>`;
   h += mine.length ? mine.map(todoBtn).join("") : `<div class="empty">${t("오늘 나에게 맡긴 일이 없습니다.")}</div>`;
   h += `<div class="sec-t">${t("즐겨찾기")}</div><div class="qgrid">${ROOKIE_Q.filter(
@@ -18508,7 +18618,7 @@ function vRookieHome() {
   h += `<button class="act" type="button" data-a="tab" data-v="barnmap" style="width:100%;padding:12px;margin-top:8px">🗺 ${t("돈사 배치도 보기")}</button>`;
   h += `<button class="act" type="button" data-a="tab" data-v="vaxs" style="width:100%;padding:12px;margin-top:8px">💉 ${t("백신 병 보기")}</button>`;
   h += `<button class="act" type="button" data-a="tab" data-v="tl" style="width:100%;padding:12px;margin-top:8px">📒 ${t("모든 기록 보기")}</button>`; // 보기만(삭제·수정 없음, vTimeline 30)
-  h += `<div class="sec-t">${t("모돈 번호 찾기")}</div><div class="panel"><div class="row2"><input type="text" id="rkQ" inputmode="numeric" value="${esc(q)}" placeholder="${t("번호 (예: 6-001 또는 001)")}" aria-label="${t("모돈 번호 찾기")}"><button class="act pri" type="button" data-a="rkFind">${t("찾기")}</button></div>`;
+  h += `<div class="sec-t">${t("모돈 번호 찾기")}</div><div class="panel"><div class="row2"><input type="text" id="rkQ" inputmode="numeric" value="${esc(q)}" placeholder="${t("번호 (예: 6-001 또는 001)")}" aria-label="${t("모돈 번호 찾기")}"><button class="act pri" type="button" data-a="rkFind" style="white-space:nowrap">${t("찾기")}</button></div>`;
   if (q)
     h += found.length
       ? found
@@ -18529,7 +18639,7 @@ function vRookieHome() {
         )
         .join("")}</div>`
     : `<div class="empty">${t("오늘 입력한 기록이 없습니다.")}</div>`;
-  h += `<div class="sec-t">${t("인계 메모")}</div>` + hoBox();
+  h += `<div class="sec-t">${t("업무 지시")}</div>` + hoBox();
   h += `<div class="sec-t">${t("다른 할 일")} <button type="button" data-a="tab" data-v="todo">${t("전체 보기")} ›</button></div>`;
   h += rest.length ? rest.slice(0, 6).map(todoBtn).join("") : `<div class="empty">${t("오늘 할 일이 없습니다.")}</div>`;
   return h;
@@ -18897,10 +19007,10 @@ function dayCard() {
           ? `<span>${t("남은 일")} ${s.left}${on || !wkD(j.k).length ? "" : ` · ${t("밀린 일")}`}</span>`
           : s.manual
             ? `<span>${t("아직")}</span>`
-            : `<span>${t("오늘 대상 없음")}</span>`,
+            : `<span>${t("앱에 넣은 대상 없음")}</span>`,
       go = s.left
         ? `<button class="act pri" type="button" data-a="todo" data-v="${s.open}">${t("하기")}</button>`
-        : s.manual && !(s.lg && !can("edit", s.lg))
+        : (s.manual || !s.all) && !(s.lg && !can("edit", s.lg)) // 앱에 대상이 없어도 실제로 했으면 표시(대표 2027-01-02)
           ? `<button class="act ${s.lg ? "" : "pri"}" type="button" data-a="wkDone" data-v="${j.k}">${s.lg ? t("취소") : t("했어요")}</button>`
           : "";
     return `<div class="wk-row ${s.done ? "done" : ""}"><b class="wk-n">${i + 1}</b><div class="wk-t"><b>${t(j.n)}${wkWho(j) ? ` <i class="wk-b">${wkWho(j)}</i>` : ""}</b><small>${st}</small>${s.who.length ? `<small class="wk-who">${esc(s.who.slice(0, 5).join(", "))}${s.who.length > 5 ? " …" : ""}</small>` : ""}</div><button class="act" type="button" data-a="wkHow" data-v="${j.k}" aria-expanded="${op}">${t("방법")}</button>${go}</div>${op ? `<div class="wk-how">${t(j.how)}</div>` : ""}`;
@@ -21313,7 +21423,7 @@ function vBreed() {
     <div><small>${t("재발·공태")}</small><b>${cnt("재발공태")}</b><small>${t("지금")}</small></div></div>`;
   const sem = Object.entries(B.sem).sort((a, b) => b[1].n - a[1].n);
   if (sem.length)
-    h += `<div class="panel">${sem.map(([k, o]) => `<div class="setrow"><span>${esc(k)}</span><span><b>${Math.round((o.ok / o.n) * 100)}%</b> <small class="sow-meta">${o.ok}/${o.n}${t("복")}</small></span></div>`).join("")}</div>`;
+    h += `<div class="panel">${sem.map(([k, o]) => `<div class="setrow"><span>${esc(tn(k))}</span><span><b>${Math.round((o.ok / o.n) * 100)}%</b> <small class="sow-meta">${o.ok}/${o.n}${t("복")}</small></span></div>`).join("")}</div>`;
   return h;
 }
 Object.assign(A, {
