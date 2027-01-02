@@ -344,7 +344,7 @@ function bmPlan(b, z, big, mode) {
         y = q.y + q.h / 2,
         [a, v] = stallTap(b, x, o, mode),
         mk = big && o && mode === "pick" ? pickInfo(o.s).cls : big && o && mode === "bcs" ? bcsInfo(o.s, due).cls : "";
-      return `<g class="bm-st ${o ? "c-" + stallLook(o.s, b).c : "empty"} ${mk}"${big && a ? ` data-a="bmTap" data-v="${a}:${esc(v)}" role="button" tabindex="0"` : ""}>${R(q, "")}${big ? tx(q.x + q.w * 0.25, y, "bm-id2", x.id, f) + (o ? tx(q.x + q.w * 0.67, y, "bm-no2", esc(o.s.id.replace(/^\d+-/, "")), f) : "") : ""}</g>`;
+      return `<g class="bm-st ${o ? "c-" + stallLook(o.s, b).c : "empty"} ${mk}"${big && a ? ` data-a="bmTap" data-v="${a}:${esc(v)}" role="button" tabindex="0"` : ""}>${R(q, "")}${big ? tx(q.x + q.w * 0.25, y, "bm-id2", x.id, f) + (o ? tx(q.x + q.w * 0.67, y, "bm-no2", esc(o.s.id.replace(/^\d+-/, "").replace("이표없음-", "없음")), f) : "") : ""}</g>`;
     })
     .join("")}${T.doors
     .map(([x, y]) => {

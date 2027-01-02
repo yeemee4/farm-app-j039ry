@@ -1245,7 +1245,7 @@ const ICON_IMG={"BCS": "data:image/webp;base64,UklGRmQIAABXRUJQVlA4IFgIAAAQKgCdA
 const BUILD_TAGS=true;
 const MODE="setup";
 const ENV="test";
-const BUILD_AT="01-02 13:09";
+const BUILD_AT="01-02 19:36";
 /* ================= 농장 설정 (비담농장) =================
    농장마다 다른 값은 모두 여기. 피드백으로 바뀌는 값은 이 파일만 고친다. */
 const APP_VER = "v1.0";
@@ -1572,37 +1572,37 @@ FARM.gfeed = {
 // 칸 번호는 숫자만(A·B 안 씀) · 대표가 그림에 적은 순서(2026-11-01): 한 줄 끝에서 다음 줄로 ㄹ자로 이어짐 · 교배사 작은 방은 없앰
 FARM.layout = {
   // 통로 폭은 모두 0.9m(대표 요청 2026-11-01) · 칸 0.6m × 2.2m
-  // 교배사: 가로 2줄 × 11칸(=22칸), 위쪽 공간, 가운데 통로 → 오른쪽 입구. 번호: 아래 줄 오른쪽 1 → 11, 위 줄 왼쪽 12 → 22
+  // 교배사: 가로 2줄 × 18칸(=36칸, 대표 2027-01-02 ‘좌우로 18개씩’), 위쪽 공간, 가운데 통로 → 오른쪽 입구. 번호: 입구에서 볼 때 왼쪽 줄 1 → 안쪽 18, 맞은편 안쪽 19 → 입구 36
   교배사: {
     sure: true,
-    w: 7.7,
+    w: 11.9,
     h: 7.2,
     rows: [
-      { id: "A", x: 0.2, y: 1.5, n: 11, cw: 0.6, cd: 2.2, from: "left", n1: 12, head: "down" },
-      { id: "B", x: 0.2, y: 4.6, n: 11, cw: 0.6, cd: 2.2, from: "right", n1: 1, head: "up" }
+      { id: "A", x: 0.2, y: 1.5, n: 18, cw: 0.6, cd: 2.2, from: "left", n1: 19, head: "down" },
+      { id: "B", x: 0.2, y: 4.6, n: 18, cw: 0.6, cd: 2.2, from: "right", n1: 1, head: "up" }
     ],
     areas: [
-      { x: 0.2, y: 0.2, w: 6.6, h: 1.2, l: "위쪽 공간 (확인 필요)" },
-      { x: 0.2, y: 3.7, w: 7.5, h: 0.9, l: "가운데 통로", aisle: 1 },
-      { x: 6.8, y: 0.2, w: 0.9, h: 6.8, l: "", aisle: 1 }
+      { x: 0.2, y: 0.2, w: 10.8, h: 1.2, l: "위쪽 공간 (확인 필요)" },
+      { x: 0.2, y: 3.7, w: 11.7, h: 0.9, l: "가운데 통로", aisle: 1 },
+      { x: 11, y: 0.2, w: 0.9, h: 6.8, l: "", aisle: 1 }
     ],
-    door: { x: 7.7, y: 4.15 }
+    door: { x: 11.9, y: 4.15 }
   },
-  // 임신사 1동: 세로 2줄 × 23칸(=46칸, 대표 2027-01-02 ‘총 46칸’ · 줄마다 23칸은 짐작), 가운데·둘레 통로. 입구 아래 가운데·오른쪽 위. 번호: 왼쪽 아래 1 → 23, 오른쪽 위 24 → 46
+  // 임신사 1동: 세로 2줄 × 22칸(=44칸, 대표 2027-01-02 ‘임신사 1동 44칸’ · 줄마다 22칸은 짐작), 가운데·둘레 통로. 입구 아래 가운데·오른쪽 위. 번호: 왼쪽 아래 1 → 22, 오른쪽 위 23 → 44
   "임신사 1동": {
     sure: true,
     w: 7.1,
-    h: 15.6,
+    h: 15,
     rows: [
-      { id: "A", x: 0.9, y: 0.9, n: 23, cw: 0.6, cd: 2.2, v: 1, from: "bottom", n1: 1, head: "right" },
-      { id: "B", x: 4, y: 0.9, n: 23, cw: 0.6, cd: 2.2, v: 1, from: "top", n1: 24, head: "left" }
+      { id: "A", x: 0.9, y: 0.9, n: 22, cw: 0.6, cd: 2.2, v: 1, from: "bottom", n1: 1, head: "right" },
+      { id: "B", x: 4, y: 0.9, n: 22, cw: 0.6, cd: 2.2, v: 1, from: "top", n1: 23, head: "left" }
     ],
     areas: [
-      { x: 3.1, y: 0, w: 0.9, h: 14.7, l: "통로", aisle: 1 },
-      { x: 0, y: 14.7, w: 7.1, h: 0.9, l: "아래 통로", aisle: 1 }
+      { x: 3.1, y: 0, w: 0.9, h: 14.1, l: "통로", aisle: 1 },
+      { x: 0, y: 14.1, w: 7.1, h: 0.9, l: "아래 통로", aisle: 1 }
     ],
     doors: [
-      { x: 3.55, y: 15.6, dir: "up" },
+      { x: 3.55, y: 15, dir: "up" },
       { x: 6.65, y: 0, dir: "down" }
     ]
   },
@@ -5368,7 +5368,7 @@ function bmPlan(b, z, big, mode) {
         y = q.y + q.h / 2,
         [a, v] = stallTap(b, x, o, mode),
         mk = big && o && mode === "pick" ? pickInfo(o.s).cls : big && o && mode === "bcs" ? bcsInfo(o.s, due).cls : "";
-      return `<g class="bm-st ${o ? "c-" + stallLook(o.s, b).c : "empty"} ${mk}"${big && a ? ` data-a="bmTap" data-v="${a}:${esc(v)}" role="button" tabindex="0"` : ""}>${R(q, "")}${big ? tx(q.x + q.w * 0.25, y, "bm-id2", x.id, f) + (o ? tx(q.x + q.w * 0.67, y, "bm-no2", esc(o.s.id.replace(/^\d+-/, "")), f) : "") : ""}</g>`;
+      return `<g class="bm-st ${o ? "c-" + stallLook(o.s, b).c : "empty"} ${mk}"${big && a ? ` data-a="bmTap" data-v="${a}:${esc(v)}" role="button" tabindex="0"` : ""}>${R(q, "")}${big ? tx(q.x + q.w * 0.25, y, "bm-id2", x.id, f) + (o ? tx(q.x + q.w * 0.67, y, "bm-no2", esc(o.s.id.replace(/^\d+-/, "").replace("이표없음-", "없음")), f) : "") : ""}</g>`;
     })
     .join("")}${T.doors
     .map(([x, y]) => {
