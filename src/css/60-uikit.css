@@ -194,6 +194,8 @@ svg.chart{width:100%;height:auto;overflow:visible}svg.chart text{font-size:10px;
 @media (max-width:420px){.bl-st{grid-template-columns:26px 1fr;grid-template-rows:auto auto auto}.bl-st span,.bl-st em{grid-column:2;grid-row:auto;font-size:11.5px;justify-self:start}}
 .bl-how{font-size:12px;margin:0 0 6px}.bl-info{margin-bottom:4px}
 .bl-st.solo{margin-top:26px}
+/* 칸 높이는 모두 같게(대표 2027-01-02 ‘칸 비율이 제각각’), 이슈 그림은 줄을 늘리지 않고 칸 오른쪽에 */
+.bl:not(.pn-l) .bl-st{height:72px}.bl-st .bl-iss{position:absolute;right:8px;bottom:5px;margin:0;text-decoration:none}
 /* BCS 배치도 */
 .bl-st.bcs-need{box-shadow:inset 0 0 0 2px #E07B24}.bl-st.bcs-need em{color:#C05A0E}.bl-st.bcs-done em{color:#12A150}
 .bcs-pick{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:10px 0}.bcs-b{font:900 22px var(--mono);padding:14px 0;border-radius:12px;border:2px solid var(--line);background:var(--surface);color:var(--ink)}
