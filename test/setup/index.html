@@ -712,7 +712,7 @@ svg.chart{width:100%;height:auto;overflow:visible}svg.chart text{font-size:10px;
 .bl-st b small.bl-cull{color:#D64545;font-size:13px}
 @media (max-width:420px){.bl-st{grid-template-columns:26px 1fr;grid-template-rows:auto auto auto}.bl-st span,.bl-st em{grid-column:2;grid-row:auto;font-size:11.5px;justify-self:start}}
 .bl-how{font-size:12px;margin:0 0 6px}.bl-info{margin-bottom:4px}
-.bl-st.solo{margin-top:26px}
+.bl-st.solo{margin-top:7px}
 /* 칸 높이는 모두 같게(대표 2027-01-02 ‘칸 비율이 제각각’), 이슈 그림은 줄을 늘리지 않고 칸 오른쪽에 */
 .bl:not(.pn-l) .bl-st{height:72px}.bl-st .bl-iss{position:absolute;right:8px;bottom:5px;margin:0;text-decoration:none}
 /* BCS 배치도 */
@@ -1248,7 +1248,7 @@ const ICON_IMG={"BCS": "data:image/webp;base64,UklGRmQIAABXRUJQVlA4IFgIAAAQKgCdA
 const BUILD_TAGS=true;
 const MODE="setup";
 const ENV="test";
-const BUILD_AT="01-02 19:54";
+const BUILD_AT="01-02 19:55";
 /* ================= 농장 설정 (비담농장) =================
    농장마다 다른 값은 모두 여기. 피드백으로 바뀌는 값은 이 파일만 고친다. */
 const APP_VER = "v1.0";
@@ -1629,16 +1629,16 @@ FARM.layout = {
   분만사: {
     sure: true, // 대표 그림(2026-11-01) 받음
     w: 6.1,
-    h: 11.8,
+    h: 11.4,
     rows: [
       { id: "A", x: 3.5, y: 0.9, n: 15, cw: 0.6, cd: 2.2, v: 1, from: "top", n1: 1, head: "left" },
-      { id: "C", x: 0.4, y: 10.5, n: 1, cw: 0.6, cd: 2.2, v: 1, from: "bottom", n1: 16, head: "right" },
+      { id: "C", x: 0.4, y: 10.1, n: 1, cw: 0.6, cd: 2.2, v: 1, from: "bottom", n1: 16, head: "right" },
       { id: "B", x: 0.4, y: 0.9, n: 15, cw: 0.6, cd: 2.2, v: 1, from: "bottom", n1: 17, head: "right" }
     ],
-    areas: [{ x: 2.6, y: 0, w: 0.9, h: 11.8, l: "통로", aisle: 1 }],
+    areas: [{ x: 2.6, y: 0, w: 0.9, h: 11.4, l: "통로", aisle: 1 }],
     doors: [
       { x: 3.05, y: 0, dir: "down" },
-      { x: 3.05, y: 11.8, dir: "up" }
+      { x: 3.05, y: 11.4, dir: "up" }
     ]
   }
 };
@@ -5332,7 +5332,7 @@ function rowColumns(b) {
   });
   C.forEach(c => {
     c.S.sort((a, d) => a.q.y - d.q.y);
-    c.S.forEach((x, i) => (x.solo = i > 0 && x.q.y - c.S[i - 1].q.y - c.S[i - 1].q.h > 0.3));
+    c.S.forEach((x, i) => (x.solo = i > 0 && x.q.y - c.S[i - 1].q.y - c.S[i - 1].q.h > 0.1));
   });
   return C.sort((a, c) => a.S[0].q.x - c.S[0].q.x);
 }

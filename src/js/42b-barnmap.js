@@ -304,7 +304,7 @@ function rowColumns(b) {
   });
   C.forEach(c => {
     c.S.sort((a, d) => a.q.y - d.q.y);
-    c.S.forEach((x, i) => (x.solo = i > 0 && x.q.y - c.S[i - 1].q.y - c.S[i - 1].q.h > 0.3));
+    c.S.forEach((x, i) => (x.solo = i > 0 && x.q.y - c.S[i - 1].q.y - c.S[i - 1].q.h > 0.1));
   });
   return C.sort((a, c) => a.S[0].q.x - c.S[0].q.x);
 }

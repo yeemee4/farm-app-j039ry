@@ -378,16 +378,16 @@ FARM.layout = {
   분만사: {
     sure: true, // 대표 그림(2026-11-01) 받음
     w: 6.1,
-    h: 11.8,
+    h: 11.4,
     rows: [
       { id: "A", x: 3.5, y: 0.9, n: 15, cw: 0.6, cd: 2.2, v: 1, from: "top", n1: 1, head: "left" },
-      { id: "C", x: 0.4, y: 10.5, n: 1, cw: 0.6, cd: 2.2, v: 1, from: "bottom", n1: 16, head: "right" },
+      { id: "C", x: 0.4, y: 10.1, n: 1, cw: 0.6, cd: 2.2, v: 1, from: "bottom", n1: 16, head: "right" },
       { id: "B", x: 0.4, y: 0.9, n: 15, cw: 0.6, cd: 2.2, v: 1, from: "bottom", n1: 17, head: "right" }
     ],
-    areas: [{ x: 2.6, y: 0, w: 0.9, h: 11.8, l: "통로", aisle: 1 }],
+    areas: [{ x: 2.6, y: 0, w: 0.9, h: 11.4, l: "통로", aisle: 1 }],
     doors: [
       { x: 3.05, y: 0, dir: "down" },
-      { x: 3.05, y: 11.8, dir: "up" }
+      { x: 3.05, y: 11.4, dir: "up" }
     ]
   }
 };
